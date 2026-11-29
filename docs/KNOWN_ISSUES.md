@@ -48,6 +48,17 @@ acompanham o zoom da fonte raiz.
 `GetGraphData` não cacheia erro, mas a UI mostra “Crie sua primeira nota” até o
 próximo `graphVersion` (save ou mudança de árvore).
 
+### 9. Menores conhecidos do editor
+
+- Auto-pareamento de runs de 3+ (`***`, `~~~`, `===`) adiciona um caractere
+  extra; a semântica de HR/fence/setext costuma continuar válida.
+- Fence logo depois de um checkbox de task (`- [ ] ```) não usa o atalho de
+  fechamento automático.
+- Tabela sem pipe inicial dentro de citação/lista cria a nova linha sem o
+  prefixo (`> ` / indentação).
+- No widget de tabela, imagem dentro de link (`[![alt](img)](url)`) não mostra
+  o texto alternativo.
+
 ## Fora do escopo por ora
 
 - Imagens em Markdown

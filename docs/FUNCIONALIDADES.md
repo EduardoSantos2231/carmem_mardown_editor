@@ -7,8 +7,15 @@ em links, código e destaque).
 
 - **Sem números de linha** — a coluna de texto começa a ~24px da sidebar.
 - **Matemática** — `$...$` inline e `$$...$$` em bloco, renderizados com KaTeX.
-- **Tabelas GFM** — renderizadas como tabela, com alinhamento por coluna.
+- **Tabelas GFM** — renderizadas como tabela, com alinhamento por coluna. Tocar
+  na tabela revela o markdown; `Tab`/`Shift-Tab` navegam pelas células e
+  `Tab`/`Enter` criam linha.
 - **Código** — blocos e inline em JetBrains Mono, com a linguagem respeitada.
+- **Task lists** — `- [ ]` / `- [x]` viram checkbox clicável; o clique atualiza
+  o documento.
+- **Frontmatter** — `---` no topo vira bloco de metadados, não título.
+- **Símbolos extras** — `<https://...>` e URL solta em estilo de link; `~sub~`,
+  `^sup^` e `==destaque==` formatados.
 
 ### O olho: renderizado ↔ marcação
 
@@ -22,6 +29,15 @@ O botão da toolbar alterna a nota inteira:
 O editor continua **editável** nos dois estados; o olho não é modo leitura. No
 modo renderizado, tocar numa fórmula ou tabela revela o markdown daquele bloco
 para edição (padrão Obsidian).
+
+### Auto-fechamento
+
+- Digitar ` ``` ` no início da linha cria o bloco já com a cerca de fechamento;
+  o cursor fica após a abertura para digitar a linguagem.
+- Enter numa cerca aberta insere o fechamento.
+- `**`, `~~`, `==` e `[[` fecham sozinhos; digitar o fechamento de novo apenas
+  atravessa o par, e Backspace entre o par vazio remove os dois.
+- Cercas em listas e citações preservam o prefixo (`> `, indentação).
 
 ## Autosave
 
