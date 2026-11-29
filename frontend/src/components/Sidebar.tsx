@@ -366,6 +366,7 @@ export async function openNode(node: FileNode) {
     const store = useAppStore.getState();
     store.setSelectedPath(node.path);
     store.setCurrentFile(node.path, node.name);
+    store.setShowGraph(false);
     clearAutosaveStatus();
     store.setSaveStatus("saved");
     store.setEditorLocked(false);
