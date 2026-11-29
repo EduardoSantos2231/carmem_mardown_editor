@@ -4,8 +4,8 @@
 
 | Componente | Tecnologia | Versão |
 |------------|------------|---------|
-| Framework | Wails | v2.12.0 |
-| Backend | Go | 1.24+ |
+| Framework | Wails | v2.17.1 |
+| Backend | Go | 1.26+ |
 | Frontend | React + TypeScript | React 18, TS 5.7 |
 | Build Tool | Vite | 6.x |
 | Editor | CodeMirror | 6.x |
@@ -38,12 +38,12 @@ carmem/
 │   ├── src/
 │   │   ├── main.tsx     # Inicialização React
 │   │   ├── App.tsx      # Componente raiz + init + toggle editor/grafo
-│   │   ├── index.css    # CSS custom properties + neobrutalist tokens + font-face
+│   │   ├── index.css    # Tokens (paleta + semântica), base e classes
 │   │   ├── store/
 │   │   │   └── useAppStore.ts  # Estado global (Zustand)
 │   │   ├── components/
 │   │   │   ├── Sidebar.tsx        # Sidebar + FileTree + SidebarActions
-│   │   │   ├── Toolbar.tsx        # Barra de ferramentas (zoom, preview, tema, grafo)
+│   │   │   ├── Toolbar.tsx        # Breadcrumb, busca, olho, tema, painel, menu
 │   │   │   ├── EditorContainer.tsx # Container editor (papel com placeholder)
 │   │   │   ├── CodeMirrorEditor.tsx # Editor CodeMirror + plugins
 │   │   │   ├── GraphView.tsx       # Canvas/grafo de conexões (SVG + Canvas 2D)
@@ -54,18 +54,24 @@ carmem/
 │   │   │   └── ui/
 │   │   │       ├── Modal.tsx      # Modal (prompt, confirm, alert)
 │   │   │       ├── Menu.tsx       # Popover de menu/contexto
-│   │   │       └── Icon.tsx       # 24 SVGs inline neobrutalistas
+│   │   │       └── Icon.tsx       # SVGs inline próprios (traço arredondado)
 │   │   ├── hooks/
 │   │   │   ├── useAutosave.ts       # Lógica de autosave (debounce 2s)
 │   │   │   ├── useKeyboardShortcuts.ts # Atalhos de teclado
 │   │   │   └── useZoom.ts          # Controle de zoom (font-size da raiz)
+│   │   ├── styles/tokens.css        # Paleta + semântica + escala em rem
 │   │   ├── lib/
-│   │   │   ├── cm-theme.ts           # Temas CodeMirror neobrutalistas (dark/light)
+│   │   │   ├── cm-theme.ts           # Temas CodeMirror (lê os tokens em runtime)
 │   │   │   ├── cm-live-preview.ts    # ViewPlugin de live preview inline
 │   │   │   ├── live-preview.css      # CSS do live preview
 │   │   │   ├── cm-wikilinks.ts       # ViewPlugin de wikilinks [[link]]
 │   │   │   ├── wikilink.css          # CSS dos wikilinks
-│   │   │   ├── cm-markdown-math.ts   # MarkdownConfig para $...$ (InlineMath)
+│   │   │   ├── cm-markdown-math.ts   # MarkdownConfig para $...$ e $$...$$
+│   │   │   ├── cm-katex.ts           # Widget KaTeX para as fórmulas
+│   │   │   ├── cm-table.ts           # Widget de tabela GFM
+│   │   │   ├── table-preview.css     # CSS da tabela
+│   │   │   ├── katex.css             # CSS da matemática
+│   │   │   └── themes.ts             # Lista de temas do menu Aparência
 │   │   └── types/
 │   │       └── index.ts      # Tipos compartilhados
 │   └── wailsjs/               # Bindings auto-gerados Wails (não modificar)
@@ -201,12 +207,14 @@ ViewPlugin dedicado (`cm-wikilinks.ts`) com regex `\[\[([^\]]+)\]\]`:
 
 Componente `GraphView.tsx` renderizado no lugar do editor quando `showGraph = true`:
 
-- **Força simulada**: Repulsão Coulomb + atração mola, damping 0.82, ~350 iterações
-- **Spatial grid**: O(n×k) em vez de O(n²) — células de 120px, vizinhança 3×3
-- **Renderização**: SVG para ≤800 nós, Canvas 2D para >800
-- **Interação**: Pan (arrastar), zoom (scroll), clique no nó abre arquivo
-- **Cache de grafo**: `services/graph.go` — varre `.md`, extrai `[[...]]`, invalida em writes
-- **Estados vazios**: 0 arquivos (mensagem + botão), arquivos sem links (mensagem)
+- **Física**: `d3-force` — mola (rest 90, força 0.35), many-body (-320), colisão,
+  gravidade 0.03. Assenta com ticks manuais antes do primeiro paint
+- **Arrastar**: `fx/fy` + `alphaTarget(0.3)`, inércia do gesto ao soltar
+- **Círculos de pasta**: tracejado por prefixo de caminho, aninhados
+- **Renderização**: SVG para ≤800 nós; Canvas 2D acima disso (clique, sem arraste)
+- **Interação**: pan, zoom (85/100/145), clique no nó abre; filtro por pasta
+- **Cache de grafo**: `services/graph.go` — mutex + geração, invalida em writes
+- **Estados vazios**: 0 arquivos (mensagem + botão)
 
 ### 11. Update Checker
 
@@ -230,9 +238,12 @@ A paleta de referência está no canvas do Doop (esmeralda, hairline de 1px).
 
 **Inline (`$...$`):** `MarkdownConfig.parseInline` registra nó `InlineMath` na syntax tree do `@lezer/markdown`. O `cm-live-preview.ts` detecta via `tree.iterate()` e aplica `Decoration.mark({ class: "cm-live-math" })`. Funciona porque `parseInline` opera em uma linha — não precisa de APIs de lookahead (`lineAt`/`lineCount`) que não existem na API pública.
 
-**Bloco (`$$...$$`):** `MarkdownConfig.parseBlock` foi tentado e **falhou** porque `BlockContext` não expõe `lineAt`/`lineCount` (nem em runtime, nem nos tipos). Solução adotada: regex `^\$\$` (âncora de linha) sobre o documento inteiro (`view.state.doc.toString()`), executado 1x por rebuild no `cm-live-preview.ts`. Busca abertura `$$` sozinho na linha → fecha no próximo `$$` na linha → decora linhas intermediárias como `.cm-live-math-line`.
+**Bloco (`$$...$$`):** `MarkdownConfig.parseBlock` não serve — `BlockContext` não
+expõe `lineAt`/`lineCount`. O parser registra `MathBlock` por regex de linha, e o
+`cm-katex.ts` troca o bloco pelo widget KaTeX.
 
-Ambos os estilos usam `font-family: var(--font-mono)`, `color: var(--color-accent)`. Blocos adicionam `background: var(--color-accent-bg)` por linha.
+O widget só existe no modo renderizado. No modo fonte a matemática aparece crua,
+e no modo limpo tocar na fórmula revela o `$...$` para edição.
 
 ## Limitações Conhecidas
 
@@ -261,5 +272,4 @@ Build tag: `-tags webkit2_41` (GTK3 + libsoup3, API atual).
 | Zustand | Biblioteca de estado global para React (mínima, ~1KB) |
 | Path Traversal | Ataque que tenta acessar arquivos fora do diretório permitido |
 | Wikilink | Sintaxe `[[link]]` para conectar notas entre si |
-| Spatial Grid | Estrutura de dados que particiona o espaço 2D para busca O(n×k) |
-| Neobrutalismo | Estilo visual com bordas grossas, sombras duras, cores sólidas, sem gradientes |
+| Tokens | Duas camadas: paleta por tema e semântica (`--color-surface`, `--color-accent`…), em `styles/tokens.css` |

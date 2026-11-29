@@ -1,16 +1,20 @@
 # Carmem
 
-Um editor de Markdown desktop multiplataforma construído com Wails v2, React, TypeScript e Tailwind CSS.
-Design neobrutalista "papel & tinta" — escreva num papel escuro ou claro, conecte suas notas como no Obsidian.
+Um editor de Markdown desktop multiplataforma construído com Wails v2, React,
+TypeScript e Tailwind CSS. Identidade esmeralda sóbria — Obsidian para as
+conexões, Notion para o silêncio da interface.
 
 ## Destaques
 
 - **Live preview inline** — markdown renderizado dentro do editor, linha a linha
 - **`[[wikilinks]]`** — conecte notas entre si, navegue com um clique
 - **Canvas / Grafo** — visualize conexões entre suas notas em um grafo interativo
-- **Neobrutalismo retro** — bordas grossas, hairlines finas, tipografia Bricolage Grotesque
+- **Painel de contexto** — outline da nota, backlinks e conexões, colapsável
+- **Busca** (`Ctrl K`) — por nome e caminho, com navegação por teclado
+- **Sidebar em trilho** — 260px ↔ 56px, menus de contexto por clique direito
+- **Identidade esmeralda** — hairline de 1px, verde como acento, Bricolage Grotesque
 - **Update checker** — notificação in-app de novas versões via GitHub Releases
-- **Offline-first** — fontes locais, zero dependência de CDN
+- **Offline-first** — o editor não depende de rede; a Bricolage vem empacotada
 
 ## Instalação
 
@@ -50,10 +54,10 @@ Design neobrutalista "papel & tinta" — escreva num papel escuro ou claro, cone
 ## Desenvolvimento
 
 ```bash
-# Requisitos: Go 1.24+, Node.js 20+, Wails CLI v2.12.0
+# Requisitos: Go 1.26+, Node.js 20+, Wails CLI v2.17.1
 
 # Instalar Wails CLI
-go install github.com/wailsapp/wails/v2/cmd/wails@v2.12.0
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
 
 # Clonar
 git clone https://github.com/EduardoSantos2231/carmem_mardown_editor

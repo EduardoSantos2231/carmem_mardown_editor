@@ -1,191 +1,126 @@
 # Funcionalidades do Carmem
 
-## Editor de Markdown
+## Editor
 
-### Syntax Highlighting
+CodeMirror 6 com Markdown, live preview e syntax highlight neutro (esmeralda só
+em links, código e destaque).
 
-O editor utiliza **CodeMirror 6** com suporte nativo a Markdown. Elementos destacados:
-- Títulos (#, ##, ###, etc.)
-- Negrito e itálico
-- Links e URLs
-- Código inline e blocos de código (com syntax highlighting via @codemirror/lang-*)
-- Listas (ordenadas e não ordenadas)
-- Citações (blockquote)
-- Tabelas
-- Listas de tarefas (`- [ ]`)
-- Texto riscado (`~~texto~~`)
-- Linha horizontal (`---`)
+- **Sem números de linha** — a coluna de texto começa a ~24px da sidebar.
+- **Matemática** — `$...$` inline e `$$...$$` em bloco, renderizados com KaTeX.
+- **Tabelas GFM** — renderizadas como tabela, com alinhamento por coluna.
+- **Código** — blocos e inline em JetBrains Mono, com a linguagem respeitada.
 
-A label de linguagem nos blocos de código (ex: `js`, `ts`, `python`) aparece esmaecida
-para não competir visualmente com o conteúdo.
+### O olho: renderizado ↔ marcação
 
-## Preview
+O botão da toolbar alterna a nota inteira:
 
-### Live Preview Inline
+| estado | o que se vê |
+|--------|-------------|
+| renderizado (padrão) | nota limpa, sem `#`, `**`, `[[ ]]` |
+| marcação | o markdown cru, símbolo por símbolo |
 
-O preview é renderizado **inline** dentro do próprio editor, sem painel HTML separado.
-Conforme o usuário digita e sai de uma linha, ela é automaticamente estilizada com
-tipografia visual:
-
-- Títulos aparecem grandes e com cor de destaque
-- Negrito e itálico renderizam inline
-- Código inline ganha fundo destacado
-- Blocos de código recebem fundo sutil com borda lateral accent
-- Citações ganham borda lateral grossa
-- Links ganham sublinhado e cor
-- Listas mostram marcadores (`-`, `*`, `1.`) sempre visíveis
-- Blocos de matemática (`$$...$$`) ganham fundo accent e fonte monospace
-- Matemática inline (`$...$`) renderiza em azul monospace
-- Tabelas GFM exibem colunas com bordas verticais e fonte monoespaçada
-
-A linha ativa (onde o cursor está) permanece em markdown bruto para edição.
-
-### Modo Preview (Lock)
-
-O botão **Eye** na toolbar (ou `Ctrl+P`) ativa o modo preview lockado:
-- Editor continua **editável**; o olho só alterna a marcação (renderizado ↔ fonte)
-- Números de linha (gutter) são ocultados
-- Ideal para revisar o documento sem risco de alterações acidentais
-
-Para voltar a editar: clique no mesmo botão ou pressione `Ctrl+P` novamente.
-
-### Barra flutuante de formatação
-
-Removida. Os atalhos de formatação viviam só ali; o histórico do git guarda a
-implementação (`FloatingToolbar.tsx` e `floating-toolbar-plugin.ts`).
+O editor continua **editável** nos dois estados; o olho não é modo leitura. No
+modo renderizado, tocar numa fórmula ou tabela revela o markdown daquele bloco
+para edição (padrão Obsidian).
 
 ## Autosave
 
-O editor salva automaticamente após 2 segundos de inatividade:
+Grava 2s depois da última tecla, com as escritas **serializadas** em cadeia.
 
-- **Indicador visual**: Exibe status na barra de status
-  - **Não salvo**: Há alterações pendentes
-  - **Salvando...**: Salvando automaticamente
-  - **Salvo**: Arquivo salvo com sucesso
-- **Salvamento manual**: Ctrl+S continua funcionando
-- **Timeout**: 2 segundos de debounce
+- Trocar de nota, renomear, mover ou fechar a janela **aguarda** o save pendente.
+- Se o disco recusar a gravação, a operação é abortada com aviso em vez de
+  descartar o buffer.
+- Status na barra inferior: Salvo / Salvando… / Não salvo.
 
-## Wikilinks `[[link]]`
+## Wikilinks
 
-Conexões entre notas no estilo Obsidian. Basta digitar `[[nome-da-nota]]` para criar
-um link clicável:
+`[[Nota]]`, `[[Nota|apelido]]` e `[[Nota#Seção]]` resolvem para o arquivo
+correspondente (busca no diretório, nos pais e na árvore).
 
-- **Navegação**: Clique no link para abrir o arquivo referenciado
-- **Busca inteligente**: Procura no mesmo diretório → diretórios pais → árvore inteira
-- **Criação automática**: Se o arquivo não existir, o Carmem pergunta se deseja criá-lo
-- **Alias**: Use `[[nota|texto amigável]]` para exibir um texto diferente do nome do arquivo
-- **Estilo**: Sublinhado pontilhado na cor accent, igual a links da web
+- Clique abre a nota; se não existir, oferece criar.
+- Renomear uma nota reescreve as referências nas outras notas.
+- Código (inline ou bloco) não é link: `[[x]]` ali é texto literal.
 
-## Canvas / Grafo
+## Grafo
 
-Visualização interativa das conexões entre suas notas:
+Física **d3-force** (a mesma do Obsidian), com mola, repulsão, colisão e
+gravidade.
 
-- **Acesso**: Botão "Graph" na toolbar (ícone de rede)
-- **Nós**: Cada arquivo `.md` é um círculo. Azul = tem links, cinza = sem links
-- **Arestas**: Linhas conectam notas que possuem `[[links]]` entre si
-- **Interação**: Pan (arrastar), zoom (scroll), clique no nó para abrir o arquivo
-- **Força simulada**: Algoritmo de física posiciona os nós organicamente (spatial grid para performance)
-- **Renderização**: SVG para até 800 nós, Canvas 2D para grafos maiores
-- **Estados vazios**:
-  - Sem notas: mensagem + botão "Criar primeira nota"
-  - Notas sem links: mensagem instruindo uso de `[[links]]`
+- **Nós arrastáveis**: `fx/fy` com reaquecimento; ao soltar, a simulação esfria
+  animada, com inércia do gesto.
+- **Círculos de pasta**: tracejado por pasta, aninhado quando há subpastas.
+- **Filtro por pasta** (chips) quando há 2+ pastas.
+- **Zoom** (85% / ajustar / 145%) e pan.
+- **Clique** abre a nota; nós fora do filtro não respondem.
+- Posições são preservadas entre atualizações e após arrastar.
+- Acima de 800 nós o grafo usa canvas: clique abre, mas **não há arraste**.
 
-## Update Checker
+## Busca — `Ctrl K`
 
-O Carmem verifica automaticamente se há uma nova versão disponível via
-[GitHub Releases API](https://api.github.com/repos/EduardoSantos2231/carmem_mardown_editor/releases/latest):
+Paleta com filtro por nome e caminho, navegação por ↑↓, ↵ abre e Esc fecha.
+Busca no conteúdo está marcada como “em breve”.
 
-- **Ao iniciar**: Consulta silenciosa à API do GitHub
-- **Nova versão**: Modal com changelog da release + botão "Baixar" (abre a página de download)
-- **Sem rede**: A verificação falha silenciosamente — não bloqueia o app
-- **Dev mode**: Versão `dev` (sem tag) não consulta atualizações
+## Sidebar
 
-## Gerenciamento de Arquivos
+- **260px ↔ trilho de 56px**, com os rótulos sumindo e o botão girando.
+- Clique na linha seleciona; clicar de novo desmarca; o caret expande sem mexer
+  na seleção; Esc e clique no vazio também desmarcam.
+- **Clique direito** abre Ações: Abrir, Duplicar, Renomear, Mover… (em breve),
+  Copiar link (em breve), Excluir.
+- **Rodapé**: `Nova nota` e `Nova pasta`. A pasta de destino é a selecionada —
+  se nada (ou uma nota) estiver selecionado, vai para a raiz.
+- Arrastar e soltar move arquivos e pastas (recusa destino existente).
 
-### Árvore de Arquivos
+## Painel direito
 
-A sidebar exibe a estrutura de pastas e arquivos:
-- Pastas com seta de expansão/collapse
-- Arquivos com ícone diferenciado
-- Identação visual para subpastas
+Colapsável pelo botão da toolbar. Mostra:
 
-### Operações CRUD
+- **Nesta nota** — outline dos títulos, clicável.
+- **Backlinks** — notas que apontam para a atual, clicáveis.
+- **Conexões** — entrada e saída.
 
-| Operação | Como fazer |
-|----------|------------|
-| **Criar arquivo** | Botão "+" na sidebar |
-| **Criar pasta** | Botão "pasta+" na sidebar |
-| **Renomear** | Selecionar item + botão "lápis" — nome atual pré-preenchido |
-| **Excluir** | Selecionar item + botão "lixeira" |
-| **Mover** | Arrastar e soltar em outra pasta |
-
-### Drag & Drop
-
-Arquivos e pastas podem ser movidos via drag and drop:
-1. Clique e segure no item
-2. Arraste para a pasta de destino
-3. Solte para mover
-
-**Validações:**
-- Impossível mover pasta para dentro de si mesma
-- Arquivo movido é atualizado na árvore automaticamente
-- Se o arquivo aberto for movido, o editor bloqueia
-
-## Interface
-
-### Layout
+## Layout
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│  [Carmem]           [+][📁][🗑][✏️]                    │
-├──────────┬──────────────────────────────────────────────┤
-│          │                                              │
-│  📁 pasta│         ╔══ papel ═══════════════════╗      │
-│   ▶ 📄 a │         ║  Editor de Markdown       ║      │
-│     📄 x │◄ resizer║  (CodeMirror + live prev) ║      │
-│   ▶ 📄 b │         ║                           ║      │
-│          │         ╚═══════════════════════════╝      │
-├──────────┴──────────────────────────────────────────────┤
-│  ■ Salvo │                     │ /path/to/file.md      │
-└─────────────────────────────────────────────────────────┘
+┌──────────┬────────────────────────────┬────────────┐
+│ Carmem   │ breadcrumb        ações    │ Nesta nota │
+│ buscar   ├────────────────────────────┤ backlinks  │
+│ árvore   │ papel (coluna de leitura)  │ conexões   │
+│          │                            │            │
+├──────────┴────────────────────────────┴────────────┤
+│ Salvo                  notas · conexões  100%  modo │
+└─────────────────────────────────────────────────────┘
 ```
 
-### Tema — Neobrutalismo "Papel & Tinta"
+## Tema
 
-- **Tema Escuro** (padrão): Papel escuro (`#2a2a2a`), tinta clara (`#e8dcc8`), accent azul royal (`#0055ff`)
-- **Tema Claro**: Papel creme (`#fafaf5`), tinta preta (`#1a1a1a`), accent azul royal (`#0055ff`)
-- **Bordas grossas**: 3px sólidas
-- **Sombras duras**: `4px 4px 0` — estilo neobrutalista inspirado em RetroUI
-- **Tipografia**: Bricolage Grotesque (carregada localmente, funciona offline)
-- **Ícones**: SVGs próprios com traço 1.5px, sem dependência de biblioteca externa
+Tokens em duas camadas em `src/styles/tokens.css`: paleta por tema
+(`[data-theme="dark"|"light"]`) e semântica (`--color-ground`, `--color-surface`,
+`--color-ink`, `--color-hairline`, `--color-accent`…).
 
-### Painéis Redimensionáveis
+- Componente nenhum usa cor literal; trocar de tema é trocar a paleta.
+- `src/lib/themes.ts` lista os temas para o menu Aparência.
+- Identidade esmeralda: verde como acento (ação, seleção, nó do grafo), hairline
+  de 1px, sem sombra dura.
 
-- **Sidebar**: Arrastar borda direita
-  - Largura mínima: 200px
-  - Largura máxima: 500px
-  - Persistido em localStorage
-
-## Atalhos de Teclado
+## Atalhos
 
 | Atalho | Ação |
 |--------|------|
-| Ctrl+S | Salvar arquivo |
+| Ctrl+S | Salvar agora |
+| Ctrl+K | Busca |
 | Ctrl+P | Alterna marcação renderizada ↔ fonte |
-| Ctrl++ | Aumentar zoom |
-| Ctrl+- | Diminuir zoom |
-| Ctrl+0 | Resetar zoom |
+| Ctrl++ / Ctrl+- / Ctrl+0 | Zoom |
 
 ## Zoom
 
-O zoom usa a propriedade CSS `zoom` — escala visualmente toda a interface sem
-recalcular layout. Sem flicker, sem salto no gutter, funciona de 50% a 200%.
+Escala a **fonte raiz** (16px × fator), não `body { zoom }`: o que é `rem`
+acompanha e o palco de `100vh` não estoura. 50% a 200%, persistido em
+`localStorage`.
 
 ## Configuração
 
-### Arquivo de Configuração
-
-Local: `~/.carmem/config.json`
+`~/.carmem/config.json`:
 
 ```json
 {
@@ -194,33 +129,25 @@ Local: `~/.carmem/config.json`
 }
 ```
 
-### Pasta de Documentos
+A pasta de documentos é criada na primeira execução. Ela pode ser um symlink.
 
-Local padrão: `~/.carmem/documents`
+## Estado inicial
 
-Criada automaticamente na primeira execução se não existir.
-
-## Estado Inicial
-
-Ao iniciar a aplicação, o editor inicia **bloqueado** (não é possível digitar):
-
-1. **Mensagem informativa**: "Selecione ou crie um arquivo na barra lateral para começar a editar."
-2. **Editor placeholder**: Mensagem cobre o editor
-3. **Desbloqueio**: Ao selecionar um arquivo, o editor é desbloqueado automaticamente
+O editor abre bloqueado, com “Selecione ou crie uma nota na barra lateral”.
+Escolher um arquivo desbloqueia.
 
 ## Limitações
 
-1. **Imagens**: Não há suporte a imagens em arquivos Markdown
-2. **Múltiplos arquivos**: Apenas um arquivo aberto por vez
-3. **Sync**: Sem sincronização em nuvem
-4. **Plugins**: Sem sistema de plugins
+1. Sem imagens em Markdown.
+2. Um arquivo aberto por vez (sem abas).
+3. Sem sincronização em nuvem nem plugins.
+4. Canvas (>800 nós) sem arraste de nó.
+5. Sem testes automatizados de frontend.
 
 ## Roadmap
 
-- **Personalização de cores accent**: Trocar azul royal por qualquer cor via config
-- **Live preview de tabelas GFM**: Colunas com largura uniforme e alinhamento automático
-- **Suporte a imagens**: Renderização inline de imagens em Markdown
-- **Múltiplos arquivos**: Sistema de abas para editar vários arquivos simultaneamente
-- **Sincronização em nuvem**: Backup e sync entre dispositivos
+- Temas além de claro/escuro (o sistema de tokens já suporta).
+- Imagens inline, abas, sync, plugins.
+- Arraste no canvas e filtro por subpasta.
 
-Para issues conhecidas e histórico de bugs, veja [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+Problemas abertos: [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
