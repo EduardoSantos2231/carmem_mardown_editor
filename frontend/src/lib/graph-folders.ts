@@ -18,7 +18,6 @@ export interface FolderGroup {
 export interface FolderIndex {
   groups: FolderGroup[];
   byKey: Map<string, FolderGroup>;
-  deepestFirst: FolderGroup[];
 }
 
 export interface FolderHull {
@@ -35,8 +34,12 @@ export const HULL_PAD = 26;
 export const HULL_CHILD_GAP = 18;
 export const FOLDER_GAP = 12;
 
-function relative(path: string, docsRoot: string) {
-  return docsRoot && path.startsWith(docsRoot) ? path.slice(docsRoot.length + 1) : path;
+function relative(path: string, docsRoot: string): string | null {
+  const root = docsRoot.replace(/\/+$/, "");
+  if (!root) return path;
+  if (path === root) return "";
+  if (!path.startsWith(root + "/")) return null;
+  return path.slice(root.length + 1);
 }
 
 function isNested(a: string, b: string) {
@@ -47,7 +50,9 @@ export function indexFolders(nodes: FolderNode[], docsRoot: string): FolderIndex
   const groups = new Map<string, FolderNode[]>();
 
   for (const node of nodes) {
-    const parts = relative(node.path, docsRoot).split("/");
+    const rel = relative(node.path, docsRoot);
+    if (!rel) continue;
+    const parts = rel.split("/");
     parts.pop(); // nome do arquivo
     for (let i = 1; i <= parts.length; i++) {
       const key = parts.slice(0, i).join("/");
@@ -71,7 +76,6 @@ export function indexFolders(nodes: FolderNode[], docsRoot: string): FolderIndex
   return {
     groups: list,
     byKey: new Map(list.map((group) => [group.key, group])),
-    deepestFirst: [...list].sort((a, b) => b.depth - a.depth),
   };
 }
 
@@ -220,7 +224,7 @@ export function folderForce(
           distance = 1;
         }
 
-        const push = Math.max(0.1, (target - distance) * strength);
+        const push = (target - distance) * strength;
         const ux = (dx / distance) * push;
         const uy = (dy / distance) * push;
 

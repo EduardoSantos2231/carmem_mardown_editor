@@ -121,7 +121,10 @@ export default function GraphView() {
 
   const folderOf = useCallback(
     (path: string) => {
-      const rel = docsRoot && path.startsWith(docsRoot) ? path.slice(docsRoot.length + 1) : path;
+      const rel =
+        docsRoot && (path === docsRoot || path.startsWith(docsRoot + "/"))
+          ? path.slice(docsRoot.length + 1)
+          : path;
       const seg = rel.split("/");
       return seg.length > 1 ? seg[0] : "";
     },
@@ -215,14 +218,21 @@ export default function GraphView() {
     cancelAnimationFrame(settleRaf.current);
 
     const version = graphVersion;
+    const root = docsRoot;
     go.GetGraphData()
       .catch(() => null)
       .then((data) => {
         if (!data) return;
-        // resposta de uma versão antiga não pode sobrescrever a nova
-        if (version !== useAppStore.getState().graphVersion) return;
+        // resposta de versão/root antigos não pode sobrescrever a atual
+        const current = useAppStore.getState();
+        if (
+          version !== current.graphVersion ||
+          root !== (current.config?.documents ?? "")
+        ) {
+          return;
+        }
         builtVersion.current = version;
-        builtRoot.current = docsRoot;
+        builtRoot.current = root;
         const nodesData = data.nodes ?? [];
         const edgesData = data.edges ?? [];
         if (nodesData.length === 0) {
@@ -360,7 +370,8 @@ export default function GraphView() {
 
         sim.alphaTarget(0);
         sim.alpha(0.25);
-        // grava já: fechar o grafo no meio do settle não pode reverter o layout
+        // grava já, sem sobreposição: fechar no meio do settle não reverte o layout
+        if (folderIndexRef.current) separateFolders(folderIndexRef.current, radiusOf);
         persistPositions();
         startSettle();
       } else {
