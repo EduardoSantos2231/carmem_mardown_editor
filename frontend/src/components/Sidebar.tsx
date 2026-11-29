@@ -238,7 +238,11 @@ function deleteNode(node: FileNode) {
     "Confirmar exclusão",
     `Tem certeza que deseja excluir "${node.name}"?`,
     async () => {
-      await cancelPendingSave();
+      // só mexe no autosave quando a exclusão atinge a nota aberta
+      const cur = useAppStore.getState().currentFilePath;
+      if (cur && (cur === node.path || cur.startsWith(node.path + "/"))) {
+        await cancelPendingSave();
+      }
       await go.Delete(node.path);
       resetEditorIf(node.path);
       useAppStore.getState().setSelectedPath(null);

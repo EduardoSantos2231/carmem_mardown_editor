@@ -14,7 +14,7 @@ import * as go from "../../wailsjs/go/main/App";
 import Icon from "@/components/ui/Icon";
 import { useAppStore } from "@/store/useAppStore";
 import { loadFileTree, openPath } from "@/components/Sidebar";
-import { showModal } from "@/components/ui/Modal";
+import { showModal, showAlert } from "@/components/ui/Modal";
 
 interface SimNode extends SimulationNodeDatum {
   id: string;
@@ -451,8 +451,12 @@ export default function GraphView() {
           store.setShowGraph(false);
           const parentPath = store.config?.documents || "";
           showModal("Nova Nota", "nome-da-nota.md", async (name: string) => {
-            await go.CreateFile(name, parentPath);
-            await loadFileTree();
+            try {
+              await go.CreateFile(name, parentPath);
+              await loadFileTree();
+            } catch (err) {
+              showAlert("Não foi possível criar a nota", String(err));
+            }
           });
         }}
       >

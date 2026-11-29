@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"path/filepath"
+	"sync/atomic"
 	"time"
 
 	"carmem/services"
@@ -16,6 +17,7 @@ type App struct {
 	updateSvc *services.UpdateService
 	linkSvc   *services.LinkService
 	graphSvc  *services.GraphService
+	closing   atomic.Bool
 }
 
 func NewApp() *App {
@@ -95,12 +97,21 @@ func (a *App) FileExists(path string) bool {
 }
 
 // beforeClose segura o fechamento para o frontend salvar o que estiver
-// pendente. Se ele não responder em 2s, fecha mesmo assim.
+// pendente. A segunda chamada (Quit) precisa liberar, senão o app nunca fecha.
 func (a *App) beforeClose(ctx context.Context) bool {
+	if a.closing.Load() {
+		return false
+	}
+	a.closing.Store(true)
 	runtime.EventsEmit(a.ctx, "before-close")
 	go func() {
 		time.Sleep(2 * time.Second)
 		runtime.Quit(a.ctx)
+	}()
+	// se o fechamento não aconteceu (frontend travado), permite tentar de novo
+	go func() {
+		time.Sleep(5 * time.Second)
+		a.closing.Store(false)
 	}()
 	return true
 }

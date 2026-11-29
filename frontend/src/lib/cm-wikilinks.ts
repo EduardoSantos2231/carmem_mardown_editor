@@ -1,8 +1,8 @@
 import { EditorView, Decoration, DecorationSet, ViewPlugin, ViewUpdate } from "@codemirror/view";
 import { useAppStore } from "@/store/useAppStore";
-import { showConfirm } from "@/components/ui/Modal";
+import { showConfirm, showAlert } from "@/components/ui/Modal";
 import { initCodeMirror } from "@/components/CodeMirrorEditor";
-import { clearAutosaveStatus } from "@/hooks/useAutosave";
+import { saveNow, clearAutosaveStatus } from "@/hooks/useAutosave";
 import { loadFileTree } from "@/components/Sidebar";
 import * as go from "../../wailsjs/go/main/App";
 import "./wikilink.css";
@@ -51,6 +51,7 @@ async function handleWikiClick(view: EditorView, pos: number) {
 
       const resolved = await go.ResolveLink(linkName, currentPath);
       if (resolved) {
+        await saveNow();
         const content = await go.ReadFile(resolved);
         const name = resolved.split("/").pop() || linkName;
         store.setCurrentFile(resolved, name);
@@ -67,7 +68,13 @@ async function handleWikiClick(view: EditorView, pos: number) {
           "Criar nota",
           `Deseja criar "${fileName}"?`,
           async () => {
-            await go.CreateFile(fileName, parentDir);
+            try {
+              await saveNow();
+              await go.CreateFile(fileName, parentDir);
+            } catch (err) {
+              showAlert("Não foi possível criar a nota", String(err));
+              return;
+            }
             const createdPath = parentDir ? parentDir + "/" + fileName : fileName;
             store.setCurrentFile(createdPath, fileName);
             clearAutosaveStatus();
