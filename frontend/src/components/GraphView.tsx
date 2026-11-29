@@ -1,4 +1,15 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import {
+  forceSimulation,
+  forceLink,
+  forceManyBody,
+  forceCollide,
+  forceX,
+  forceY,
+  type Simulation,
+  type SimulationNodeDatum,
+  type SimulationLinkDatum,
+} from "d3-force";
 import * as go from "../../wailsjs/go/main/App";
 import Icon from "@/components/ui/Icon";
 import { useAppStore } from "@/store/useAppStore";
@@ -7,111 +18,61 @@ import { clearAutosaveStatus } from "@/hooks/useAutosave";
 import { loadFileTree } from "@/components/Sidebar";
 import { showModal } from "@/components/ui/Modal";
 
-interface SimNode {
+interface SimNode extends SimulationNodeDatum {
   id: string;
   name: string;
   path: string;
   linkCount: number;
   x: number;
   y: number;
-  vx: number;
-  vy: number;
 }
 
-interface SimEdge {
-  source: number;
-  target: number;
+interface SimLink extends SimulationLinkDatum<SimNode> {
+  source: SimNode | string;
+  target: SimNode | string;
 }
 
-const CELL = 120;
-const REPULSION = 4000;
-const ATTRACTION = 0.003;
-const DAMPING = 0.82;
-const GRAVITY = 0.008;
-const MAX_VEL = 5;
+const LINK_DISTANCE = 90;
+const LINK_STRENGTH = 0.35;
+const CHARGE = -320;
+const CHARGE_MAX = 800;
+const GRAVITY = 0.03;
+const SETTLE_TICKS = 300;
+const DROP_TICKS = 80;
 const LABEL_THRESHOLD = 300;
 const CANVAS_THRESHOLD = 800;
-
-function buildGrid(nodes: SimNode[]): Map<string, SimNode[]> {
-  const grid = new Map<string, SimNode[]>();
-  for (const n of nodes) {
-    const cx = Math.floor(n.x / CELL);
-    const cy = Math.floor(n.y / CELL);
-    const key = `${cx},${cy}`;
-    const cell = grid.get(key) || [];
-    cell.push(n);
-    grid.set(key, cell);
-  }
-  return grid;
-}
-
-function getNearby(grid: Map<string, SimNode[]>, node: SimNode): SimNode[] {
-  const cx = Math.floor(node.x / CELL);
-  const cy = Math.floor(node.y / CELL);
-  const nearby: SimNode[] = [];
-  for (let dx = -1; dx <= 1; dx++) {
-    for (let dy = -1; dy <= 1; dy++) {
-      const cell = grid.get(`${cx + dx},${cy + dy}`);
-      if (cell) nearby.push(...cell);
-    }
-  }
-  return nearby;
-}
-
-function tick(nodes: SimNode[], edges: SimEdge[]) {
-  const grid = buildGrid(nodes);
-  for (const n of nodes) {
-    const nearby = getNearby(grid, n);
-    for (const o of nearby) {
-      if (n === o) continue;
-      const dx = n.x - o.x;
-      const dy = n.y - o.y;
-      const d = Math.max(1, Math.sqrt(dx * dx + dy * dy));
-      const f = REPULSION / (d * d);
-      n.vx += (dx / d) * f;
-      n.vy += (dy / d) * f;
-    }
-    n.vx -= n.x * GRAVITY;
-    n.vy -= n.y * GRAVITY;
-  }
-  for (const e of edges) {
-    const s = nodes[e.source];
-    const t = nodes[e.target];
-    const dx = t.x - s.x;
-    const dy = t.y - s.y;
-    const d = Math.max(1, Math.sqrt(dx * dx + dy * dy));
-    const f = d * ATTRACTION;
-    s.vx += (dx / d) * f * 0.5;
-    s.vy += (dy / d) * f * 0.5;
-    t.vx -= (dx / d) * f * 0.5;
-    t.vy -= (dy / d) * f * 0.5;
-  }
-  for (const n of nodes) {
-    n.vx = Math.max(-MAX_VEL, Math.min(MAX_VEL, n.vx * DAMPING));
-    n.vy = Math.max(-MAX_VEL, Math.min(MAX_VEL, n.vy * DAMPING));
-    n.x += n.vx;
-    n.y += n.vy;
-  }
-}
-
-const MAX_TICKS = 300;
-const MIN_MOVEMENT = 0.05;
-
-/** Roda a simulação até estabilizar, antes do primeiro paint. */
-function settle(nodes: SimNode[], edges: SimEdge[]) {
-  for (let i = 0; i < MAX_TICKS; i++) {
-    tick(nodes, edges);
-    let fastest = 0;
-    for (const n of nodes) {
-      const v = Math.abs(n.vx) + Math.abs(n.vy);
-      if (v > fastest) fastest = v;
-    }
-    if (fastest < MIN_MOVEMENT) break;
-  }
-}
+const HULL_PAD = 26;
+const DRAG_THRESHOLD = 3;
 
 const HIT_R = 16;
 const nodeRadius = (linkCount: number) => 5 + Math.min(7, linkCount);
+const linkNode = (end: SimNode | string) => end as SimNode;
+
+/** Simulação do d3-force, montada uma vez por carga de dados. */
+function buildSimulation(nodes: SimNode[], links: SimLink[]) {
+  const sim = forceSimulation<SimNode>(nodes)
+    .force(
+      "link",
+      forceLink<SimNode, SimLink>(links)
+        .id((d) => d.id)
+        .distance(LINK_DISTANCE)
+        .strength(LINK_STRENGTH)
+    )
+    .force("charge", forceManyBody<SimNode>().strength(CHARGE).distanceMax(CHARGE_MAX))
+    .force(
+      "collide",
+      forceCollide<SimNode>().radius((d) => nodeRadius(d.linkCount) + 14)
+    )
+    .force("x", forceX<SimNode>(0).strength(GRAVITY))
+    .force("y", forceY<SimNode>(0).strength(GRAVITY))
+    .stop();
+
+  return sim;
+}
+
+function runTicks(sim: Simulation<SimNode, SimLink>, count: number) {
+  for (let i = 0; i < count; i++) sim.tick();
+}
 
 export default function GraphView() {
   const [graphData, setGraphData] = useState<{
@@ -120,7 +81,8 @@ export default function GraphView() {
   } | null>(null);
 
   const simNodes = useRef<SimNode[]>([]);
-  const simEdges = useRef<SimEdge[]>([]);
+  const simLinks = useRef<SimLink[]>([]);
+  const simRef = useRef<Simulation<SimNode, SimLink> | null>(null);
   const viewRef = useRef({ x: 0, y: 0, w: 800, h: 600 });
   const panning = useRef(false);
   const panStart = useRef({ x: 0, y: 0, vx: 0, vy: 0 });
@@ -128,6 +90,8 @@ export default function GraphView() {
   const svgRef = useRef<SVGSVGElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isCanvas = useRef(false);
+  const drag = useRef<{ node: SimNode; pointerId: number; moved: boolean } | null>(null);
+  const dragRaf = useRef(0);
 
   const graphVersion = useAppStore((s) => s.graphVersion);
   const showGraph = useAppStore((s) => s.showGraph);
@@ -165,18 +129,25 @@ export default function GraphView() {
     [folder, folderOf]
   );
 
+  const repaint = useCallback(() => {
+    setGraphData((prev) => (prev ? { ...prev } : prev));
+  }, []);
+
   const resetView = useCallback(() => {
     const w = svgRef.current?.clientWidth || canvasRef.current?.clientWidth || 800;
     const h = svgRef.current?.clientHeight || canvasRef.current?.clientHeight || 600;
     viewRef.current = { x: 0, y: 0, w, h };
-    setGraphData((prev) => ({ ...prev! }));
-  }, []);
+    repaint();
+  }, [repaint]);
 
-  const zoomBy = useCallback((factor: number) => {
-    viewRef.current.w = Math.max(100, Math.min(20000, viewRef.current.w * factor));
-    viewRef.current.h = Math.max(75, Math.min(15000, viewRef.current.h * factor));
-    setGraphData((prev) => ({ ...prev! }));
-  }, []);
+  const zoomBy = useCallback(
+    (factor: number) => {
+      viewRef.current.w = Math.max(100, Math.min(20000, viewRef.current.w * factor));
+      viewRef.current.h = Math.max(75, Math.min(15000, viewRef.current.h * factor));
+      repaint();
+    },
+    [repaint]
+  );
 
   useEffect(() => {
     go.GetGraphData().then((data) => {
@@ -197,39 +168,104 @@ export default function GraphView() {
           linkCount: n.linkCount,
           x: prev ? prev.x : (Math.random() - 0.5) * 120,
           y: prev ? prev.y : (Math.random() - 0.5) * 120,
-          vx: 0,
-          vy: 0,
         };
       });
 
-      const nodeIndex = new Map<string, number>();
-      nodes.forEach((n, i) => nodeIndex.set(n.id, i));
+      const ids = new Set(nodes.map((n) => n.id));
+      const links: SimLink[] = data.edges
+        .filter((e) => e.source !== e.target && ids.has(e.source) && ids.has(e.target))
+        .map((e) => ({ source: e.source, target: e.target }));
 
-      const edges: SimEdge[] = [];
-      for (const e of data.edges) {
-        const si = nodeIndex.get(e.source);
-        const ti = nodeIndex.get(e.target);
-        if (si !== undefined && ti !== undefined && si !== ti) {
-          edges.push({ source: si, target: ti });
-        }
-      }
+      const sim = buildSimulation(nodes, links);
+      simRef.current = sim;
 
       simNodes.current = nodes;
-      simEdges.current = edges;
+      simLinks.current = links;
 
-      let cx = 0, cy = 0;
-      for (const n of nodes) { cx += n.x; cy += n.y; }
-      cx /= nodes.length;
-      cy /= nodes.length;
-      for (const n of nodes) { n.x -= cx; n.y -= cy; }
-
-      // Assenta antes de pintar: sem 350 frames em branco, sem jiggle.
-      settle(nodes, edges);
+      // Assenta antes de pintar: sem frames em branco, sem jiggle.
+      runTicks(sim, SETTLE_TICKS);
 
       positions.current = new Map(nodes.map((n) => [n.path, { x: n.x, y: n.y }]));
       setGraphData({ ...data });
     });
   }, [graphVersion, showGraph]);
+
+  /* ── arrastar nós ─────────────────────────────────────────── */
+
+  const toGraphPoint = useCallback((clientX: number, clientY: number) => {
+    const svg = svgRef.current;
+    if (!svg) return { x: 0, y: 0 };
+    const pt = new DOMPoint(clientX, clientY).matrixTransform(svg.getScreenCTM()!.inverse());
+    return { x: pt.x, y: pt.y };
+  }, []);
+
+  const onNodePointerDown = useCallback(
+    (e: React.PointerEvent<SVGGElement>, node: SimNode) => {
+      if (isCanvas.current) return;
+      e.stopPropagation();
+      e.preventDefault();
+      try {
+        (e.currentTarget as Element).setPointerCapture(e.pointerId);
+      } catch {
+        // alguns webviews recusam captura sintética; o arraste segue sem ela
+      }
+
+      const sim = simRef.current;
+      if (!sim) return;
+
+      sim.alpha(0.3); // reaquece para os vizinhos reagirem ao arraste
+      drag.current = { node, pointerId: e.pointerId, moved: false };
+      node.fx = node.x;
+      node.fy = node.y;
+
+      const step = () => {
+        sim.tick();
+        repaint();
+        dragRaf.current = requestAnimationFrame(step);
+      };
+      cancelAnimationFrame(dragRaf.current);
+      dragRaf.current = requestAnimationFrame(step);
+    },
+    [repaint]
+  );
+
+  const onPointerMove = useCallback(
+    (e: React.PointerEvent<SVGSVGElement>) => {
+      const d = drag.current;
+      if (!d) return;
+      const p = toGraphPoint(e.clientX, e.clientY);
+      if (Math.abs(p.x - (d.node.x ?? 0)) > DRAG_THRESHOLD || Math.abs(p.y - (d.node.y ?? 0)) > DRAG_THRESHOLD) {
+        d.moved = true;
+      }
+      d.node.fx = p.x;
+      d.node.fy = p.y;
+    },
+    [toGraphPoint]
+  );
+
+  const onPointerUp = useCallback(() => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    cancelAnimationFrame(dragRaf.current);
+
+    const sim = simRef.current;
+    const node = d.node;
+    node.fx = null;
+    node.fy = null;
+
+    if (sim) {
+      sim.alpha(0.15);
+      runTicks(sim, DROP_TICKS);
+      positions.current = new Map(simNodes.current.map((n) => [n.path, { x: n.x ?? 0, y: n.y ?? 0 }]));
+    }
+    repaint();
+
+    if (!d.moved) void openNode(node.path);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [repaint]);
+
+  /* ── canvas ───────────────────────────────────────────────── */
 
   const renderFrame = useCallback(() => {
     const v = viewRef.current;
@@ -259,9 +295,9 @@ export default function GraphView() {
 
     ctx.strokeStyle = edge;
     ctx.lineWidth = 1;
-    for (const e of simEdges.current) {
-      const s = simNodes.current[e.source];
-      const t = simNodes.current[e.target];
+    for (const e of simLinks.current) {
+      const s = linkNode(e.source);
+      const t = linkNode(e.target);
       ctx.globalAlpha = !inFolder(s.path) && !inFolder(t.path) ? 0.08 : 0.75;
       ctx.beginPath();
       ctx.moveTo(s.x, s.y);
@@ -299,6 +335,8 @@ export default function GraphView() {
     renderFrame();
   }, [graphData, theme, renderFrame]);
 
+  /* ── resto ────────────────────────────────────────────────── */
+
   const openNode = useCallback(async (path: string) => {
     const store = useAppStore.getState();
     try {
@@ -309,42 +347,47 @@ export default function GraphView() {
       clearAutosaveStatus();
       store.setSaveStatus("saved");
       store.setEditorLocked(false);
-        await loadFileTree();
+      await loadFileTree();
       setTimeout(() => initCodeMirror(content), 50);
     } catch (err) {
       console.error("Error opening node:", err);
     }
   }, []);
 
-  const startPan = useCallback((e: React.MouseEvent) => {
+  const startPan = useCallback((e: React.PointerEvent) => {
+    if (drag.current) return;
     panning.current = true;
     panStart.current = { x: e.clientX, y: e.clientY, vx: viewRef.current.x, vy: viewRef.current.y };
   }, []);
 
-  const doPan = useCallback((e: React.MouseEvent) => {
-    if (!panning.current) return;
-    const dx = e.clientX - panStart.current.x;
-    const dy = e.clientY - panStart.current.y;
-    const scaleX = viewRef.current.w / (svgRef.current?.clientWidth || 800);
-    const scaleY = viewRef.current.h / (svgRef.current?.clientHeight || 600);
-    viewRef.current.x = panStart.current.vx - dx * scaleX;
-    viewRef.current.y = panStart.current.vy - dy * scaleY;
-    setGraphData((prev) => ({ ...prev! }));
-  }, []);
+  const doPan = useCallback(
+    (e: React.PointerEvent) => {
+      if (!panning.current) return;
+      const dx = e.clientX - panStart.current.x;
+      const dy = e.clientY - panStart.current.y;
+      const scaleX = viewRef.current.w / (svgRef.current?.clientWidth || 800);
+      const scaleY = viewRef.current.h / (svgRef.current?.clientHeight || 600);
+      viewRef.current.x = panStart.current.vx - dx * scaleX;
+      viewRef.current.y = panStart.current.vy - dy * scaleY;
+      repaint();
+    },
+    [repaint]
+  );
 
   const endPan = useCallback(() => {
     panning.current = false;
   }, []);
 
-  const handleWheel = useCallback((e: React.WheelEvent) => {
-    e.preventDefault();
-    const factor = e.deltaY > 0 ? 1.15 : 0.87;
-    viewRef.current.w *= factor;
-    viewRef.current.h *= factor;
-    viewRef.current.w = Math.max(100, Math.min(20000, viewRef.current.w));
-    viewRef.current.h = Math.max(75, Math.min(15000, viewRef.current.h));
-    setGraphData((prev) => ({ ...prev! }));
-  }, []);
+  const handleWheel = useCallback(
+    (e: React.WheelEvent) => {
+      e.preventDefault();
+      const factor = e.deltaY > 0 ? 1.15 : 0.87;
+      viewRef.current.w = Math.max(100, Math.min(20000, viewRef.current.w * factor));
+      viewRef.current.h = Math.max(75, Math.min(15000, viewRef.current.h * factor));
+      repaint();
+    },
+    [repaint]
+  );
 
   if (!graphData) {
     return <div className="flex-1 flex items-center justify-center" style={{ backgroundColor: "var(--color-bg)" }}>
@@ -369,7 +412,7 @@ export default function GraphView() {
           });
         }}
       >
-        Criar primeira nota
+        Crie sua primeira nota
       </button>
     </div>;
   }
@@ -396,6 +439,34 @@ export default function GraphView() {
     </div>
   );
 
+  // círculo tracejado por pasta: centroide + maior raio do grupo
+  const hulls: { name: string; cx: number; cy: number; r: number }[] = [];
+  if (!isCanvas.current) {
+    const groups = new Map<string, SimNode[]>();
+    for (const n of simNodes.current) {
+      const f = folderOf(n.path);
+      if (!f) continue;
+      const list = groups.get(f) || [];
+      list.push(n);
+      groups.set(f, list);
+    }
+    for (const [name, members] of groups) {
+      let cx = 0;
+      let cy = 0;
+      for (const m of members) {
+        cx += m.x;
+        cy += m.y;
+      }
+      cx /= members.length;
+      cy /= members.length;
+      let r = 0;
+      for (const m of members) {
+        r = Math.max(r, Math.hypot(m.x - cx, m.y - cy) + nodeRadius(m.linkCount));
+      }
+      hulls.push({ name, cx, cy, r: r + HULL_PAD });
+    }
+  }
+
   const zoombar = (
     <div className="graph-zoom">
       <button className="ib" title="Diminuir zoom" onClick={() => zoomBy(1.15)}>
@@ -419,10 +490,10 @@ export default function GraphView() {
           className="graph-surface"
           style={{ cursor: panning.current ? "grabbing" : "grab" }}
           onWheel={handleWheel}
-          onMouseDown={startPan}
-          onMouseMove={doPan}
-          onMouseUp={endPan}
-          onMouseLeave={endPan}
+          onPointerDown={startPan}
+          onPointerMove={doPan}
+          onPointerUp={endPan}
+          onPointerLeave={endPan}
         />
       ) : (
         <svg
@@ -431,14 +502,48 @@ export default function GraphView() {
           className="graph-surface"
           style={{ cursor: panning.current ? "grabbing" : "grab" }}
           onWheel={handleWheel}
-          onMouseDown={startPan}
-          onMouseMove={doPan}
-          onMouseUp={endPan}
-          onMouseLeave={endPan}
+          onPointerDown={startPan}
+          onPointerMove={(e) => {
+            doPan(e);
+            onPointerMove(e);
+          }}
+          onPointerUp={() => {
+            endPan();
+            onPointerUp();
+          }}
+          onPointerLeave={() => {
+            endPan();
+            onPointerUp();
+          }}
         >
-          {simEdges.current.map((e, i) => {
-            const s = simNodes.current[e.source];
-            const t = simNodes.current[e.target];
+          {hulls.map((h) => (
+            <g key={`hull-${h.name}`} opacity={folder && folder !== h.name ? 0.25 : 1}>
+              <circle
+                cx={h.cx}
+                cy={h.cy}
+                r={h.r}
+                fill="none"
+                stroke="var(--color-hairline-strong)"
+                strokeWidth={1}
+                strokeDasharray="4 6"
+              />
+              <text
+                x={h.cx}
+                y={h.cy - h.r - 10}
+                textAnchor="middle"
+                fill="var(--color-ink-faint)"
+                fontFamily="JetBrains Mono, monospace"
+                fontSize={10}
+                letterSpacing={1}
+                style={{ textTransform: "uppercase" }}
+              >
+                {h.name}
+              </text>
+            </g>
+          ))}
+          {simLinks.current.map((e, i) => {
+            const s = linkNode(e.source);
+            const t = linkNode(e.target);
             const dim = !inFolder(s.path) && !inFolder(t.path);
             return (
               <line
@@ -457,7 +562,12 @@ export default function GraphView() {
             const r = nodeRadius(n.linkCount);
             const dim = !inFolder(n.path);
             return (
-              <g key={n.id} onClick={() => openNode(n.path)} style={{ cursor: "pointer", opacity: dim ? 0.12 : 1 }}>
+              <g
+                key={n.id}
+                data-node={n.path}
+                onPointerDown={(e) => onNodePointerDown(e, n)}
+                style={{ cursor: drag.current?.node === n ? "grabbing" : "grab", opacity: dim ? 0.12 : 1 }}
+              >
                 <circle cx={n.x} cy={n.y} r={HIT_R} fill="transparent" />
                 <circle
                   cx={n.x}
