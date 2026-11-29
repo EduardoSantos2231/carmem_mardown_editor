@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Icon from "@/components/ui/Icon";
 import Menu, { MenuItem, MenuSeparator } from "@/components/ui/Menu";
 import { useAppStore } from "@/store/useAppStore";
@@ -19,6 +19,17 @@ export default function Sidebar() {
   const visible = useAppStore((s) => s.sidebarVisible);
   const [menu, setMenu] = useState<{ x: number; y: number; align: "start" | "end"; node: FileNode } | null>(null);
   const [rootMenu, setRootMenu] = useState<{ x: number; y: number } | null>(null);
+
+  // Esc limpa a seleção, a menos que exista um modal/paleta por cima
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (document.querySelector(".modal-scrim, .pal-scrim")) return;
+      useAppStore.getState().setSelectedPath(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   const toggle = () => {
     const next = !visible;
@@ -235,13 +246,28 @@ function ItemMenu({ x, y, align, node, onClose }: { x: number; y: number; align:
 
 /* ── tree ────────────────────────────────────────────────────── */
 
+let lastTreeSignature: string | null = null;
+
+function treeSignature(nodes: FileNode[], out: string[] = []): string {
+  for (const n of nodes) {
+    out.push(n.path);
+    if (n.children?.length) treeSignature(n.children, out);
+  }
+  return out.sort().join("\n");
+}
+
 export async function loadFileTree() {
   try {
     const tree = await go.GetFileTree();
     const store = useAppStore.getState();
     store.setFileTree(tree || []);
-    // grafo, backlinks e contagens derivam da árvore: qualquer mutação passa aqui
-    store.bumpGraphVersion();
+
+    // Só recarrega o grafo quando a localização dos arquivos mudou de fato.
+    const sig = treeSignature(tree || []);
+    if (sig !== lastTreeSignature) {
+      lastTreeSignature = sig;
+      store.bumpGraphVersion();
+    }
   } catch (err) {
     console.error("Error loading file tree:", err);
   }
@@ -270,6 +296,10 @@ function FileTree({
         if ((e.target as HTMLElement).closest(".tree-row-wrap")) return;
         e.preventDefault();
         onRootMenu({ x: e.clientX, y: e.clientY });
+      }}
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest(".tree-row-wrap")) return;
+        useAppStore.getState().setSelectedPath(null);
       }}
     >
       <div className="sec-label">
@@ -329,7 +359,7 @@ function FileTreeItem({
           data-active={isSelected ? "true" : undefined}
           style={{ "--depth": depth } as React.CSSProperties}
           draggable
-          onClick={() => handleClick(node, setExpanded)}
+          onClick={() => handleClick(node, isSelected)}
           onContextMenu={(e) => {
             e.preventDefault();
             onMenu({ x: e.clientX, y: e.clientY, align: "start" }, node);
@@ -347,16 +377,32 @@ function FileTreeItem({
         >
           {node.isDir ? (
             <>
-              <Icon
-                name="chevron-right"
-                size={12}
-                style={{
-                  transform: expanded ? "rotate(90deg)" : "none",
-                  transition: "transform 160ms var(--ease-out)",
-                  color: "var(--color-ink-faint)",
-                  flex: "none",
+              <span
+                className="tree-caret"
+                role="button"
+                tabIndex={0}
+                aria-label={expanded ? "Recolher pasta" : "Expandir pasta"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setExpanded((v) => !v);
                 }}
-              />
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setExpanded((v) => !v);
+                  }
+                }}
+              >
+                <Icon
+                  name="chevron-right"
+                  size={12}
+                  style={{
+                    transform: expanded ? "rotate(90deg)" : "none",
+                    transition: "transform 160ms var(--ease-out)",
+                  }}
+                />
+              </span>
               <span className="tree-row-ic">
                 <Icon name="folder" />
               </span>
@@ -392,13 +438,11 @@ function FileTreeItem({
   );
 }
 
-async function handleClick(
-  node: FileNode,
-  setExpanded: (fn: (v: boolean) => boolean) => void
-) {
-  useAppStore.getState().setSelectedPath(node.path);
+async function handleClick(node: FileNode, isSelected: boolean) {
+  const store = useAppStore.getState();
   if (node.isDir) {
-    setExpanded((prev) => !prev);
+    // clicar de novo na pasta selecionada desmarca
+    store.setSelectedPath(isSelected ? null : node.path);
     return;
   }
   await openNode(node);

@@ -267,6 +267,20 @@ button {
   display: none;
 }
 
+.tree-caret {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.75rem;
+  height: 1rem;
+  flex: none;
+  color: var(--color-ink-faint);
+  cursor: pointer;
+}
+.tree-caret svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
 .tree-row-wrap {
   position: relative;
   display: flex;
