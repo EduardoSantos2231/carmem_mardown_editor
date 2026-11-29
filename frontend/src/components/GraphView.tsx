@@ -82,8 +82,10 @@ export default function GraphView() {
   const simRef = useRef<Simulation<SimNode, SimLink> | null>(null);
   const viewRef = useRef({ x: 0, y: 0, w: 800, h: 600 });
   const panning = useRef(false);
+  const panMoved = useRef(false);
   const panStart = useRef({ x: 0, y: 0, vx: 0, vy: 0 });
   const positions = useRef(new Map<string, { x: number; y: number }>());
+  const wrapRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isCanvas = useRef(false);
@@ -129,7 +131,9 @@ export default function GraphView() {
 
   // pasta renomeada/excluída não pode deixar o filtro preso
   useEffect(() => {
-    if (folder && !folders.some((f) => f.name === folder)) setFolder(null);
+    if (folder && (folders.length <= 1 || !folders.some((f) => f.name === folder))) {
+      setFolder(null);
+    }
   }, [folders, folder]);
 
   const inFolder = useCallback(
@@ -141,10 +145,38 @@ export default function GraphView() {
     setGraphData((prev) => (prev ? { ...prev } : prev));
   }, []);
 
+  /** "Ajustar à tela" enquadra os nós, não só volta à origem. */
   const resetView = useCallback(() => {
-    const w = svgRef.current?.clientWidth || canvasRef.current?.clientWidth || 800;
-    const h = svgRef.current?.clientHeight || canvasRef.current?.clientHeight || 600;
-    viewRef.current = { x: 0, y: 0, w, h };
+    const el = wrapRef.current;
+    const cw = el?.clientWidth || 800;
+    const ch = el?.clientHeight || 600;
+    const nodes = simNodes.current;
+
+    if (!nodes.length) {
+      viewRef.current = { x: 0, y: 0, w: cw, h: ch };
+      repaint();
+      return;
+    }
+
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const n of nodes) {
+      const r = nodeRadius(n.linkCount) + 44; // respiro para o rótulo
+      minX = Math.min(minX, n.x - r);
+      maxX = Math.max(maxX, n.x + r);
+      minY = Math.min(minY, n.y - r);
+      maxY = Math.max(maxY, n.y + r);
+    }
+
+    let w = Math.max(360, maxX - minX);
+    let h = Math.max(260, maxY - minY);
+    const aspect = cw / ch;
+    if (w / h < aspect) w = h * aspect;
+    else h = w / aspect;
+
+    viewRef.current = { x: (minX + maxX) / 2, y: (minY + maxY) / 2, w, h };
     repaint();
   }, [repaint]);
 
@@ -171,16 +203,18 @@ export default function GraphView() {
       .catch(() => null)
       .then((data) => {
         if (!data) return;
-      builtVersion.current = graphVersion;
-      if (data.nodes.length === 0) {
-        setGraphData(data);
-        return;
-      }
+        builtVersion.current = graphVersion;
+        const nodesData = data.nodes ?? [];
+        const edgesData = data.edges ?? [];
+        if (nodesData.length === 0) {
+          setGraphData({ nodes: [], edges: [] });
+          return;
+        }
 
-      isCanvas.current = data.nodes.length > CANVAS_THRESHOLD;
+      isCanvas.current = nodesData.length > CANVAS_THRESHOLD;
 
       // Quem já estava no grafo mantém a posição: atualizar deixa de ser um teleporte.
-      const nodes: SimNode[] = data.nodes.map((n) => {
+      const nodes: SimNode[] = nodesData.map((n) => {
         const prev = positions.current.get(n.path);
         return {
           id: n.id,
@@ -193,7 +227,7 @@ export default function GraphView() {
       });
 
       const ids = new Set(nodes.map((n) => n.id));
-      const links: SimLink[] = data.edges
+      const links: SimLink[] = edgesData
         .filter((e) => e.source !== e.target && ids.has(e.source) && ids.has(e.target))
         .map((e) => ({ source: e.source, target: e.target }));
 
@@ -237,6 +271,25 @@ export default function GraphView() {
     };
 
     settleRaf.current = requestAnimationFrame(step);
+  }, [repaint]);
+
+  // O viewBox nasce 800x600; sem casar com o container o aspect fica errado
+  // e o pan anda em escala diferente do cursor.
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const sync = () => {
+      const w = el.clientWidth || 800;
+      const h = el.clientHeight || 600;
+      if (viewRef.current.w === 800 && viewRef.current.h === 600) {
+        viewRef.current = { x: 0, y: 0, w, h };
+        repaint();
+      }
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, [repaint]);
 
   const persistPositions = useCallback(() => {
@@ -419,6 +472,7 @@ export default function GraphView() {
     ctx.font = `11px "Bricolage Grotesque", sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+    const labels = simNodes.current.length <= LABEL_THRESHOLD;
     for (const n of simNodes.current) {
       const r = nodeRadius(n.linkCount);
       ctx.globalAlpha = inFolder(n.path) ? 1 : 0.12;
@@ -426,12 +480,14 @@ export default function GraphView() {
       ctx.beginPath();
       ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
       ctx.fill();
-      const display = n.name.length > 14 ? n.name.slice(0, 13) + "…" : n.name;
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = ground;
-      ctx.strokeText(display, n.x, n.y + r + 12);
-      ctx.fillStyle = n.linkCount > 2 ? ink : muted;
-      ctx.fillText(display, n.x, n.y + r + 12);
+      if (labels) {
+        const display = n.name.length > 14 ? n.name.slice(0, 13) + "…" : n.name;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = ground;
+        ctx.strokeText(display, n.x, n.y + r + 12);
+        ctx.fillStyle = n.linkCount > 2 ? ink : muted;
+        ctx.fillText(display, n.x, n.y + r + 12);
+      }
     }
     ctx.globalAlpha = 1;
     ctx.restore();
@@ -446,6 +502,7 @@ export default function GraphView() {
   const startPan = useCallback((e: React.PointerEvent) => {
     if (drag.current) return;
     panning.current = true;
+    panMoved.current = false;
     panStart.current = { x: e.clientX, y: e.clientY, vx: viewRef.current.x, vy: viewRef.current.y };
   }, []);
 
@@ -454,6 +511,7 @@ export default function GraphView() {
       if (!panning.current) return;
       const dx = e.clientX - panStart.current.x;
       const dy = e.clientY - panStart.current.y;
+      if (Math.hypot(dx, dy) > 3) panMoved.current = true;
       const scaleX = viewRef.current.w / (svgRef.current?.clientWidth || 800);
       const scaleY = viewRef.current.h / (svgRef.current?.clientHeight || 600);
       viewRef.current.x = panStart.current.vx - dx * scaleX;
@@ -512,6 +570,8 @@ export default function GraphView() {
 
   const v = viewRef.current;
   const showLabels = simNodes.current.length <= LABEL_THRESHOLD;
+  // 16px de tela convertidos para unidades do grafo (o zoom muda a escala)
+  const hitUnits = Math.max(1, v.w / (svgRef.current?.clientWidth || 800));
 
   // uma pasta só não é filtro: o chip não informaria nada
   const chips = folders.length > 1 && (
@@ -582,7 +642,7 @@ export default function GraphView() {
       if (h.depth === 1) continue;
       const parent = byPrefix.get(h.key.split("/").slice(0, -1).join("/"));
       if (!parent) continue;
-      parent.r = Math.max(parent.r, Math.hypot(h.cx - parent.cx, h.cy - parent.cy) + h.r + 10);
+      parent.r = Math.max(parent.r, Math.hypot(h.cx - parent.cx, h.cy - parent.cy) + h.r + 18);
     }
 
     hulls.push(...Array.from(byPrefix.values()).sort((a, b) => a.depth - b.depth));
@@ -603,7 +663,7 @@ export default function GraphView() {
   );
 
   return (
-    <div className="graph-wrap">
+    <div className="graph-wrap" ref={wrapRef}>
       {chips}
       {isCanvas.current ? (
         <canvas
@@ -615,6 +675,24 @@ export default function GraphView() {
           onPointerMove={doPan}
           onPointerUp={endPan}
           onPointerLeave={endPan}
+          onClick={(e) => {
+            if (panMoved.current) return;
+            const rect = (e.currentTarget as HTMLCanvasElement).getBoundingClientRect();
+            const view = viewRef.current;
+            const gx = view.x + ((e.clientX - rect.left) / rect.width - 0.5) * view.w;
+            const gy = view.y + ((e.clientY - rect.top) / rect.height - 0.5) * view.h;
+
+            let best: SimNode | null = null;
+            let bestD = Infinity;
+            for (const n of simNodes.current) {
+              const d = Math.hypot(n.x - gx, n.y - gy);
+              if (d < bestD) {
+                bestD = d;
+                best = n;
+              }
+            }
+            if (best && bestD <= nodeRadius(best.linkCount) + 10) void openPath(best.path);
+          }}
         />
       ) : (
         <svg
@@ -644,8 +722,9 @@ export default function GraphView() {
         >
           {hulls.map((h) => {
             const top = h.key.split("/")[0];
+            if (folder && folder !== top) return null;
             return (
-              <g key={`hull-${h.key}`} opacity={folder && folder !== top ? 0.25 : 1}>
+              <g key={`hull-${h.key}`}>
                 <circle
                   cx={h.cx}
                   cy={h.cy}
@@ -695,9 +774,13 @@ export default function GraphView() {
                 key={n.id}
                 data-node={n.path}
                 onPointerDown={(e) => onNodePointerDown(e, n)}
-                style={{ cursor: drag.current?.node === n ? "grabbing" : "grab", opacity: dim ? 0.12 : 1 }}
+                style={{
+                  cursor: drag.current?.node === n ? "grabbing" : "grab",
+                  opacity: dim ? 0.12 : 1,
+                  pointerEvents: dim ? "none" : undefined,
+                }}
               >
-                <circle cx={n.x} cy={n.y} r={HIT_R} fill="transparent" />
+                <circle cx={n.x} cy={n.y} r={Math.max(r + 2, HIT_R * hitUnits)} fill="transparent" />
                 <circle
                   cx={n.x}
                   cy={n.y}

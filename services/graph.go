@@ -73,7 +73,8 @@ func (s *GraphService) GetGraphData() GraphData {
 func (s *GraphService) compute() GraphData {
 	tree, err := s.fileSvc.GetFileTree()
 	if err != nil {
-		return GraphData{}
+		// slices vazios, não nil: o JSON precisa sair como [] e não null
+		return GraphData{Nodes: []GraphNode{}, Edges: []GraphEdge{}}
 	}
 
 	nodes := []GraphNode{}
@@ -88,7 +89,6 @@ func (s *GraphService) compute() GraphData {
 			continue
 		}
 		matches := wikiRegex.FindAllStringSubmatch(string(data), -1)
-		linkCount := 0
 		for _, m := range matches {
 			target := s.linkSvc.ResolveLink(m[1], nodes[i].Path)
 			if target == "" || target == nodes[i].Path {
@@ -99,9 +99,17 @@ func (s *GraphService) compute() GraphData {
 				edgesMap[key] = true
 				edgeList = append(edgeList, GraphEdge{Source: nodes[i].Path, Target: target})
 			}
-			linkCount++
 		}
-		nodes[i].LinkCount = linkCount
+	}
+
+	// LinkCount = conexões (entrada + saída, arestas únicas), não grau de saída.
+	degree := map[string]int{}
+	for _, e := range edgeList {
+		degree[e.Source]++
+		degree[e.Target]++
+	}
+	for i := range nodes {
+		nodes[i].LinkCount = degree[nodes[i].ID]
 	}
 
 	return GraphData{Nodes: nodes, Edges: edgeList}
