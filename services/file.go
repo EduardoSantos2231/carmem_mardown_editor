@@ -66,11 +66,31 @@ func (s *FileService) readDir(path string) ([]FileNode, error) {
 }
 
 func (s *FileService) safePath(path string) (string, error) {
-	clean := filepath.Clean(path)
-	if !strings.HasPrefix(clean, s.rootPath) {
+	clean, err := filepath.Abs(filepath.Clean(path))
+	if err != nil {
+		return "", err
+	}
+	root, err := filepath.Abs(filepath.Clean(s.rootPath))
+	if err != nil {
+		return "", err
+	}
+	rel, err := filepath.Rel(root, clean)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return "", errors.New("path traversal not allowed")
 	}
 	return clean, nil
+}
+
+// nome simples: sem separador, sem "..", sem escapar da pasta pai
+func validName(name string) error {
+	trimmed := strings.TrimSpace(name)
+	if trimmed == "" || trimmed == "." || trimmed == ".." {
+		return errors.New("nome inválido")
+	}
+	if strings.ContainsAny(trimmed, "/\\") || filepath.Base(trimmed) != trimmed {
+		return errors.New("o nome não pode conter barras")
+	}
+	return nil
 }
 
 func (s *FileService) CreateFile(name, parentPath string) error {
@@ -100,8 +120,18 @@ func (s *FileService) CreateFolder(name, parentPath string) error {
 		parentPath = s.rootPath
 	}
 
+	if err := validName(name); err != nil {
+		return err
+	}
 	folderPath := filepath.Join(parentPath, name)
-	return os.MkdirAll(folderPath, 0755)
+	safeFolder, err := s.safePath(folderPath)
+	if err != nil {
+		return err
+	}
+	if _, err := os.Stat(safeFolder); err == nil {
+		return errors.New("já existe uma pasta com esse nome")
+	}
+	return os.MkdirAll(safeFolder, 0755)
 }
 
 func (s *FileService) ReadFile(path string) (string, error) {
@@ -141,12 +171,20 @@ func (s *FileService) Delete(path string) error {
 }
 
 func (s *FileService) Rename(oldPath, newName string) error {
+	if err := validName(newName); err != nil {
+		return err
+	}
 	safeOld, err := s.safePath(oldPath)
 	if err != nil {
 		return err
 	}
-	dir := filepath.Dir(safeOld)
-	newPath := filepath.Join(dir, newName)
+	newPath := filepath.Join(filepath.Dir(safeOld), newName)
+	if newPath == safeOld {
+		return nil
+	}
+	if _, err := os.Stat(newPath); err == nil {
+		return errors.New("já existe um item com esse nome")
+	}
 	return os.Rename(safeOld, newPath)
 }
 
@@ -155,8 +193,20 @@ func (s *FileService) MoveFile(oldPath, newParentPath string) error {
 	if err != nil {
 		return err
 	}
-	fileName := filepath.Base(safeOld)
-	newPath := filepath.Join(newParentPath, fileName)
+	if _, err := s.safePath(newParentPath); err != nil {
+		return err
+	}
+	info, err := os.Stat(newParentPath)
+	if err != nil || !info.IsDir() {
+		return errors.New("destino inválido")
+	}
+	newPath := filepath.Join(newParentPath, filepath.Base(safeOld))
+	if newPath == safeOld {
+		return nil
+	}
+	if _, err := os.Stat(newPath); err == nil {
+		return errors.New("já existe um item com esse nome no destino")
+	}
 	return os.Rename(safeOld, newPath)
 }
 
