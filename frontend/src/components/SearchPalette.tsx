@@ -47,6 +47,8 @@ export default function SearchPalette() {
     if (!open) return;
 
     const onKey = (e: KeyboardEvent) => {
+      // modal por cima: o teclado pertence a ele
+      if (document.querySelector(".modal-scrim")) return;
       if (e.key === "Escape") {
         e.preventDefault();
         close();

@@ -131,7 +131,7 @@ export default function ContextPanel() {
       <div className="ctx-rule" />
 
       <span className="ctx-label">Conexões</span>
-      <div className="ctx-note">
+      <div className="ctx-note" data-static="true">
         <b>Entrada · {inbound}</b>
         <b>Saída · {outbound}</b>
       </div>

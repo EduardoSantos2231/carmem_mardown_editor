@@ -407,6 +407,7 @@ button {
     opacity 160ms ease, border-color var(--motion-base) ease;
 }
 .ctx[data-hidden="true"] {
+  visibility: hidden;
   width: 0;
   padding-left: 0;
   padding-right: 0;
@@ -466,6 +467,9 @@ button {
   font-size: 0.75rem;
   line-height: 1.45;
   color: var(--color-ink-faint);
+}
+.ctx-note[data-static="true"] {
+  cursor: default;
 }
 .ctx-note b {
   display: block;
