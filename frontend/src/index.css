@@ -302,9 +302,15 @@ button {
 }
 
 .side-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
   flex: none;
   padding: 0.5rem;
   border-top: var(--hairline) solid var(--color-hairline);
+}
+.side-foot .ghost-btn {
+  flex: 1;
 }
 .side[data-collapsed="true"] .side-foot {
   display: none;

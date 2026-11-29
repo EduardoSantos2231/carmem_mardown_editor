@@ -145,13 +145,20 @@ export default function GraphView() {
   );
 
   const folders = useMemo(() => {
-    const set = new Set<string>();
+    const counts = new Map<string, number>();
     for (const n of graphData?.nodes || []) {
       const f = folderOf(n.path);
-      if (f) set.add(f);
+      if (f) counts.set(f, (counts.get(f) || 0) + 1);
     }
-    return Array.from(set).sort();
+    return Array.from(counts, ([name, count]) => ({ name, count })).sort((a, b) =>
+      a.name.localeCompare(b.name)
+    );
   }, [graphData, folderOf]);
+
+  // pasta renomeada/excluída não pode deixar o filtro preso
+  useEffect(() => {
+    if (folder && !folders.some((f) => f.name === folder)) setFolder(null);
+  }, [folders, folder]);
 
   const inFolder = useCallback(
     (path: string) => !folder || folderOf(path) === folder,
@@ -370,14 +377,20 @@ export default function GraphView() {
   const v = viewRef.current;
   const showLabels = simNodes.current.length <= LABEL_THRESHOLD;
 
-  const chips = (
+  // uma pasta só não é filtro: o chip não informaria nada
+  const chips = folders.length > 1 && (
     <div className="graph-chips">
       <button className="chip" data-on={!folder ? "true" : undefined} onClick={() => setFolder(null)}>
         Todas <b>{simNodes.current.length}</b>
       </button>
       {folders.map((f) => (
-        <button key={f} className="chip" data-on={folder === f ? "true" : undefined} onClick={() => setFolder(f)}>
-          {f}
+        <button
+          key={f.name}
+          className="chip"
+          data-on={folder === f.name ? "true" : undefined}
+          onClick={() => setFolder(f.name)}
+        >
+          {f.name} <b>{f.count}</b>
         </button>
       ))}
     </div>

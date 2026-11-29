@@ -18,6 +18,7 @@ export function initSidebar() {
 export default function Sidebar() {
   const visible = useAppStore((s) => s.sidebarVisible);
   const [menu, setMenu] = useState<{ x: number; y: number; align: "start" | "end"; node: FileNode } | null>(null);
+  const [rootMenu, setRootMenu] = useState<{ x: number; y: number } | null>(null);
 
   const toggle = () => {
     const next = !visible;
@@ -48,14 +49,41 @@ export default function Sidebar() {
         <kbd>Ctrl K</kbd>
       </button>
 
-      <FileTree onMenu={(pos, node) => setMenu({ ...pos, node })} />
+      <FileTree
+        onMenu={(pos, node) => setMenu({ ...pos, node })}
+        onRootMenu={(pos) => setRootMenu(pos)}
+      />
 
       <div className="side-foot">
         <button className="ghost-btn" onClick={() => createNote(null)}>
           <Icon name="plus" size={16} />
           Nova nota
         </button>
+        <button className="ib" title="Nova pasta" aria-label="Nova pasta" onClick={() => createFolderIn(null)}>
+          <Icon name="folder-plus" />
+        </button>
       </div>
+
+      {rootMenu && (
+        <Menu x={rootMenu.x} y={rootMenu.y} onClose={() => setRootMenu(null)}>
+          <MenuItem
+            label="Nova nota"
+            icon={<Icon name="file-plus" />}
+            onClick={() => {
+              setRootMenu(null);
+              createNote(null);
+            }}
+          />
+          <MenuItem
+            label="Nova pasta"
+            icon={<Icon name="folder-plus" />}
+            onClick={() => {
+              setRootMenu(null);
+              createFolderIn(null);
+            }}
+          />
+        </Menu>
+      )}
 
       {menu && (
         <ItemMenu
@@ -117,6 +145,7 @@ function createFolderIn(parent: FileNode | null) {
     async (name) => {
       await go.CreateFolder(name, target);
       await loadFileTree();
+      useAppStore.getState().setSelectedPath(`${target}/${name}`);
     },
     undefined,
     relativeHint(target)
@@ -224,11 +253,25 @@ function countNotes(nodes: FileNode[]): number {
 
 type MenuPos = { x: number; y: number; align: "start" | "end" };
 
-function FileTree({ onMenu }: { onMenu: (pos: MenuPos, node: FileNode) => void }) {
+function FileTree({
+  onMenu,
+  onRootMenu,
+}: {
+  onMenu: (pos: MenuPos, node: FileNode) => void;
+  onRootMenu: (pos: { x: number; y: number }) => void;
+}) {
   const fileTree = useAppStore((s) => s.fileTree);
 
   return (
-    <div className="tree" id="file-tree">
+    <div
+      className="tree"
+      id="file-tree"
+      onContextMenu={(e) => {
+        if ((e.target as HTMLElement).closest(".tree-row-wrap")) return;
+        e.preventDefault();
+        onRootMenu({ x: e.clientX, y: e.clientY });
+      }}
+    >
       <div className="sec-label">
         <span>Notas</span>
         <b>{countNotes(fileTree)}</b>
