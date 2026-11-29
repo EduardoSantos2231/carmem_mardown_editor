@@ -302,8 +302,7 @@ export default function GraphView() {
       clearAutosaveStatus();
       store.setSaveStatus("saved");
       store.setEditorLocked(false);
-      store.setPreviewVisible(false);
-      await loadFileTree();
+        await loadFileTree();
       setTimeout(() => initCodeMirror(content), 50);
     } catch (err) {
       console.error("Error opening node:", err);

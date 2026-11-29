@@ -88,7 +88,7 @@ export default function Toolbar() {
           aria-label={isPreviewVisible ? "Ver marcação" : "Ver renderizado"}
           onClick={() => togglePreview()}
         >
-          <Icon name={isPreviewVisible ? "eye" : "eye-off"} />
+          <Icon name={isPreviewVisible ? "eye-off" : "eye"} />
         </button>
         <button
           className="ib"

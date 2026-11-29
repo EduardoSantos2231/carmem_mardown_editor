@@ -52,7 +52,7 @@ export const useAppStore = create<AppState>((set) => ({
   currentFilePath: null,
   currentFileName: null,
   isEditorLocked: true,
-  isPreviewVisible: false,
+  isPreviewVisible: true,
   theme: "dark",
   saveStatus: "hidden",
   hasUnsavedChanges: false,

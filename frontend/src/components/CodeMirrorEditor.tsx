@@ -11,7 +11,7 @@ import { python } from "@codemirror/lang-python";
 import { useAppStore } from "@/store/useAppStore";
 import { getTheme } from "@/lib/cm-theme";
 import { markUnsaved } from "@/hooks/useAutosave";
-import { livePreviewPlugin, editableState } from "@/lib/cm-live-preview";
+import { livePreviewPlugin } from "@/lib/cm-live-preview";
 import { wikiLinkPlugin } from "@/lib/cm-wikilinks";
 import { mathExtension } from "@/lib/cm-markdown-math";
 import { katexPlugin } from "@/lib/cm-katex";
@@ -37,7 +37,6 @@ function createEditor(parent: HTMLElement, initialDoc: string, theme: "dark" | "
         return null;
       },
     }),
-    editableState,
     livePreviewPlugin,
     katexPlugin,
     tablePreviewField,

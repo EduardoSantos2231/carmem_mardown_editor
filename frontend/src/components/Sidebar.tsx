@@ -90,7 +90,6 @@ function resetEditorIf(path: string) {
   if (store.currentFilePath === path || store.currentFilePath?.startsWith(path + "/")) {
     store.clearCurrentFile();
     store.setEditorLocked(true);
-    store.setPreviewVisible(false);
     clearAutosaveStatus();
   }
 }

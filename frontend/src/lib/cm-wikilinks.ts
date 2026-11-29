@@ -57,8 +57,7 @@ async function handleWikiClick(view: EditorView, pos: number) {
         clearAutosaveStatus();
         store.setSaveStatus("saved");
         store.setEditorLocked(false);
-        store.setPreviewVisible(false);
-        initCodeMirror(content);
+            initCodeMirror(content);
         await loadFileTree();
         view.focus();
       } else {
@@ -74,8 +73,7 @@ async function handleWikiClick(view: EditorView, pos: number) {
             clearAutosaveStatus();
             store.setSaveStatus("saved");
             store.setEditorLocked(false);
-            store.setPreviewVisible(false);
-            initCodeMirror("");
+                    initCodeMirror("");
             await loadFileTree();
           }
         );

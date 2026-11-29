@@ -5,7 +5,7 @@ import {
   ViewPlugin,
   ViewUpdate,
 } from "@codemirror/view";
-import { StateEffect, StateField } from "@codemirror/state";
+import { StateEffect } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
 import { useAppStore } from "@/store/useAppStore";
 import { katexPreviewToggled } from "@/lib/cm-katex";
@@ -51,12 +51,7 @@ function buildDecorations(view: EditorView): DecorationSet {
   const decorations: { from: number; to: number; value: Decoration }[] = [];
   const tree = syntaxTree(view.state);
   const isPreview = useAppStore.getState().isPreviewVisible;
-  const cursorLine = view.state.doc.lineAt(
-    view.state.selection.main.head
-  ).number;
-  // Com o editor sem foco, nenhuma marca aparece: a nota abre alinhada
-  // (título e corpo no mesmo x), como no Obsidian.
-  const showMarksHere = view.hasFocus;
+
 
   for (const { from, to } of view.visibleRanges) {
     tree.iterate({
@@ -66,8 +61,7 @@ function buildDecorations(view: EditorView): DecorationSet {
         const name = node.type.name;
 
         if (hideMarkTypes.has(name)) {
-          const markLine = view.state.doc.lineAt(node.from).number;
-          if (isPreview || !showMarksHere || markLine !== cursorLine) {
+          if (isPreview) {
             // o espaço depois do "#" também some, senão o título fica deslocado
             let end = node.to;
             if (name === "HeaderMark") {
@@ -136,8 +130,7 @@ function buildDecorations(view: EditorView): DecorationSet {
             value: Decoration.mark({ class: "cm-live-math" }),
           });
         } else if (name === "HorizontalRule") {
-          const hrLine = view.state.doc.lineAt(node.from).number;
-          if (isPreview || !showMarksHere || hrLine !== cursorLine) {
+          if (isPreview) {
             decorations.push({
               from: node.from,
               to: node.to,
@@ -177,8 +170,6 @@ export const livePreviewPlugin = ViewPlugin.fromClass(
       let rebuild =
         update.docChanged ||
         update.viewportChanged ||
-        update.selectionSet ||
-        update.focusChanged ||
         syntaxTree(update.startState) !== syntaxTree(update.state);
 
       for (const tr of update.transactions) {
@@ -195,17 +186,6 @@ export const livePreviewPlugin = ViewPlugin.fromClass(
   { decorations: (v) => v.decorations }
 );
 
-const editableEffect = StateEffect.define<boolean>();
-
-export const editableState = StateField.define<boolean>({
-  create: () => true,
-  update(value, tr) {
-    for (const e of tr.effects) if (e.is(editableEffect)) return e.value;
-    return value;
-  },
-  provide: (f) => EditorView.editable.from(f),
-});
-
 export function togglePreview() {
   const store = useAppStore.getState();
   const view = store.editor;
@@ -216,18 +196,9 @@ export function togglePreview() {
 
   view.dispatch({
     effects: [
-      editableEffect.of(!next),
       previewToggledEffect.of(null),
       katexPreviewToggled.of(null),
       tablePreviewToggled.of(null),
     ],
   });
-
-  const wrapper = document.getElementById("editor")?.parentElement;
-  wrapper?.classList.toggle("cm-preview-mode", next);
-
-  // O foco devolve a sintaxe da linha do cursor no modo fonte e deixa a
-  // troca visível na hora — sem ele, o clique no botão desfoca o editor e
-  // as marcas somem nos dois estados.
-  view.focus();
 }
