@@ -20,13 +20,11 @@ interface AppState {
   contextPanelVisible: boolean;
   paletteOpen: boolean;
   docVersion: number;
-  floatingToolbar: { visible: boolean; top: number; left: number };
   updateInfo: UpdateInfo | null;
   showGraph: boolean;
   graphVersion: number;
 
   setEditor: (editor: EditorView | null) => void;
-  setFloatingToolbar: (state: { visible: boolean; top: number; left: number }) => void;
   setCurrentFile: (path: string | null, name: string | null) => void;
   clearCurrentFile: () => void;
   setTheme: (theme: "dark" | "light") => void;
@@ -67,13 +65,11 @@ export const useAppStore = create<AppState>((set) => ({
   contextPanelVisible: true,
   paletteOpen: false,
   docVersion: 0,
-  floatingToolbar: { visible: false, top: 0, left: 0 },
   updateInfo: null,
   showGraph: false,
   graphVersion: 0,
 
   setEditor: (editor) => set({ editor }),
-  setFloatingToolbar: (state) => set({ floatingToolbar: state }),
   setCurrentFile: (path, name) =>
     set({ currentFilePath: path, currentFileName: name }),
   clearCurrentFile: () =>

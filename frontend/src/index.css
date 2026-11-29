@@ -483,6 +483,10 @@ button {
 #editor .cm-scroller {
   overflow: auto;
 }
+/* sem gutter: o número não acompanha o padding dos títulos, e o design não tem */
+#editor .cm-gutters {
+  display: none;
+}
 #editor .cm-content {
   max-width: calc(var(--container-editor) + 2 * var(--editor-inset));
   box-sizing: border-box;
@@ -943,26 +947,7 @@ button {
   color: var(--color-ink);
 }
 
-/* ── Floating toolbar ─────────────────────────────────────────── */
-#floating-toolbar button:hover {
-  background-color: var(--color-accent-soft);
-}
-
 /* ── Animations ───────────────────────────────────────────────── */
-@keyframes slide-down {
-  from {
-    opacity: 0;
-    transform: translateY(-0.5rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.animate-slide-down {
-  animation: slide-down 0.12s var(--ease-out);
-}
-
 /* ── Scrollbar ────────────────────────────────────────────────── */
 ::-webkit-scrollbar {
   width: 0.625rem;

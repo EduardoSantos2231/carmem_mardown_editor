@@ -9,7 +9,6 @@ import EditorContainer from "@/components/EditorContainer";
 import GraphView from "@/components/GraphView";
 import ContextPanel from "@/components/ContextPanel";
 import SearchPalette from "@/components/SearchPalette";
-import FloatingToolbar from "@/components/FloatingToolbar";
 import UpdateAlert from "@/components/UpdateAlert";
 import StatusBar from "@/components/StatusBar";
 import Modal from "@/components/ui/Modal";
@@ -44,7 +43,6 @@ export default function App() {
       <StatusBar />
       <Modal />
       <SearchPalette />
-      <FloatingToolbar />
       <UpdateAlert />
     </div>
   );
