@@ -58,7 +58,11 @@ func (s *GraphService) GetGraphData() GraphData {
 	s.mu.Unlock()
 
 	// Varredura sem segurar o lock; só publica se nada invalidou no meio.
-	data := s.compute()
+	data, err := s.compute()
+	if err != nil {
+		// não cacheia falha: o próximo pedido tenta de novo
+		return GraphData{Nodes: []GraphNode{}, Edges: []GraphEdge{}}
+	}
 
 	s.mu.Lock()
 	if gen == s.gen {
@@ -70,11 +74,10 @@ func (s *GraphService) GetGraphData() GraphData {
 	return data
 }
 
-func (s *GraphService) compute() GraphData {
+func (s *GraphService) compute() (GraphData, error) {
 	tree, err := s.fileSvc.GetFileTree()
 	if err != nil {
-		// slices vazios, não nil: o JSON precisa sair como [] e não null
-		return GraphData{Nodes: []GraphNode{}, Edges: []GraphEdge{}}
+		return GraphData{}, err
 	}
 
 	nodes := []GraphNode{}
@@ -112,7 +115,7 @@ func (s *GraphService) compute() GraphData {
 		nodes[i].LinkCount = degree[nodes[i].ID]
 	}
 
-	return GraphData{Nodes: nodes, Edges: edgeList}
+	return GraphData{Nodes: nodes, Edges: edgeList}, nil
 }
 
 func (s *GraphService) collectNodes(nodes []FileNode, out *[]GraphNode) {

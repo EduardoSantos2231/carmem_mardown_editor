@@ -85,7 +85,7 @@ export default function GraphView() {
   const panMoved = useRef(false);
   const panStart = useRef({ x: 0, y: 0, vx: 0, vy: 0 });
   const positions = useRef(new Map<string, { x: number; y: number }>());
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isCanvas = useRef(false);
@@ -274,23 +274,39 @@ export default function GraphView() {
   }, [repaint]);
 
   // O viewBox nasce 800x600; sem casar com o container o aspect fica errado
-  // e o pan anda em escala diferente do cursor.
-  useEffect(() => {
-    const el = wrapRef.current;
-    if (!el) return;
-    const sync = () => {
-      const w = el.clientWidth || 800;
-      const h = el.clientHeight || 600;
-      if (viewRef.current.w === 800 && viewRef.current.h === 600) {
-        viewRef.current = { x: 0, y: 0, w, h };
+  // e o pan anda em escala diferente do cursor. Callback ref porque no mount
+  // o grafo ainda está em "Carregando" e o wrapper não existe.
+  const wrapObserver = useRef<ResizeObserver | null>(null);
+  const lastSize = useRef({ w: 0, h: 0 });
+  const attachWrap = useCallback(
+    (el: HTMLDivElement | null) => {
+      wrapObserver.current?.disconnect();
+      wrapObserver.current = null;
+      wrapRef.current = el;
+      if (!el) return;
+
+      const sync = () => {
+        const cw = el.clientWidth || 800;
+        const ch = el.clientHeight || 600;
+        const prev = lastSize.current;
+        if (!prev.w) {
+          viewRef.current = { ...viewRef.current, w: cw, h: ch };
+        } else if (prev.w !== cw || prev.h !== ch) {
+          const v = viewRef.current;
+          // mantém o zoom: a janela cresce junto com o container
+          viewRef.current = { ...v, w: v.w * (cw / prev.w), h: v.h * (ch / prev.h) };
+        }
+        lastSize.current = { w: cw, h: ch };
         repaint();
-      }
-    };
-    sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [repaint]);
+      };
+
+      sync();
+      const ro = new ResizeObserver(sync);
+      ro.observe(el);
+      wrapObserver.current = ro;
+    },
+    [repaint]
+  );
 
   const persistPositions = useCallback(() => {
     positions.current = new Map(
@@ -663,7 +679,7 @@ export default function GraphView() {
   );
 
   return (
-    <div className="graph-wrap" ref={wrapRef}>
+    <div className="graph-wrap" ref={attachWrap}>
       {chips}
       {isCanvas.current ? (
         <canvas
@@ -684,14 +700,16 @@ export default function GraphView() {
 
             let best: SimNode | null = null;
             let bestD = Infinity;
+            const unit = view.w / (rect.width || 800);
             for (const n of simNodes.current) {
+              if (!inFolder(n.path)) continue;
               const d = Math.hypot(n.x - gx, n.y - gy);
               if (d < bestD) {
                 bestD = d;
                 best = n;
               }
             }
-            if (best && bestD <= nodeRadius(best.linkCount) + 10) void openPath(best.path);
+            if (best && bestD <= nodeRadius(best.linkCount) + 14 * unit) void openPath(best.path);
           }}
         />
       ) : (
