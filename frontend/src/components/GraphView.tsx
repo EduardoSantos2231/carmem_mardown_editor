@@ -345,6 +345,7 @@ export default function GraphView() {
     const accent = tok("--color-accent", "#34d399");
     const ground = tok("--color-ground", "#0d1210");
     const muted = tok("--color-ink-muted", "#8a9c94");
+    const faint = tok("--color-ink-faint", "#74887d");
     const ink = tok("--color-ink", "#e9f0ec");
 
     const dpr = window.devicePixelRatio || 1;
@@ -378,14 +379,10 @@ export default function GraphView() {
     for (const n of simNodes.current) {
       const r = nodeRadius(n.linkCount);
       ctx.globalAlpha = inFolder(n.path) ? 1 : 0.12;
-      ctx.fillStyle = n.linkCount > 0 ? accent : ground;
+      ctx.fillStyle = n.linkCount > 0 ? accent : faint;
       ctx.beginPath();
       ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
       ctx.fill();
-      if (n.linkCount === 0) {
-        ctx.strokeStyle = edge;
-        ctx.stroke();
-      }
       const display = n.name.length > 14 ? n.name.slice(0, 13) + "…" : n.name;
       ctx.lineWidth = 3;
       ctx.strokeStyle = ground;
@@ -639,9 +636,8 @@ export default function GraphView() {
                   cx={n.x}
                   cy={n.y}
                   r={r}
-                  fill={n.linkCount > 0 ? "var(--color-accent)" : "var(--color-ground)"}
-                  stroke="var(--color-hairline-strong)"
-                  strokeWidth={n.linkCount > 0 ? 0 : 1}
+                  fill={n.linkCount > 0 ? "var(--color-accent)" : "var(--color-ink-faint)"}
+                  stroke="none"
                 />
                 {showLabels && (
                   <text
