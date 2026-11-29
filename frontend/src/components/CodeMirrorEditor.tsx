@@ -3,17 +3,14 @@ import { EditorView, basicSetup } from "codemirror";
 import { Compartment, EditorState } from "@codemirror/state";
 import { autocompletion } from "@codemirror/autocomplete";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
-import { javascript } from "@codemirror/lang-javascript";
-import { css } from "@codemirror/lang-css";
-import { html } from "@codemirror/lang-html";
-import { json } from "@codemirror/lang-json";
-import { python } from "@codemirror/lang-python";
+import { languages } from "@codemirror/language-data";
 import { useAppStore } from "@/store/useAppStore";
 import { getTheme } from "@/lib/cm-theme";
 import { markUnsaved } from "@/hooks/useAutosave";
 import { livePreviewPlugin } from "@/lib/cm-live-preview";
 import { wikiLinkPlugin } from "@/lib/cm-wikilinks";
 import { mathExtension } from "@/lib/cm-markdown-math";
+import { highlightExtension } from "@/lib/cm-markdown-highlight";
 import { katexPlugin } from "@/lib/cm-katex";
 import { tablePreviewField } from "@/lib/cm-table";
 
@@ -26,16 +23,10 @@ function createEditor(parent: HTMLElement, initialDoc: string, theme: "dark" | "
     autocompletion({ override: [() => null] }),
     EditorView.lineWrapping,
     themeCompartment.of(getTheme(theme)),
-    markdown({ base: markdownLanguage, extensions: [mathExtension],
-      codeLanguages: (info: string) => {
-        const lang = info.toLowerCase().trim();
-        if (lang === "js" || lang === "javascript" || lang === "ts" || lang === "typescript") return javascript().language;
-        if (lang === "css") return css().language;
-        if (lang === "html") return html().language;
-        if (lang === "json") return json().language;
-        if (lang === "py" || lang === "python") return python().language;
-        return null;
-      },
+    markdown({
+      base: markdownLanguage,
+      extensions: [mathExtension, highlightExtension],
+      codeLanguages: languages,
     }),
     livePreviewPlugin,
     katexPlugin,

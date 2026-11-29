@@ -4,6 +4,7 @@ import {
   DecorationSet,
   ViewPlugin,
   ViewUpdate,
+  WidgetType,
 } from "@codemirror/view";
 import { EditorState, StateEffect } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
@@ -29,6 +30,12 @@ const markClasses: Record<string, string> = {
   Strikethrough: "cm-live-strikethrough",
   InlineCode: "cm-live-inline-code",
   Link: "cm-live-link",
+  Subscript: "cm-live-subscript",
+  Superscript: "cm-live-superscript",
+  Highlight: "cm-live-highlight",
+  LinkReference: "cm-live-link-ref",
+  HTMLTag: "cm-live-html-tag",
+  HTMLBlock: "cm-live-html-block",
 };
 
 const lineClasses: Record<string, string> = {
@@ -46,7 +53,89 @@ const hideMarkTypes = new Set([
   "StrikethroughMark",
   "QuoteMark",
   "LinkMark",
+  "SubscriptMark",
+  "SuperscriptMark",
+  "HighlightMark",
 ]);
+
+/** Frontmatter YAML só vale com `---` na coluna 0 e ao menos uma chave dentro. */
+function frontmatterRange(state: EditorState): { from: number; to: number } | null {
+  const doc = state.doc;
+  if (doc.lines < 3 || doc.line(1).text !== "---") return null;
+
+  let hasKey = false;
+  for (let i = 2; i <= doc.lines; i++) {
+    const text = doc.line(i).text;
+    if (text === "---" || text === "...") {
+      // sem chave, isto é uma régua seguida de texto, não frontmatter
+      return hasKey ? { from: doc.line(1).from, to: doc.line(i).to } : null;
+    }
+    if (/^[^\s:#][^:#]*:(\s|$)/u.test(text)) hasKey = true;
+  }
+  return null;
+}
+
+class TaskCheckboxWidget extends WidgetType {
+  constructor(
+    readonly checked: boolean,
+    readonly label: string,
+    readonly from: number,
+    readonly to: number
+  ) {
+    super();
+  }
+
+  private ariaLabel() {
+    const task = this.label ? `: ${this.label}` : "";
+    return `${this.checked ? "Desmarcar" : "Marcar"} tarefa${task}`;
+  }
+
+  eq(other: TaskCheckboxWidget) {
+    return (
+      this.checked === other.checked &&
+      this.label === other.label &&
+      this.from === other.from &&
+      this.to === other.to
+    );
+  }
+
+  toDOM(view: EditorView) {
+    const box = document.createElement("input") as HTMLInputElement & {
+      cmTask?: TaskCheckboxWidget;
+    };
+    box.type = "checkbox";
+    box.className = "cm-live-task-checkbox";
+    box.checked = this.checked;
+    box.cmTask = this;
+    box.setAttribute("aria-label", this.ariaLabel());
+    box.addEventListener("click", (event) => {
+      // o input nativo já alternou; o documento só acompanha
+      event.stopPropagation();
+      const current = box.cmTask;
+      if (!current) return;
+      view.dispatch({
+        changes: {
+          from: current.from,
+          to: current.to,
+          insert: box.checked ? "[x]" : "[ ]",
+        },
+      });
+    });
+    return box;
+  }
+
+  updateDOM(dom: HTMLElement) {
+    if (!(dom instanceof HTMLInputElement)) return false;
+    (dom as HTMLInputElement & { cmTask?: TaskCheckboxWidget }).cmTask = this;
+    dom.checked = this.checked;
+    dom.setAttribute("aria-label", this.ariaLabel());
+    return true;
+  }
+
+  ignoreEvent() {
+    return true;
+  }
+}
 
 /** URL precedida pelo LinkMark `](`, não por um parêntese de prosa. */
 function isLinkDestination(state: EditorState, node: { prevSibling: any }): boolean {
@@ -63,7 +152,20 @@ function buildDecorations(view: EditorView): DecorationSet {
   const decorations: { from: number; to: number; value: Decoration }[] = [];
   const tree = syntaxTree(view.state);
   const isPreview = useAppStore.getState().isPreviewVisible;
+  const frontmatter = isPreview ? frontmatterRange(view.state) : null;
 
+  if (frontmatter) {
+    const first = view.state.doc.lineAt(frontmatter.from).number;
+    const last = view.state.doc.lineAt(frontmatter.to).number;
+    for (let ln = first; ln <= last; ln++) {
+      const line = view.state.doc.line(ln);
+      decorations.push({
+        from: line.from,
+        to: line.from,
+        value: Decoration.line({ class: "cm-live-frontmatter-line" }),
+      });
+    }
+  }
 
   for (const { from, to } of view.visibleRanges) {
     tree.iterate({
@@ -72,18 +174,43 @@ function buildDecorations(view: EditorView): DecorationSet {
       enter: (node) => {
         const name = node.type.name;
 
+        // o parser lê frontmatter como SetextHeading + HR; aqui ele é só metadado
+        if (frontmatter && node.from >= frontmatter.from && node.to <= frontmatter.to) {
+          return false;
+        }
+
         if (name === "URL") {
-          // só o destino `](url)` some; URL solta, autolink e o texto de um
-          // link são conteúdo, não marcação
-          if (isPreview && isLinkDestination(view.state, node.node)) {
-            decorations.push({
-              from: node.from,
-              to: node.to,
-              value: Decoration.replace({}),
-            });
-          }
+          // só o destino `](url)` some; URL solta e autolink já são t.url no tema
+          if (!isPreview || !isLinkDestination(view.state, node.node)) return;
+          decorations.push({
+            from: node.from,
+            to: node.to,
+            value: Decoration.replace({}),
+          });
+        } else if (name === "ListMark" && isPreview && node.node.nextSibling?.name === "Task") {
+          // tarefa não precisa do bullet: o checkbox é o marcador
+          let end = node.to;
+          while (/[ \t]/.test(view.state.doc.sliceString(end, end + 1))) end++;
+          decorations.push({
+            from: node.from,
+            to: end,
+            value: Decoration.replace({}),
+          });
+        } else if (name === "TaskMarker" && isPreview) {
+          const line = view.state.doc.lineAt(node.from);
+          const checked = view.state.doc.sliceString(node.from, node.to).toLowerCase().includes("x");
+          const label = line.text.slice(node.to - line.from).trim();
+          decorations.push({
+            from: node.from,
+            to: node.to,
+            value: Decoration.replace({
+              widget: new TaskCheckboxWidget(checked, label, node.from, node.to),
+            }),
+          });
         } else if (hideMarkTypes.has(name)) {
-          if (isPreview) {
+          // na definição `[label]: url`, o ":" faz parte da leitura
+          const definitionMark = name === "LinkMark" && node.node.parent?.name === "LinkReference";
+          if (isPreview && !definitionMark) {
             // o espaço depois do "#" também some, senão o título fica deslocado
             let end = node.to;
             if (name === "HeaderMark") {
