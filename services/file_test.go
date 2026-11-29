@@ -187,3 +187,44 @@ func TestDeleteRootIsRejected(t *testing.T) {
 		t.Fatal("a raiz foi removida")
 	}
 }
+
+func TestSafePathKeepsMissingSegments(t *testing.T) {
+	svc, root := newTestService(t)
+
+	got, err := svc.safePath(filepath.Join(root, "sub", "nota.md"))
+	if err != nil {
+		t.Fatalf("caminho válido recusado: %v", err)
+	}
+	want := filepath.Join(root, "sub", "nota.md")
+	if got != want {
+		t.Fatalf("segmento inexistente foi descartado: got %q, want %q", got, want)
+	}
+}
+
+func TestMoveFileToRootIsAllowed(t *testing.T) {
+	svc, root := newTestService(t)
+
+	sub := filepath.Join(root, "sub")
+	if err := os.MkdirAll(sub, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.WriteFile(filepath.Join(sub, "a.md"), "A"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := svc.MoveFile(filepath.Join(sub, "a.md"), root); err != nil {
+		t.Fatalf("mover para a raiz falhou: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "a.md")); err != nil {
+		t.Fatal("arquivo não chegou na raiz")
+	}
+}
+
+func TestSafePathFailsWhenRootMissing(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "sumiu")
+	svc := NewFileService(root)
+
+	if _, err := svc.safePath(filepath.Join(root, "a.md")); err == nil {
+		t.Fatal("raiz inexistente deveria gerar erro")
+	}
+}

@@ -148,13 +148,14 @@ func (s *LinkService) walkAndReplace(nodes []FileNode, re *regexp.Regexp, replac
 		if n.IsDir && n.Children != nil {
 			s.walkAndReplace(n.Children, re, replacement)
 		} else if strings.HasSuffix(n.Name, ".md") {
-			data, err := os.ReadFile(n.Path)
+			data, err := s.fileSvc.ReadFile(n.Path)
 			if err != nil {
 				continue
 			}
-			updated := re.ReplaceAllString(string(data), replacement)
-			if updated != string(data) {
-				os.WriteFile(n.Path, []byte(updated), 0644)
+			updated := re.ReplaceAllString(data, replacement)
+			if updated != data {
+				// WriteFile valida fronteira e symlink
+				_ = s.fileSvc.WriteFile(n.Path, updated)
 			}
 		}
 	}

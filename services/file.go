@@ -74,43 +74,61 @@ func (s *FileService) safePath(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	// A raiz precisa existir e resolver; sem isso a contenção degradaria em
+	// silêncio para o diretório pai do vault.
+	realRoot, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return "", errors.New("pasta de documentos não encontrada")
+	}
 
-	// O diretório pode não existir ainda (criação): resolve o ancestral mais
-	// próximo que existe, para o symlink não virar porta de saída.
-	realParent, err := resolveExisting(filepath.Dir(clean))
+	// Symlink no componente final não é operável (escrita/leitura/delete).
+	if info, err := os.Lstat(clean); err == nil && info.Mode()&os.ModeSymlink != 0 {
+		return "", errors.New("não é possível operar através de link simbólico")
+	}
+
+	// Resolve o ancestral existente mais próximo e remonta o resto do caminho,
+	// preservando segmentos que ainda não existem.
+	parent := filepath.Dir(clean)
+	existing := parent
+	for {
+		if _, err := os.Lstat(existing); err == nil {
+			break
+		}
+		up := filepath.Dir(existing)
+		if up == existing {
+			return "", errors.New("caminho inválido")
+		}
+		existing = up
+	}
+	realExisting, err := filepath.EvalSymlinks(existing)
 	if err != nil {
 		return "", err
 	}
-	realRoot, err := resolveExisting(root)
+	tail, err := filepath.Rel(existing, clean)
 	if err != nil {
 		return "", err
 	}
+	target := filepath.Join(realExisting, tail)
 
-	rel, err := filepath.Rel(realRoot, realParent)
+	rel, err := filepath.Rel(realRoot, target)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return "", errors.New("path traversal not allowed")
 	}
 
-	target := filepath.Join(realParent, filepath.Base(clean))
-	if info, err := os.Lstat(target); err == nil && info.Mode()&os.ModeSymlink != 0 {
-		return "", errors.New("não é possível operar através de link simbólico")
-	}
 	return target, nil
 }
 
-// resolveExisting resolve symlinks do primeiro caminho que existe na subida.
-func resolveExisting(p string) (string, error) {
-	for {
-		if _, err := os.Lstat(p); err == nil {
-			return filepath.EvalSymlinks(p)
-		}
-		parent := filepath.Dir(p)
-		if parent == p {
-			return "", errors.New("caminho inválido")
-		}
-		p = parent
+func (s *FileService) isRoot(target string) bool {
+	root, err := filepath.Abs(filepath.Clean(s.rootPath))
+	if err != nil {
+		return false
 	}
+	if real, err := filepath.EvalSymlinks(root); err == nil {
+		root = real
+	}
+	return filepath.Clean(target) == filepath.Clean(root)
 }
+
 
 // nome simples: sem separador, sem "..", sem escapar da pasta pai
 func validName(name string) error {
@@ -189,6 +207,9 @@ func (s *FileService) Delete(path string) error {
 	safePath, err := s.safePath(path)
 	if err != nil {
 		return err
+	}
+	if s.isRoot(safePath) {
+		return errors.New("não é possível excluir a pasta de documentos")
 	}
 	info, err := os.Stat(safePath)
 	if err != nil {
