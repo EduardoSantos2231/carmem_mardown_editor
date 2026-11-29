@@ -7,7 +7,6 @@ import {
   forceX,
   forceY,
   type Simulation,
-  type SimulationNodeDatum,
   type SimulationLinkDatum,
 } from "d3-force";
 import * as go from "../../wailsjs/go/main/App";
@@ -15,14 +14,18 @@ import Icon from "@/components/ui/Icon";
 import { useAppStore } from "@/store/useAppStore";
 import { loadFileTree, openPath } from "@/components/Sidebar";
 import { showModal, showAlert } from "@/components/ui/Modal";
+import {
+  computeHulls,
+  folderForce,
+  indexFolders,
+  separateFolders,
+  type FolderIndex,
+  type FolderNode,
+} from "@/lib/graph-folders";
 
-interface SimNode extends SimulationNodeDatum {
+interface SimNode extends FolderNode {
   id: string;
   name: string;
-  path: string;
-  linkCount: number;
-  x: number;
-  y: number;
 }
 
 interface SimLink extends SimulationLinkDatum<SimNode> {
@@ -38,15 +41,19 @@ const GRAVITY = 0.03;
 const SETTLE_TICKS = 300;
 const LABEL_THRESHOLD = 300;
 const CANVAS_THRESHOLD = 800;
-const HULL_PAD = 26;
 const DRAG_THRESHOLD = 3;
 
 const HIT_R = 16;
 const nodeRadius = (linkCount: number) => 5 + Math.min(7, linkCount);
+const radiusOf = (node: FolderNode) => nodeRadius(node.linkCount);
 const linkNode = (end: SimNode | string) => end as SimNode;
 
 /** Simulação do d3-force, montada uma vez por carga de dados. */
-function buildSimulation(nodes: SimNode[], links: SimLink[]) {
+function buildSimulation(
+  nodes: SimNode[],
+  links: SimLink[],
+  folders: FolderIndex | null
+) {
   const sim = forceSimulation<SimNode>(nodes)
     .force(
       "link",
@@ -64,6 +71,7 @@ function buildSimulation(nodes: SimNode[], links: SimLink[]) {
     .force("y", forceY<SimNode>(0).strength(GRAVITY))
     .stop();
 
+  if (folders) sim.force("folders", folderForce(folders, radiusOf));
   return sim;
 }
 
@@ -80,6 +88,7 @@ export default function GraphView() {
   const simNodes = useRef<SimNode[]>([]);
   const simLinks = useRef<SimLink[]>([]);
   const simRef = useRef<Simulation<SimNode, SimLink> | null>(null);
+  const folderIndexRef = useRef<FolderIndex | null>(null);
   const viewRef = useRef({ x: 0, y: 0, w: 800, h: 600 });
   const panning = useRef(false);
   const panMoved = useRef(false);
@@ -105,6 +114,7 @@ export default function GraphView() {
   const graphVersion = useAppStore((s) => s.graphVersion);
   const showGraph = useAppStore((s) => s.showGraph);
   const builtVersion = useRef(-1);
+  const builtRoot = useRef("");
   const theme = useAppStore((s) => s.theme);
   const docsRoot = useAppStore((s) => s.config?.documents) || "";
   const [folder, setFolder] = useState<string | null>(null);
@@ -192,7 +202,12 @@ export default function GraphView() {
   useEffect(() => {
     // Só constrói com o grafo visível, e só quando os dados mudaram desde a
     // última construção: abrir/fechar não re-simula à toa.
-    if (!showGraph || builtVersion.current === graphVersion) return;
+    if (
+      !showGraph ||
+      (builtVersion.current === graphVersion && builtRoot.current === docsRoot)
+    ) {
+      return;
+    }
 
     // um reload no meio de um arraste não pode deixar o laço rodando
     drag.current = null;
@@ -207,9 +222,11 @@ export default function GraphView() {
         // resposta de uma versão antiga não pode sobrescrever a nova
         if (version !== useAppStore.getState().graphVersion) return;
         builtVersion.current = version;
+        builtRoot.current = docsRoot;
         const nodesData = data.nodes ?? [];
         const edgesData = data.edges ?? [];
         if (nodesData.length === 0) {
+          folderIndexRef.current = null;
           setGraphData({ nodes: [], edges: [] });
           return;
         }
@@ -234,7 +251,10 @@ export default function GraphView() {
         .filter((e) => e.source !== e.target && ids.has(e.source) && ids.has(e.target))
         .map((e) => ({ source: e.source, target: e.target }));
 
-      const sim = buildSimulation(nodes, links);
+      const folderIndex = isCanvas.current ? null : indexFolders(nodes, docsRoot);
+      folderIndexRef.current = folderIndex;
+
+      const sim = buildSimulation(nodes, links, folderIndex);
       simRef.current = sim;
 
       simNodes.current = nodes;
@@ -242,11 +262,12 @@ export default function GraphView() {
 
       // Assenta antes de pintar: sem frames em branco, sem jiggle.
       runTicks(sim, SETTLE_TICKS);
+      if (folderIndex) separateFolders(folderIndex, radiusOf);
 
       positions.current = new Map(nodes.map((n) => [n.path, { x: n.x, y: n.y }]));
       setGraphData({ ...data });
     });
-  }, [graphVersion, showGraph]);
+  }, [graphVersion, showGraph, docsRoot]);
 
   /* ── arrastar nós ─────────────────────────────────────────── */
 
@@ -266,6 +287,7 @@ export default function GraphView() {
       if (sim.alpha() > 0.01 && frames < 240) {
         settleRaf.current = requestAnimationFrame(step);
       } else {
+        if (folderIndexRef.current) separateFolders(folderIndexRef.current, radiusOf);
         positions.current = new Map(
           simNodes.current.map((n) => [n.path, { x: n.x ?? 0, y: n.y ?? 0 }])
         );
@@ -612,60 +634,10 @@ export default function GraphView() {
   );
 
   // Um círculo por pasta que contenha notas — inclusive pastas que só têm
-  // subpastas. Prefixos aninhados geram círculos aninhados.
-  type Hull = { key: string; depth: number; label: string; cx: number; cy: number; r: number };
-  const hulls: Hull[] = [];
-  if (!isCanvas.current) {
-    const rel = (path: string) =>
-      docsRoot && path.startsWith(docsRoot) ? path.slice(docsRoot.length + 1) : path;
-
-    const groups = new Map<string, SimNode[]>();
-    for (const n of simNodes.current) {
-      const parts = rel(n.path).split("/");
-      parts.pop(); // nome do arquivo
-      for (let i = 1; i <= parts.length; i++) {
-        const prefix = parts.slice(0, i).join("/");
-        const list = groups.get(prefix) || [];
-        list.push(n);
-        groups.set(prefix, list);
-      }
-    }
-
-    const byPrefix = new Map<string, Hull>();
-    for (const [prefix, members] of groups) {
-      let cx = 0;
-      let cy = 0;
-      for (const m of members) {
-        cx += m.x;
-        cy += m.y;
-      }
-      cx /= members.length;
-      cy /= members.length;
-      let r = 0;
-      for (const m of members) {
-        r = Math.max(r, Math.hypot(m.x - cx, m.y - cy) + nodeRadius(m.linkCount));
-      }
-      byPrefix.set(prefix, {
-        key: prefix,
-        depth: prefix.split("/").length,
-        label: prefix.split("/").pop() || prefix,
-        cx,
-        cy,
-        r: r + HULL_PAD,
-      });
-    }
-
-    // do mais fundo para o mais raso: cada pai cresce até conter o filho
-    const deepestFirst = Array.from(byPrefix.values()).sort((a, b) => b.depth - a.depth);
-    for (const h of deepestFirst) {
-      if (h.depth === 1) continue;
-      const parent = byPrefix.get(h.key.split("/").slice(0, -1).join("/"));
-      if (!parent) continue;
-      parent.r = Math.max(parent.r, Math.hypot(h.cx - parent.cx, h.cy - parent.cy) + h.r + 18);
-    }
-
-    hulls.push(...Array.from(byPrefix.values()).sort((a, b) => a.depth - b.depth));
-  }
+  // subpastas. O mesmo cálculo alimenta o desenho e a força de separação.
+  const hulls = !isCanvas.current && folderIndexRef.current
+    ? computeHulls(folderIndexRef.current, radiusOf)
+    : [];
 
   const zoombar = (
     <div className="graph-zoom">

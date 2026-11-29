@@ -19,7 +19,8 @@ em links, código e destaque).
   `^sup^` e `==destaque==` formatados.
 - **Listas** — itens não ordenados usam `•`, `◦`, `▪` por nível; ordenados têm
   números tabulares. No modo marcação, a linha do cursor revela o `-`/`*`/`+`
-  cru para edição; nas demais, o bullet continua visual.
+  cru para edição; nas demais, o bullet continua visual. Task lists continuam
+  cruas no modo marcação (`- [ ]` / `1. [ ]`), sem bullet ou número estilizado.
 
 ### O olho: renderizado ↔ marcação
 
@@ -80,7 +81,9 @@ gravidade.
 
 - **Nós arrastáveis**: `fx/fy` com reaquecimento; ao soltar, a simulação esfria
   animada, com inércia do gesto.
-- **Círculos de pasta**: tracejado por pasta, aninhado quando há subpastas.
+- **Círculos de pasta**: tracejado por pasta; só pastas aninhadas se contêm.
+  Pastas independentes são separadas pela física e por um passe final, sem
+  sobreposição.
 - **Filtro por pasta** (chips) quando há 2+ pastas.
 - **Zoom** (85% / ajustar / 145%) e pan.
 - **Clique** abre a nota; nós fora do filtro não respondem.

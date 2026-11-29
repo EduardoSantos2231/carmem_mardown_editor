@@ -18,9 +18,10 @@ nó não. Rótulos também não são desenhados nesse modo.
 
 ### 3. Hulls recalculados a cada frame
 
-Os círculos de pasta (centroide + raio) são recalculados a cada repaint,
-inclusive durante o arraste. Custo O(nós × profundidade). Em cofres grandes
-vale memoizar por posição.
+Os grupos de pasta são indexados uma vez, mas centroide e raio ainda são
+recalculados a cada repaint e a cada tick da força de separação
+(O(nós) + O(pastas²) por tick). Em cofres muito grandes, vale memoizar por
+posição/frame.
 
 ### 4. Filtro só de primeiro nível
 
