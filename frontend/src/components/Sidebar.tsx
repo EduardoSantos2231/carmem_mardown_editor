@@ -145,7 +145,6 @@ function createFolderIn(parent: FileNode | null) {
     async (name) => {
       await go.CreateFolder(name, target);
       await loadFileTree();
-      useAppStore.getState().setSelectedPath(`${target}/${name}`);
     },
     undefined,
     relativeHint(target)
@@ -153,10 +152,11 @@ function createFolderIn(parent: FileNode | null) {
 }
 
 function selectionParent() {
+  // Só pasta selecionada define o destino; nota ou nada cai na raiz.
   const selected = useAppStore.getState().selectedPath;
   if (!selected) return docRoot();
   const el = document.querySelector(`[data-path="${selected}"]`);
-  return el?.getAttribute("data-is-dir") === "true" ? selected : parentOf(selected);
+  return el?.getAttribute("data-is-dir") === "true" ? selected : docRoot();
 }
 
 function renameNode(node: FileNode) {
