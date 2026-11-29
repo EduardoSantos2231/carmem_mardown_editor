@@ -11,6 +11,7 @@ import { livePreviewPlugin } from "@/lib/cm-live-preview";
 import { wikiLinkPlugin } from "@/lib/cm-wikilinks";
 import { mathExtension } from "@/lib/cm-markdown-math";
 import { highlightExtension } from "@/lib/cm-markdown-highlight";
+import { markdownPairs } from "@/lib/cm-markdown-pairs";
 import { katexPlugin } from "@/lib/cm-katex";
 import { tablePreviewField } from "@/lib/cm-table";
 
@@ -28,6 +29,7 @@ function createEditor(parent: HTMLElement, initialDoc: string, theme: "dark" | "
       extensions: [mathExtension, highlightExtension],
       codeLanguages: languages,
     }),
+    markdownPairs,
     livePreviewPlugin,
     katexPlugin,
     tablePreviewField,
