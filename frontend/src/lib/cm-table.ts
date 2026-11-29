@@ -167,7 +167,21 @@ class TableWidget extends WidgetType {
   }
 
   eq(other: TableWidget) {
-    return this.table.from === other.table.from && this.table.to === other.table.to;
+    // from/to sozinhos deixam passar edição de mesmo tamanho
+    return this.key() === other.key();
+  }
+
+  private key() {
+    const cells = this.table.rows
+      .map((row) => row.cells.map((cell) => cell.text).join("\u001f"))
+      .join("\u001e");
+    return [
+      this.table.from,
+      this.table.to,
+      this.table.columns,
+      this.table.alignments.join(","),
+      cells,
+    ].join("|");
   }
 
   toDOM(view: EditorView) {
@@ -214,6 +228,10 @@ class TableWidget extends WidgetType {
   }
 }
 
+function selectionTouchesTable(state: EditorState, table: TableData) {
+  return state.selection.ranges.some((range) => range.from <= table.to && range.to >= table.from);
+}
+
 function buildDecorations(state: EditorState): DecorationSet {
   const isPreview = useAppStore.getState().isPreviewVisible;
   const decorations: { from: number; to: number; value: Decoration }[] = [];
@@ -221,6 +239,8 @@ function buildDecorations(state: EditorState): DecorationSet {
   for (const table of collectTables(state)) {
     // fonte: tabela crua, sempre.
     if (!isPreview) continue;
+    // no modo limpo, tocar na tabela revela o markdown para edição
+    if (selectionTouchesTable(state, table)) continue;
     decorations.push({
       from: table.from,
       to: table.to,
@@ -239,7 +259,9 @@ export const tablePreviewField = StateField.define<DecorationSet>({
     const previewChanged = transaction.effects.some((effect) =>
       effect.is(tablePreviewToggled)
     );
-    if (transaction.docChanged || transaction.selection || previewChanged) {
+    const treeChanged =
+      syntaxTree(transaction.startState) !== syntaxTree(transaction.state);
+    if (transaction.docChanged || transaction.selection || previewChanged || treeChanged) {
       return buildDecorations(transaction.state);
     }
     return value;

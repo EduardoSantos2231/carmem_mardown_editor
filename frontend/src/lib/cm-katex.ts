@@ -20,7 +20,11 @@ class MathWidget extends WidgetType {
   }
 
   eq(other: MathWidget) {
-    return this.latex === other.latex && this.block === other.block;
+    return (
+      this.latex === other.latex &&
+      this.block === other.block &&
+      this.from === other.from
+    );
   }
 
   toDOM(view: EditorView) {
@@ -50,6 +54,10 @@ class MathWidget extends WidgetType {
 
 export const katexPreviewToggled = StateEffect.define();
 
+function touchesSelection(state: EditorState, from: number, to: number) {
+  return state.selection.ranges.some((range) => range.from <= to && range.to >= from);
+}
+
 function buildKatexDecorations(state: EditorState): DecorationSet {
   const isPreview = useAppStore.getState().isPreviewVisible;
   const decorations: { from: number; to: number; value: Decoration }[] = [];
@@ -61,6 +69,8 @@ function buildKatexDecorations(state: EditorState): DecorationSet {
       if (!isBlock && !isInline) return;
       // fonte: matemática crua, sempre. O olho governa a marcação inteira.
       if (!isPreview) return;
+      // no modo limpo, tocar na fórmula revela o texto para edição
+      if (touchesSelection(state, node.from, node.to)) return;
 
       const source = state.doc.sliceString(node.from, node.to);
       const latex = isBlock

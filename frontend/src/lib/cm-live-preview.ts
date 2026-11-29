@@ -45,6 +45,8 @@ const hideMarkTypes = new Set([
   "CodeMark",
   "StrikethroughMark",
   "QuoteMark",
+  "LinkMark",
+  "URL",
 ]);
 
 function buildDecorations(view: EditorView): DecorationSet {

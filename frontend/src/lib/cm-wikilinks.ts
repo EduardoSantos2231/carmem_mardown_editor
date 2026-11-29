@@ -26,6 +26,12 @@ function buildDecorations(view: EditorView): DecorationSet {
         to: end,
         value: Decoration.mark({ class: "cm-wikilink" }),
       });
+
+      // no modo limpo os colchetes somem, como o resto da marcação
+      if (useAppStore.getState().isPreviewVisible) {
+        decorations.push({ from: start, to: start + 2, value: Decoration.replace({}) });
+        decorations.push({ from: end - 2, to: end, value: Decoration.replace({}) });
+      }
     }
   }
 
@@ -60,7 +66,8 @@ async function handleWikiClick(view: EditorView, pos: number) {
         store.setEditorLocked(false);
             initCodeMirror(content);
         await loadFileTree();
-        view.focus();
+        // a view antiga foi destruída por initCodeMirror
+        useAppStore.getState().editor?.focus();
       } else {
         const parentDir = currentPath ? currentPath.substring(0, currentPath.lastIndexOf("/")) : store.config?.documents || "";
         const fileName = linkName.endsWith(".md") ? linkName : linkName + ".md";
@@ -94,6 +101,7 @@ export const wikiLinkPlugin = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet;
     private mousedownHandler: (e: MouseEvent) => void;
+    private preview = useAppStore.getState().isPreviewVisible;
 
     constructor(view: EditorView) {
       this.decorations = buildDecorations(view);
@@ -114,7 +122,9 @@ export const wikiLinkPlugin = ViewPlugin.fromClass(
     }
 
     update(update: ViewUpdate) {
-      if (update.docChanged || update.viewportChanged) {
+      const preview = useAppStore.getState().isPreviewVisible;
+      if (update.docChanged || update.viewportChanged || preview !== this.preview) {
+        this.preview = preview;
         this.decorations = buildDecorations(update.view);
       }
     }
