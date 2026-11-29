@@ -7,7 +7,8 @@ export function setupKeyboardShortcuts() {
   const handleKeyDown = (e: KeyboardEvent) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
-      useAppStore.getState().setPaletteOpen(true);
+      const store = useAppStore.getState();
+      store.setPaletteOpen(!store.paletteOpen);
     } else if (e.ctrlKey && e.key === "s") {
       e.preventDefault();
       saveNow();

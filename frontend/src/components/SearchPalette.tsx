@@ -26,6 +26,8 @@ export default function SearchPalette() {
     return notes.filter((n) => n.name.toLowerCase().includes(q) || n.path.toLowerCase().includes(q)).slice(0, 12);
   }, [notes, query]);
 
+  const close = () => useAppStore.getState().setPaletteOpen(false);
+
   useEffect(() => {
     if (open) {
       setQuery("");
@@ -34,32 +36,47 @@ export default function SearchPalette() {
     }
   }, [open]);
 
+  // o filtro mudou: o índice antigo pode não existir mais
   useEffect(() => setIndex(0), [query]);
+  useEffect(() => {
+    setIndex((i) => Math.max(0, Math.min(i, results.length - 1)));
+  }, [results.length]);
+
+  // Teclado no documento: os atalhos não podem depender do input ter foco.
+  useEffect(() => {
+    if (!open) return;
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        close();
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setIndex((i) => Math.min(Math.max(0, results.length - 1), i + 1));
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setIndex((i) => Math.max(0, i - 1));
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        const target = results[index];
+        if (target) {
+          close();
+          void openNode(target);
+        }
+      }
+    };
+
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [open, results, index]);
 
   if (!open) return null;
 
-  const close = () => useAppStore.getState().setPaletteOpen(false);
   const pick = (node?: FileNode) => {
     const target = node || results[index];
     if (!target) return;
     close();
     void openNode(target);
-  };
-
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      close();
-    } else if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setIndex((i) => Math.min(results.length - 1, i + 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setIndex((i) => Math.max(0, i - 1));
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      pick();
-    }
   };
 
   return (
@@ -69,10 +86,10 @@ export default function SearchPalette() {
           <Icon name="search" size={16} />
           <input
             ref={inputRef}
+            autoFocus
             value={query}
             placeholder="Buscar notas por nome…"
             onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={onKeyDown}
           />
           <kbd>Esc</kbd>
         </div>
