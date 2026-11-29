@@ -11,8 +11,6 @@ interface MenuProps {
   children: ReactNode;
 }
 
-const zoomOf = () => parseFloat(document.body.style.zoom || "1") || 1;
-
 /** Popover simples: fecha no clique fora e no Esc, e nunca sai da viewport. */
 export default function Menu({ x, y, align = "start", onClose, children }: MenuProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -22,17 +20,13 @@ export default function Menu({ x, y, align = "start", onClose, children }: MenuP
     const el = ref.current;
     if (!el) return;
 
-    // O app aplica zoom no body: coordenadas de evento vêm multiplicadas por
-    // ele, então tudo é convertido para o espaço de layout antes de posicionar.
-    const zoom = zoomOf();
-    const vw = window.innerWidth / zoom;
-    const vh = window.innerHeight / zoom;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
     const w = el.offsetWidth;
     const h = el.offsetHeight;
-    const anchor = x / zoom;
 
-    const left = Math.max(EDGE, Math.min(align === "end" ? anchor - w : anchor, vw - w - EDGE));
-    const top = Math.max(EDGE, Math.min(y / zoom, vh - h - EDGE));
+    const left = Math.max(EDGE, Math.min(align === "end" ? x - w : x, vw - w - EDGE));
+    const top = Math.max(EDGE, Math.min(y, vh - h - EDGE));
 
     setPos({ left, top });
   }, [x, y, align]);

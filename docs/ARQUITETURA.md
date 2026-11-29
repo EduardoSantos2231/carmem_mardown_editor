@@ -46,7 +46,6 @@ carmem/
 │   │   │   ├── Toolbar.tsx        # Barra de ferramentas (zoom, preview, tema, grafo)
 │   │   │   ├── EditorContainer.tsx # Container editor (papel com placeholder)
 │   │   │   ├── CodeMirrorEditor.tsx # Editor CodeMirror + plugins
-│   │   │   ├── FloatingToolbar.tsx  # Toolbar flutuante de formatação
 │   │   │   ├── GraphView.tsx       # Canvas/grafo de conexões (SVG + Canvas 2D)
 │   │   │   ├── UpdateAlert.tsx     # Modal de update disponível
 │   │   │   ├── StatusBar.tsx      # Barra de status (save indicator + path)
@@ -57,7 +56,7 @@ carmem/
 │   │   ├── hooks/
 │   │   │   ├── useAutosave.ts       # Lógica de autosave (debounce 2s)
 │   │   │   ├── useKeyboardShortcuts.ts # Atalhos de teclado
-│   │   │   ├── useZoom.ts          # Controle de zoom (CSS zoom property)
+│   │   │   ├── useZoom.ts          # Controle de zoom (font-size da raiz)
 │   │   │   └── usePanelResize.ts   # Redimensionamento de painéis
 │   │   ├── lib/
 │   │   │   ├── cm-theme.ts           # Temas CodeMirror neobrutalistas (dark/light)
@@ -66,7 +65,6 @@ carmem/
 │   │   │   ├── cm-wikilinks.ts       # ViewPlugin de wikilinks [[link]]
 │   │   │   ├── wikilink.css          # CSS dos wikilinks
 │   │   │   ├── cm-markdown-math.ts   # MarkdownConfig para $...$ (InlineMath)
-│   │   │   └── floating-toolbar-plugin.ts  # ViewPlugin da toolbar flutuante
 │   │   └── types/
 │   │       └── index.ts      # Tipos compartilhados
 │   └── wailsjs/               # Bindings auto-gerados Wails (não modificar)
@@ -76,9 +74,12 @@ carmem/
 
 ## Decisões Técnicas Importantes
 
-### 1. Zoom via CSS `zoom`
+### 1. Zoom pela fonte da raiz
 
-O zoom usa `document.body.style.zoom` em vez de alterar `fontSize`:
+O zoom altera `document.documentElement.style.fontSize` (16px × fator) em vez de
+`body.style.zoom` — `zoom` multiplica unidades de viewport e estourava o layout
+de `100vh`; com a fonte raiz, tudo que é `rem` escala e o palco não.
+`document.body.style.zoom` não é mais usado:
 
 ```typescript
 export function zoomIn() {

@@ -12,6 +12,3 @@ export const THEMES = [
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];
-
-export const isTheme = (value: string): value is ThemeId =>
-  THEMES.some((t) => t.id === value);

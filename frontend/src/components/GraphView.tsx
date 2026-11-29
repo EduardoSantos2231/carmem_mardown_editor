@@ -553,13 +553,13 @@ export default function GraphView() {
   );
 
   if (!graphData) {
-    return <div className="flex-1 flex items-center justify-center" style={{ backgroundColor: "var(--color-bg)" }}>
+    return <div className="flex-1 flex items-center justify-center" style={{ backgroundColor: "var(--color-ground)" }}>
       <p style={{ color: "var(--color-ink-muted)" }}>Carregando grafo...</p>
     </div>;
   }
 
   if (graphData.nodes.length === 0) {
-    return <div className="flex-1 flex flex-col items-center justify-center gap-4" style={{ backgroundColor: "var(--color-bg)" }}>
+    return <div className="flex-1 flex flex-col items-center justify-center gap-4" style={{ backgroundColor: "var(--color-ground)" }}>
       <p className="text-lg font-bold" style={{ color: "var(--color-ink-muted)" }}>
         Crie sua primeira nota para come&ccedil;ar
       </p>

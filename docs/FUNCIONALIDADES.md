@@ -43,7 +43,7 @@ A linha ativa (onde o cursor está) permanece em markdown bruto para edição.
 ### Modo Preview (Lock)
 
 O botão **Eye** na toolbar (ou `Ctrl+P`) ativa o modo preview lockado:
-- Editor fica **readonly** (sem edição)
+- Editor continua **editável**; o olho só alterna a marcação (renderizado ↔ fonte)
 - Números de linha (gutter) são ocultados
 - Ideal para revisar o documento sem risco de alterações acidentais
 
@@ -174,7 +174,7 @@ Arquivos e pastas podem ser movidos via drag and drop:
 | Atalho | Ação |
 |--------|------|
 | Ctrl+S | Salvar arquivo |
-| Ctrl+P | Modo preview lockado (readonly + sem gutter) |
+| Ctrl+P | Alterna marcação renderizada ↔ fonte |
 | Ctrl++ | Aumentar zoom |
 | Ctrl+- | Diminuir zoom |
 | Ctrl+0 | Resetar zoom |

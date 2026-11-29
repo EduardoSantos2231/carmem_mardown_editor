@@ -58,7 +58,6 @@
 :root,
 [data-theme] {
   --color-ground: var(--palette-ground);
-  --color-ground-raised: var(--palette-raised);
   --color-surface: var(--palette-surface);
   --color-surface-raised: var(--palette-raised);
   --color-ink: var(--palette-ink);
@@ -72,27 +71,13 @@
   --color-accent-ink: var(--palette-accent-ink);
   --color-danger: var(--palette-danger);
   --color-warning: var(--palette-warning);
-  --color-success: var(--palette-success);
-  --color-selected: var(--palette-selected);
   --color-scroll: var(--palette-scroll);
 
-  /* apelidos herdados: mantêm os componentes antigos compilando */
-  --color-bg: var(--color-ground);
-  --color-chrome: var(--color-ground);
-  --color-paper: var(--color-surface);
-  --color-border: var(--color-hairline);
-  --color-accent-bg: var(--color-accent-soft);
-  --color-hover: var(--color-accent-soft);
-  --color-tree-line: var(--color-hairline);
-  --scrollbar-thumb: var(--color-scroll);
-  --scrollbar-thumb-hover: var(--color-accent);
-  --scrollbar-track: var(--color-ground);
 }
 
 /* ── Escala: nada de pixel, exceto a hairline ───────────────── */
 :root {
   --hairline: 1px; /* linha física: em rem some em telas 1x */
-  --border-width: var(--hairline);
 
   --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
@@ -111,8 +96,6 @@
   --editor-inset: 1.5rem;
   --control-size: 1.875rem;
 
-  --shadow: none;
-  --shadow-sm: none;
   --motion-fast: 120ms;
   --motion-base: 240ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);

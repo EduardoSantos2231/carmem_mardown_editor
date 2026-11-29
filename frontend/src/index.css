@@ -47,18 +47,6 @@ button {
   min-width: 0;
 }
 
-/* Mantido como no-op estrutural: quem desenha divisa é a borda de cada região */
-.panel {
-  background-color: var(--color-surface-raised);
-}
-
-.btn-press {
-  transition: opacity var(--motion-fast) ease;
-}
-.btn-press:active {
-  opacity: 0.75;
-}
-
 /* ── Botão de ícone ───────────────────────────────────────────── */
 .ib {
   display: inline-flex;
@@ -521,9 +509,6 @@ button {
   max-width: calc(var(--container-editor) + 2 * var(--editor-inset));
   box-sizing: border-box;
   margin-inline: 0 auto;
-}
-.cm-preview-mode .cm-gutters {
-  display: none !important;
 }
 
 .btn-primary {
