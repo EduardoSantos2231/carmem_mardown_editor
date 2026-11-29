@@ -49,13 +49,10 @@ O botão **Eye** na toolbar (ou `Ctrl+P`) ativa o modo preview lockado:
 
 Para voltar a editar: clique no mesmo botão ou pressione `Ctrl+P` novamente.
 
-### Floating Formatting Toolbar
+### Barra flutuante de formatação
 
-Ao selecionar texto no editor, uma **toolbar flutuante** aparece com botões de formatação:
-- **B** (Negrito), *I* (Itálico), H (Título), Link, Lista, Código inline
-- Cada botão aplica/remove a marcação markdown no texto selecionado
-- Estilo neobrutalista: fundo accent (`#0055ff`), borda 3px, sombra dura
-- Desaparece ao pressionar Escape, perder foco, ou limpar a seleção
+Removida. Os atalhos de formatação viviam só ali; o histórico do git guarda a
+implementação (`FloatingToolbar.tsx` e `floating-toolbar-plugin.ts`).
 
 ## Autosave
 

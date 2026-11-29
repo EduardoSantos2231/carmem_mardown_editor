@@ -199,11 +199,14 @@ export default function GraphView() {
     cancelAnimationFrame(dragRaf.current);
     cancelAnimationFrame(settleRaf.current);
 
+    const version = graphVersion;
     go.GetGraphData()
       .catch(() => null)
       .then((data) => {
         if (!data) return;
-        builtVersion.current = graphVersion;
+        // resposta de uma versão antiga não pode sobrescrever a nova
+        if (version !== useAppStore.getState().graphVersion) return;
+        builtVersion.current = version;
         const nodesData = data.nodes ?? [];
         const edgesData = data.edges ?? [];
         if (nodesData.length === 0) {

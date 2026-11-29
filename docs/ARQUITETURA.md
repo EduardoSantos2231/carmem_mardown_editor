@@ -48,16 +48,17 @@ carmem/
 │   │   │   ├── CodeMirrorEditor.tsx # Editor CodeMirror + plugins
 │   │   │   ├── GraphView.tsx       # Canvas/grafo de conexões (SVG + Canvas 2D)
 │   │   │   ├── UpdateAlert.tsx     # Modal de update disponível
-│   │   │   ├── StatusBar.tsx      # Barra de status (save indicator + path)
-│   │   │   ├── Resizer.tsx        # Redimensionador de painéis
+│   │   │   ├── ContextPanel.tsx   # Painel direito (outline, backlinks, conexões)
+│   │   │   ├── SearchPalette.tsx  # Busca (Ctrl K)
+│   │   │   ├── StatusBar.tsx      # Barra de status (save, contagens, zoom)
 │   │   │   └── ui/
-│   │   │       ├── Modal.tsx      # Modal reutilizável (prompt + confirm)
+│   │   │       ├── Modal.tsx      # Modal (prompt, confirm, alert)
+│   │   │       ├── Menu.tsx       # Popover de menu/contexto
 │   │   │       └── Icon.tsx       # 24 SVGs inline neobrutalistas
 │   │   ├── hooks/
 │   │   │   ├── useAutosave.ts       # Lógica de autosave (debounce 2s)
 │   │   │   ├── useKeyboardShortcuts.ts # Atalhos de teclado
-│   │   │   ├── useZoom.ts          # Controle de zoom (font-size da raiz)
-│   │   │   └── usePanelResize.ts   # Redimensionamento de painéis
+│   │   │   └── useZoom.ts          # Controle de zoom (font-size da raiz)
 │   │   ├── lib/
 │   │   │   ├── cm-theme.ts           # Temas CodeMirror neobrutalistas (dark/light)
 │   │   │   ├── cm-live-preview.ts    # ViewPlugin de live preview inline
@@ -79,18 +80,20 @@ carmem/
 O zoom altera `document.documentElement.style.fontSize` (16px × fator) em vez de
 `body.style.zoom` — `zoom` multiplica unidades de viewport e estourava o layout
 de `100vh`; com a fonte raiz, tudo que é `rem` escala e o palco não.
-`document.body.style.zoom` não é mais usado:
+`document.body.style.zoom` não é mais usado (o snippet antigo ficou no histórico):
 
 ```typescript
 export function zoomIn() {
-  const newZoom = Math.min(2, store.zoomLevel + 0.05);
-  document.body.style.zoom = String(newZoom);
+  const next = Math.min(2, useAppStore.getState().zoomLevel + 0.05);
+  useAppStore.getState().setZoomLevel(next);
+  localStorage.setItem("carmem-zoom-level", String(next));
+  document.documentElement.style.fontSize = `${16 * next}px`;
 }
 ```
 
-**Por quê?** A propriedade `zoom` escala visualmente sem alterar o layout real.
-CodeMirror não precisa recalcular gutter, sem salto nos números de linha.
-Funciona de 50% a 200%. Suportado em WebKitGTK (Linux) e WebView2 (Windows).
+**Por quê?** `zoom` multiplica unidades de viewport e estourava o `100vh` da
+casca; com a fonte raiz, tudo que é `rem` escala e o palco não. Funciona de 50%
+a 200%.
 
 ### 2. Tema via CodeMirror Compartment
 
@@ -216,17 +219,12 @@ Componente `GraphView.tsx` renderizado no lugar do editor quando `showGraph = tr
 
 ### 12. CSS Token System
 
-Temas dark e light definidos via CSS custom properties em `:root/.dark` e `.light`:
+Temas definidos em `src/styles/tokens.css` em duas camadas — paleta por tema
+(`[data-theme]`) e semântica (`--color-ground`, `--color-surface`, `--color-ink`,
+`--color-hairline`, `--color-accent`, …). Componente nenhum usa cor literal, e
+`src/lib/themes.ts` lista os temas para o menu Aparência.
 
-| Token | Dark | Light | Uso |
-|-------|------|-------|-----|
-| `--color-bg` | `#1a1a1a` | `#f0e8d8` | Fundo da mesa |
-| `--color-paper` | `#2a2a2a` | `#fafaf5` | Fundo do editor |
-| `--color-ink` | `#e8dcc8` | `#1a1a1a` | Texto principal |
-| `--color-accent` | `#0055ff` | `#0055ff` | Cor de destaque |
-| `--color-border` | `#000000` | `#1a1a1a` | Cor da borda |
-| `--border-width` | `3px` | `3px` | Espessura da borda |
-| `--shadow` | `4px 4px 0 #000` | `4px 4px 0 #1a1a1a` | Sombra dura |
+A paleta de referência está no canvas do Doop (esmeralda, hairline de 1px).
 
 ### 13. Matemática `$...$` e `$$...$$`
 

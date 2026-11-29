@@ -67,6 +67,12 @@ export function saveNow(): Promise<void> {
   return enqueueSave();
 }
 
+/** Salva e confirma: false quando o disco recusou (sem perder o buffer). */
+export async function ensureSaved(): Promise<boolean> {
+  await saveNow();
+  return !useAppStore.getState().hasUnsavedChanges;
+}
+
 /** Cancela o save pendente e espera o que já está em voo. */
 export function cancelPendingSave(): Promise<void> {
   if (autosaveTimer) {

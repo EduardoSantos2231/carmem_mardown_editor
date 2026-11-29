@@ -81,7 +81,7 @@ Registro de bugs, tentativas e soluções. Útil entre sessões de desenvolvimen
 
 #### Solução que FUNCIONOU
 
-`document.body.style.zoom = String(zoomLevel)` em vez de `body.style.fontSize`. A propriedade CSS `zoom` escala visualmente sem alterar as métricas de layout. CodeMirror não precisa recalcular nada. Suportado em WebKitGTK (Linux) e WebView2 (Windows).
+`document.documentElement.style.fontSize = String(zoomLevel)` em vez de `body.style.fontSize`. A propriedade CSS `zoom` escala visualmente sem alterar as métricas de layout. CodeMirror não precisa recalcular nada. Suportado em WebKitGTK (Linux) e WebView2 (Windows).
 
 ### 10. Tema toggle falhava (v1.2.0 → v1.3.0)
 

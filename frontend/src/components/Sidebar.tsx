@@ -5,7 +5,7 @@ import { useAppStore } from "@/store/useAppStore";
 import { showModal, showConfirm, showAlert } from "@/components/ui/Modal";
 import * as go from "../../wailsjs/go/main/App";
 import type { FileNode } from "@/types";
-import { clearAutosaveStatus, saveNow, cancelPendingSave } from "@/hooks/useAutosave";
+import { clearAutosaveStatus, ensureSaved, cancelPendingSave } from "@/hooks/useAutosave";
 import { initCodeMirror } from "@/components/CodeMirrorEditor";
 
 const SIDEBAR_STORAGE_KEY = "carmem-sidebar-visible";
@@ -208,9 +208,13 @@ function renameNode(node: FileNode) {
     async (name) => {
       if (name === node.name) return;
       try {
-        await saveNow();
+        if (!(await ensureSaved())) {
+          showAlert("Não foi possível salvar", "A nota atual tem alterações que não foram gravadas. Nada foi renomeado.");
+          return;
+        }
         await go.Rename(node.path, name);
         remapPaths(node.path, `${parentOf(node.path)}/${name}`);
+        await reloadIfBufferStale();
         await loadFileTree();
       } catch (err) {
         showAlert("Não foi possível renomear", String(err));
@@ -379,10 +383,14 @@ function FileTreeItem({
     const draggedItem = document.querySelector(`[data-path="${draggedPath}"]`);
     if (draggedItem?.getAttribute("data-is-dir") === "true" && draggedPath.startsWith(node.path + "/")) return;
     try {
-      await saveNow();
+      if (!(await ensureSaved())) {
+        showAlert("Não foi possível salvar", "A nota atual tem alterações que não foram gravadas. Nada foi movido.");
+        return;
+      }
       const name = draggedPath.split("/").pop() || "";
       await go.MoveFile(draggedPath, node.path);
       remapPaths(draggedPath, `${node.path}/${name}`);
+      await reloadIfBufferStale();
       await loadFileTree();
     } catch (err) {
       console.error("Error moving file:", err);
@@ -496,6 +504,20 @@ async function handleClick(node: FileNode, isSelected: boolean) {
   await openNode(node);
 }
 
+/** UpdateReferences reescreve links no disco: se a nota aberta mudou, recarrega. */
+async function reloadIfBufferStale() {
+  const store = useAppStore.getState();
+  const path = store.currentFilePath;
+  if (!path) return;
+  try {
+    const disk = await go.ReadFile(path);
+    const buffer = store.editor?.state.doc.toString() ?? "";
+    if (disk !== buffer) initCodeMirror(disk);
+  } catch {
+    // arquivo pode ter sido renomeado/movido: o remap já resolveu o caminho
+  }
+}
+
 export async function openPath(path: string) {
   const name = path.split("/").pop() || "";
   await openNode({ name, path, isDir: false });
@@ -504,7 +526,10 @@ export async function openPath(path: string) {
 export async function openNode(node: FileNode) {
   if (node.isDir || !node.name.endsWith(".md")) return;
   try {
-    await saveNow();
+    if (!(await ensureSaved())) {
+      showAlert("Não foi possível salvar", "A nota atual não foi gravada. A troca foi cancelada.");
+      return;
+    }
     const content = await go.ReadFile(node.path);
     const store = useAppStore.getState();
     store.setSelectedPath(node.path);

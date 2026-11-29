@@ -436,9 +436,6 @@ button {
 .ctx-item[data-level="2"] {
   padding-left: 1.25rem;
 }
-.ctx-item[data-active="true"] {
-  color: var(--color-accent);
-}
 .ctx-rule {
   height: var(--hairline);
   margin: 0.5rem 0;

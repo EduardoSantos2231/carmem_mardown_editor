@@ -29,7 +29,6 @@
   --palette-danger: #f87171;
   --palette-warning: #fbbf24;
   --palette-success: #34d399;
-  --palette-selected: rgba(52, 211, 153, 0.14);
   --palette-scroll: #3a4a43;
 }
 
@@ -51,7 +50,6 @@
   --palette-danger: #c4423a;
   --palette-warning: #b7791f;
   --palette-success: #0e9f6e;
-  --palette-selected: #e6f6ee;
   --palette-scroll: #cbd6d0;
 }
 
