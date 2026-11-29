@@ -103,3 +103,87 @@ func TestMoveFileRejectsFileDestination(t *testing.T) {
 		t.Fatal("mover para arquivo deveria falhar")
 	}
 }
+
+func TestSafePathRejectsSymlinkDirEscape(t *testing.T) {
+	root := t.TempDir()
+	outside := t.TempDir()
+	svc := NewFileService(root)
+
+	if err := os.Symlink(outside, filepath.Join(root, "atalho")); err != nil {
+		t.Skipf("symlink indisponível: %v", err)
+	}
+
+	if err := svc.WriteFile(filepath.Join(root, "atalho", "fora.md"), "x"); err == nil {
+		t.Fatal("escrita através de symlink para fora deveria falhar")
+	}
+	if _, err := os.Stat(filepath.Join(outside, "fora.md")); err == nil {
+		t.Fatal("arquivo foi criado fora do vault via symlink")
+	}
+}
+
+func TestSafePathRejectsSymlinkFile(t *testing.T) {
+	root := t.TempDir()
+	outside := t.TempDir()
+	svc := NewFileService(root)
+
+	alvo := filepath.Join(outside, "alvo.md")
+	if err := os.WriteFile(alvo, []byte("original"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(alvo, filepath.Join(root, "atalho.md")); err != nil {
+		t.Skipf("symlink indisponível: %v", err)
+	}
+
+	if err := svc.WriteFile(filepath.Join(root, "atalho.md"), "invasor"); err == nil {
+		t.Fatal("escrita através de symlink de arquivo deveria falhar")
+	}
+	data, _ := os.ReadFile(alvo)
+	if string(data) != "original" {
+		t.Fatalf("arquivo fora do vault foi alterado: %q", string(data))
+	}
+}
+
+func TestMoveFileDoesNotOverwrite(t *testing.T) {
+	svc, root := newTestService(t)
+
+	destino := filepath.Join(root, "sub")
+	if err := os.MkdirAll(destino, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.WriteFile(filepath.Join(root, "a.md"), "A"); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.WriteFile(filepath.Join(destino, "a.md"), "A do destino"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := svc.MoveFile(filepath.Join(root, "a.md"), destino); err == nil {
+		t.Fatal("mover para pasta que já contém o nome deveria falhar")
+	}
+	data, _ := os.ReadFile(filepath.Join(destino, "a.md"))
+	if string(data) != "A do destino" {
+		t.Fatalf("destino foi sobrescrito: %q", string(data))
+	}
+}
+
+func TestRenameCaseOnlyIsAllowed(t *testing.T) {
+	svc, root := newTestService(t)
+
+	if err := svc.WriteFile(filepath.Join(root, "a.md"), "A"); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Rename(filepath.Join(root, "a.md"), "A.md"); err != nil {
+		t.Fatalf("rename só de caixa recusado: %v", err)
+	}
+}
+
+func TestDeleteRootIsRejected(t *testing.T) {
+	svc, root := newTestService(t)
+
+	if err := svc.Delete(root); err == nil {
+		t.Fatal("apagar a raiz do vault deveria ser recusado")
+	}
+	if _, err := os.Stat(root); err != nil {
+		t.Fatal("a raiz foi removida")
+	}
+}

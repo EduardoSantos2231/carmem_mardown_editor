@@ -74,11 +74,42 @@ func (s *FileService) safePath(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	rel, err := filepath.Rel(root, clean)
+
+	// O diretório pode não existir ainda (criação): resolve o ancestral mais
+	// próximo que existe, para o symlink não virar porta de saída.
+	realParent, err := resolveExisting(filepath.Dir(clean))
+	if err != nil {
+		return "", err
+	}
+	realRoot, err := resolveExisting(root)
+	if err != nil {
+		return "", err
+	}
+
+	rel, err := filepath.Rel(realRoot, realParent)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return "", errors.New("path traversal not allowed")
 	}
-	return clean, nil
+
+	target := filepath.Join(realParent, filepath.Base(clean))
+	if info, err := os.Lstat(target); err == nil && info.Mode()&os.ModeSymlink != 0 {
+		return "", errors.New("não é possível operar através de link simbólico")
+	}
+	return target, nil
+}
+
+// resolveExisting resolve symlinks do primeiro caminho que existe na subida.
+func resolveExisting(p string) (string, error) {
+	for {
+		if _, err := os.Lstat(p); err == nil {
+			return filepath.EvalSymlinks(p)
+		}
+		parent := filepath.Dir(p)
+		if parent == p {
+			return "", errors.New("caminho inválido")
+		}
+		p = parent
+	}
 }
 
 // nome simples: sem separador, sem "..", sem escapar da pasta pai
@@ -178,12 +209,19 @@ func (s *FileService) Rename(oldPath, newName string) error {
 	if err != nil {
 		return err
 	}
-	newPath := filepath.Join(filepath.Dir(safeOld), newName)
+	newPath, err := s.safePath(filepath.Join(filepath.Dir(safeOld), newName))
+	if err != nil {
+		return err
+	}
 	if newPath == safeOld {
 		return nil
 	}
-	if _, err := os.Stat(newPath); err == nil {
-		return errors.New("já existe um item com esse nome")
+	if info, statErr := os.Stat(newPath); statErr == nil {
+		oldInfo, oldErr := os.Stat(safeOld)
+		// mesmo arquivo (rename só de caixa em FS case-insensitive) é permitido
+		if oldErr != nil || !os.SameFile(info, oldInfo) {
+			return errors.New("já existe um item com esse nome")
+		}
 	}
 	return os.Rename(safeOld, newPath)
 }
@@ -193,14 +231,15 @@ func (s *FileService) MoveFile(oldPath, newParentPath string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := s.safePath(newParentPath); err != nil {
+	safeParent, err := s.safePath(newParentPath)
+	if err != nil {
 		return err
 	}
-	info, err := os.Stat(newParentPath)
+	info, err := os.Stat(safeParent)
 	if err != nil || !info.IsDir() {
 		return errors.New("destino inválido")
 	}
-	newPath := filepath.Join(newParentPath, filepath.Base(safeOld))
+	newPath := filepath.Join(safeParent, filepath.Base(safeOld))
 	if newPath == safeOld {
 		return nil
 	}
