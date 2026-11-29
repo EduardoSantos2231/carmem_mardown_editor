@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import * as go from "../../wailsjs/go/main/App";
+import Icon from "@/components/ui/Icon";
 import { useAppStore } from "@/store/useAppStore";
 import { initCodeMirror } from "@/components/CodeMirrorEditor";
 import { clearAutosaveStatus } from "@/hooks/useAutosave";
@@ -93,7 +94,8 @@ function tick(nodes: SimNode[], edges: SimEdge[]) {
   }
 }
 
-const NODE_R = 22;
+const HIT_R = 16;
+const nodeRadius = (linkCount: number) => 5 + Math.min(7, linkCount);
 
 export default function GraphView() {
   const [graphData, setGraphData] = useState<{
@@ -112,8 +114,45 @@ export default function GraphView() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isCanvas = useRef(false);
 
-  const theme = useAppStore((s) => s.theme);
   const graphVersion = useAppStore((s) => s.graphVersion);
+  const docsRoot = useAppStore((s) => s.config?.documents) || "";
+  const [folder, setFolder] = useState<string | null>(null);
+
+  const folderOf = useCallback(
+    (path: string) => {
+      const rel = docsRoot && path.startsWith(docsRoot) ? path.slice(docsRoot.length + 1) : path;
+      const seg = rel.split("/");
+      return seg.length > 1 ? seg[0] : "";
+    },
+    [docsRoot]
+  );
+
+  const folders = useMemo(() => {
+    const set = new Set<string>();
+    for (const n of graphData?.nodes || []) {
+      const f = folderOf(n.path);
+      if (f) set.add(f);
+    }
+    return Array.from(set).sort();
+  }, [graphData, folderOf]);
+
+  const inFolder = useCallback(
+    (path: string) => !folder || folderOf(path) === folder,
+    [folder, folderOf]
+  );
+
+  const resetView = useCallback(() => {
+    const w = svgRef.current?.clientWidth || canvasRef.current?.clientWidth || 800;
+    const h = svgRef.current?.clientHeight || canvasRef.current?.clientHeight || 600;
+    viewRef.current = { x: 0, y: 0, w, h };
+    setGraphData((prev) => ({ ...prev! }));
+  }, []);
+
+  const zoomBy = useCallback((factor: number) => {
+    viewRef.current.w = Math.max(100, Math.min(20000, viewRef.current.w * factor));
+    viewRef.current.h = Math.max(75, Math.min(15000, viewRef.current.h * factor));
+    setGraphData((prev) => ({ ...prev! }));
+  }, []);
 
   useEffect(() => {
     go.GetGraphData().then((data) => {
@@ -174,53 +213,67 @@ export default function GraphView() {
 
   const renderFrame = useCallback(() => {
     const v = viewRef.current;
-    if (isCanvas.current) {
-      const cnv = canvasRef.current;
-      if (!cnv) return;
-      const dpr = window.devicePixelRatio || 1;
-      cnv.width = cnv.clientWidth * dpr;
-      cnv.height = cnv.clientHeight * dpr;
-      const ctx = cnv.getContext("2d")!;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, cnv.width, cnv.height);
-      const sx = cnv.clientWidth / v.w;
-      const sy = cnv.clientHeight / v.h;
-      ctx.save();
-      ctx.translate(-v.x * sx + cnv.clientWidth / 2, -v.y * sy + cnv.clientHeight / 2);
-      ctx.scale(sx, sy);
-      ctx.strokeStyle = theme === "dark" ? "#555" : "#ccc";
-      ctx.lineWidth = 1;
-      for (const e of simEdges.current) {
-        const s = simNodes.current[e.source];
-        const t = simNodes.current[e.target];
-        ctx.beginPath();
-        ctx.moveTo(s.x, s.y);
-        ctx.lineTo(t.x, t.y);
-        ctx.stroke();
-      }
-      const ink = theme === "dark" ? "#e8dcc8" : "#1a1a1a";
-      const chrome = theme === "dark" ? "#1a1a1a" : "#f0e8d8";
-      const accent = "#0055ff";
-      const border = theme === "dark" ? "#000" : "#1a1a1a";
-      for (const n of simNodes.current) {
-        const r = NODE_R;
-        ctx.fillStyle = n.linkCount > 0 ? accent : chrome;
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = border;
-        ctx.lineWidth = 3;
-        ctx.stroke();
-        ctx.fillStyle = ink;
-        ctx.font = `10px "Bricolage Grotesque", sans-serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        const display = n.name.length > 14 ? n.name.slice(0, 13) + "…" : n.name;
-        ctx.fillText(display, n.x, n.y);
-      }
-      ctx.restore();
+    if (!isCanvas.current) return;
+    const cnv = canvasRef.current;
+    if (!cnv) return;
+
+    const cs = getComputedStyle(document.documentElement);
+    const tok = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
+    const edge = tok("--color-hairline-strong", "#2f3d37");
+    const accent = tok("--color-accent", "#34d399");
+    const ground = tok("--color-ground", "#0d1210");
+    const muted = tok("--color-ink-muted", "#8a9c94");
+    const ink = tok("--color-ink", "#e9f0ec");
+
+    const dpr = window.devicePixelRatio || 1;
+    cnv.width = cnv.clientWidth * dpr;
+    cnv.height = cnv.clientHeight * dpr;
+    const ctx = cnv.getContext("2d")!;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cnv.width, cnv.height);
+    const sx = cnv.clientWidth / v.w;
+    const sy = cnv.clientHeight / v.h;
+    ctx.save();
+    ctx.translate(-v.x * sx + cnv.clientWidth / 2, -v.y * sy + cnv.clientHeight / 2);
+    ctx.scale(sx, sy);
+
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 1;
+    for (const e of simEdges.current) {
+      const s = simNodes.current[e.source];
+      const t = simNodes.current[e.target];
+      ctx.globalAlpha = !inFolder(s.path) && !inFolder(t.path) ? 0.08 : 0.75;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(t.x, t.y);
+      ctx.stroke();
     }
-  }, [theme]);
+    ctx.globalAlpha = 1;
+
+    ctx.font = `11px "Bricolage Grotesque", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const n of simNodes.current) {
+      const r = nodeRadius(n.linkCount);
+      ctx.globalAlpha = inFolder(n.path) ? 1 : 0.12;
+      ctx.fillStyle = n.linkCount > 0 ? accent : ground;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      if (n.linkCount === 0) {
+        ctx.strokeStyle = edge;
+        ctx.stroke();
+      }
+      const display = n.name.length > 14 ? n.name.slice(0, 13) + "…" : n.name;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = ground;
+      ctx.strokeText(display, n.x, n.y + r + 12);
+      ctx.fillStyle = n.linkCount > 2 ? ink : muted;
+      ctx.fillText(display, n.x, n.y + r + 12);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }, [inFolder]);
 
   const openNode = useCallback(async (path: string) => {
     const store = useAppStore.getState();
@@ -282,8 +335,7 @@ export default function GraphView() {
         Crie sua primeira nota para come&ccedil;ar
       </p>
       <button
-        className="btn-press px-6 py-3 text-sm font-bold text-white"
-        style={{ backgroundColor: "var(--color-accent)", border: "var(--border-width) solid var(--color-border)", boxShadow: "var(--shadow)" }}
+        className="btn-primary"
         onClick={() => {
           const store = useAppStore.getState();
           store.setShowGraph(false);
@@ -302,58 +354,110 @@ export default function GraphView() {
   const v = viewRef.current;
   const showLabels = simNodes.current.length <= LABEL_THRESHOLD;
 
-  if (isCanvas.current) {
-    return <canvas ref={canvasRef} className="flex-1 w-full h-full" style={{ backgroundColor: "var(--color-bg)", cursor: panning.current ? "grabbing" : "grab" }} onWheel={handleWheel} onMouseDown={startPan} onMouseMove={doPan} onMouseUp={endPan} onMouseLeave={endPan} />;
-  }
+  const chips = (
+    <div className="graph-chips">
+      <button className="chip" data-on={!folder ? "true" : undefined} onClick={() => setFolder(null)}>
+        Todas <b>{simNodes.current.length}</b>
+      </button>
+      {folders.map((f) => (
+        <button key={f} className="chip" data-on={folder === f ? "true" : undefined} onClick={() => setFolder(f)}>
+          {f}
+        </button>
+      ))}
+    </div>
+  );
 
-  const ink = theme === "dark" ? "#e8dcc8" : "#1a1a1a";
-  const accent = "#0055ff";
-  const border = theme === "dark" ? "#000" : "#1a1a1a";
-  const chrome = theme === "dark" ? "#1a1a1a" : "#f0e8d8";
+  const zoombar = (
+    <div className="graph-zoom">
+      <button className="ib" title="Diminuir zoom" onClick={() => zoomBy(1.15)}>
+        <Icon name="minus" />
+      </button>
+      <button className="ib" title="Ajustar à tela" onClick={resetView}>
+        <Icon name="fit" />
+      </button>
+      <button className="ib" title="Aumentar zoom" onClick={() => zoomBy(0.87)}>
+        <Icon name="plus" />
+      </button>
+    </div>
+  );
 
   return (
-    <svg
-      ref={svgRef}
-      viewBox={`${v.x - v.w / 2} ${v.y - v.h / 2} ${v.w} ${v.h}`}
-      className="flex-1 w-full h-full"
-      style={{ backgroundColor: "var(--color-bg)", cursor: panning.current ? "grabbing" : "grab" }}
-      onWheel={handleWheel}
-      onMouseDown={startPan}
-      onMouseMove={doPan}
-      onMouseUp={endPan}
-      onMouseLeave={endPan}
-    >
-      {simEdges.current.map((e, i) => {
-        const s = simNodes.current[e.source];
-        const t = simNodes.current[e.target];
-        return <line key={i} x1={s.x} y1={s.y} x2={t.x} y2={t.y} stroke={theme === "dark" ? "#555" : "#ccc"} strokeWidth={1.5} />;
-      })}
-      {simNodes.current.map((n) => (
-        <g key={n.id} onClick={() => openNode(n.path)} style={{ cursor: "pointer" }}>
-          <circle
-            cx={n.x}
-            cy={n.y}
-            r={NODE_R}
-            fill={n.linkCount > 0 ? accent : chrome}
-            stroke={border}
-            strokeWidth={3}
-          />
-          {showLabels && (
-            <text
-              x={n.x}
-              y={n.y + 1}
-              textAnchor="middle"
-              dominantBaseline="central"
-              fill={n.linkCount > 0 ? "#ffffff" : ink}
-              fontFamily="Bricolage Grotesque, sans-serif"
-              fontWeight={700}
-              fontSize={12}
-            >
-              {n.name.length > 18 ? n.name.slice(0, 17) + "…" : n.name}
-            </text>
-          )}
-        </g>
-      ))}
-    </svg>
+    <div className="graph-wrap">
+      {chips}
+      {isCanvas.current ? (
+        <canvas
+          ref={canvasRef}
+          className="graph-surface"
+          style={{ cursor: panning.current ? "grabbing" : "grab" }}
+          onWheel={handleWheel}
+          onMouseDown={startPan}
+          onMouseMove={doPan}
+          onMouseUp={endPan}
+          onMouseLeave={endPan}
+        />
+      ) : (
+        <svg
+          ref={svgRef}
+          viewBox={`${v.x - v.w / 2} ${v.y - v.h / 2} ${v.w} ${v.h}`}
+          className="graph-surface"
+          style={{ cursor: panning.current ? "grabbing" : "grab" }}
+          onWheel={handleWheel}
+          onMouseDown={startPan}
+          onMouseMove={doPan}
+          onMouseUp={endPan}
+          onMouseLeave={endPan}
+        >
+          {simEdges.current.map((e, i) => {
+            const s = simNodes.current[e.source];
+            const t = simNodes.current[e.target];
+            const dim = !inFolder(s.path) && !inFolder(t.path);
+            return (
+              <line
+                key={i}
+                x1={s.x}
+                y1={s.y}
+                x2={t.x}
+                y2={t.y}
+                stroke="var(--color-hairline-strong)"
+                strokeWidth={1}
+                opacity={dim ? 0.08 : 0.75}
+              />
+            );
+          })}
+          {simNodes.current.map((n) => {
+            const r = nodeRadius(n.linkCount);
+            const dim = !inFolder(n.path);
+            return (
+              <g key={n.id} onClick={() => openNode(n.path)} style={{ cursor: "pointer", opacity: dim ? 0.12 : 1 }}>
+                <circle cx={n.x} cy={n.y} r={HIT_R} fill="transparent" />
+                <circle
+                  cx={n.x}
+                  cy={n.y}
+                  r={r}
+                  fill={n.linkCount > 0 ? "var(--color-accent)" : "var(--color-ground)"}
+                  stroke="var(--color-hairline-strong)"
+                  strokeWidth={n.linkCount > 0 ? 0 : 1}
+                />
+                {showLabels && (
+                  <text
+                    x={n.x}
+                    y={n.y + r + 14}
+                    textAnchor="middle"
+                    fill={n.linkCount > 2 ? "var(--color-ink)" : "var(--color-ink-muted)"}
+                    fontFamily="Bricolage Grotesque, sans-serif"
+                    fontWeight={n.linkCount > 2 ? 500 : 400}
+                    fontSize={11.5}
+                    style={{ paintOrder: "stroke", stroke: "var(--color-ground)", strokeWidth: 3, strokeLinejoin: "round" }}
+                  >
+                    {n.name.length > 18 ? n.name.slice(0, 17) + "…" : n.name}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      )}
+      {zoombar}
+    </div>
   );
 }

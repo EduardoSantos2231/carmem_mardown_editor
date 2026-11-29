@@ -1,0 +1,114 @@
+/* ─────────────────────────────────────────────────────────────
+   Tokens da Carmem.
+
+   Duas camadas de propósito:
+   1. paleta  — o que muda quando um tema novo nascer
+   2. semântica — o que os componentes usam, sempre por papel
+
+   Nenhum componente referencia uma cor literal. Trocar de tema é
+   trocar o bloco da paleta (ou aplicar data-theme em qualquer
+   subárvore, porque a semântica também é declarada em [data-theme]).
+   ───────────────────────────────────────────────────────────── */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --palette-ground: #0d1210;
+  --palette-surface: #141b18;
+  --palette-raised: #1a231f;
+  --palette-ink: #e9f0ec;
+  --palette-ink-muted: #8a9c94;
+  --palette-ink-faint: #74887d;
+  --palette-hairline: #232e29;
+  --palette-hairline-strong: #2f3d37;
+  --palette-accent: #34d399;
+  --palette-accent-hover: #6ee7b7;
+  --palette-accent-soft: rgba(52, 211, 153, 0.12);
+  --palette-accent-ink: #06231a;
+  --palette-danger: #f87171;
+  --palette-warning: #fbbf24;
+  --palette-success: #34d399;
+  --palette-selected: rgba(52, 211, 153, 0.14);
+  --palette-scroll: #3a4a43;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --palette-ground: #f7f9f7;
+  --palette-surface: #ffffff;
+  --palette-raised: #ffffff;
+  --palette-ink: #101815;
+  --palette-ink-muted: #5f6f68;
+  --palette-ink-faint: #8a9791;
+  --palette-hairline: #e1e7e3;
+  --palette-hairline-strong: #cbd6d0;
+  --palette-accent: #0e9f6e;
+  --palette-accent-hover: #0b8a5f;
+  --palette-accent-soft: #e6f6ee;
+  --palette-accent-ink: #ffffff;
+  --palette-danger: #c4423a;
+  --palette-warning: #b7791f;
+  --palette-success: #0e9f6e;
+  --palette-selected: #e6f6ee;
+  --palette-scroll: #cbd6d0;
+}
+
+:root,
+[data-theme] {
+  --color-ground: var(--palette-ground);
+  --color-ground-raised: var(--palette-raised);
+  --color-surface: var(--palette-surface);
+  --color-surface-raised: var(--palette-raised);
+  --color-ink: var(--palette-ink);
+  --color-ink-muted: var(--palette-ink-muted);
+  --color-ink-faint: var(--palette-ink-faint);
+  --color-hairline: var(--palette-hairline);
+  --color-hairline-strong: var(--palette-hairline-strong);
+  --color-accent: var(--palette-accent);
+  --color-accent-hover: var(--palette-accent-hover);
+  --color-accent-soft: var(--palette-accent-soft);
+  --color-accent-ink: var(--palette-accent-ink);
+  --color-danger: var(--palette-danger);
+  --color-warning: var(--palette-warning);
+  --color-success: var(--palette-success);
+  --color-selected: var(--palette-selected);
+  --color-scroll: var(--palette-scroll);
+
+  /* apelidos herdados: mantêm os componentes antigos compilando */
+  --color-bg: var(--color-ground);
+  --color-chrome: var(--color-ground);
+  --color-paper: var(--color-surface);
+  --color-border: var(--color-hairline);
+  --color-accent-bg: var(--color-accent-soft);
+  --color-hover: var(--color-accent-soft);
+  --color-tree-line: var(--color-hairline);
+  --scrollbar-thumb: var(--color-scroll);
+  --scrollbar-thumb-hover: var(--color-accent);
+  --scrollbar-track: var(--color-ground);
+}
+
+/* ── Escala: nada de pixel, exceto a hairline ───────────────── */
+:root {
+  --hairline: 1px; /* linha física: em rem some em telas 1x */
+  --border-width: var(--hairline);
+
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+
+  --sidebar-width: 16.25rem;
+  --sidebar-rail: 3.5rem;
+  --panel-width: 17.5rem;
+  --row-height: 1.875rem;
+  --container-editor: 45rem;
+  --control-size: 1.875rem;
+
+  --shadow: none;
+  --shadow-sm: none;
+  --motion-fast: 120ms;
+  --motion-base: 240ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

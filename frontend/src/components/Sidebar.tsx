@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Icon from "@/components/ui/Icon";
+import Menu, { MenuItem, MenuSeparator } from "@/components/ui/Menu";
 import { useAppStore } from "@/store/useAppStore";
 import { showModal, showConfirm } from "@/components/ui/Modal";
 import * as go from "../../wailsjs/go/main/App";
@@ -16,6 +17,8 @@ export function initSidebar() {
 
 export default function Sidebar() {
   const visible = useAppStore((s) => s.sidebarVisible);
+  const [menu, setMenu] = useState<{ x: number; y: number; node: FileNode } | null>(null);
+
   const toggle = () => {
     const next = !visible;
     localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
@@ -23,133 +26,185 @@ export default function Sidebar() {
   };
 
   return (
-    <>
-      <aside
-        id="sidebar"
-        className="flex flex-col flex-shrink-0 panel"
-        style={{ display: visible ? "flex" : "none", width: "250px", boxShadow: "none" }}
-      >
-        <div
-          className="flex items-center justify-between px-4 py-3 shrink-0"
-          style={{ borderBottom: "var(--border-width) solid var(--color-border)", fontWeight: 700 }}
+    <aside id="sidebar" className="side" data-collapsed={String(!visible)}>
+      <div className="side-h">
+        <span className="brand">
+          <Icon name="gem" size={18} />
+          Carmem
+        </span>
+        <button
+          className="ib side-toggle"
+          onClick={toggle}
+          title={visible ? "Recolher barra lateral" : "Expandir barra lateral"}
+          aria-label={visible ? "Recolher barra lateral" : "Expandir barra lateral"}
         >
-          <span className="font-bold text-lg">Carmem</span>
-          <button
-            onClick={toggle}
-            className="btn-press p-1.5"
-            title="Alternar barra lateral"
-            style={{ border: "var(--border-width) solid var(--color-border)", color: "var(--color-ink)", boxShadow: "var(--shadow-sm)" }}
-          >
-            <Icon name="panel-left" size={18} />
-          </button>
-        </div>
-        <SidebarActions />
-        <FileTree />
-      </aside>
-      <button
-        id="btn-panel-left"
-        onClick={toggle}
-        className="fixed left-2 top-2 z-40 btn-press panel p-1.5"
-        title="Alternar barra lateral"
-        style={{ display: visible ? "none" : "flex", color: "var(--color-ink)" }}
-      >
-        <Icon name="panel-left" size={18} />
+          <Icon name="panel-left" size={18} />
+        </button>
+      </div>
+
+      <button className="side-search" onClick={() => useAppStore.getState().setPaletteOpen(true)}>
+        <Icon name="search" size={14} />
+        <span>Buscar notas…</span>
+        <kbd>Ctrl K</kbd>
       </button>
-    </>
+
+      <FileTree onMenu={(e, node) => setMenu({ x: e.clientX, y: e.clientY, node })} />
+
+      <div className="side-foot">
+        <button className="ghost-btn" onClick={() => createNote(null)}>
+          <Icon name="plus" size={16} />
+          Nova nota
+        </button>
+      </div>
+
+      {menu && (
+        <ItemMenu
+          x={menu.x}
+          y={menu.y}
+          node={menu.node}
+          onClose={() => setMenu(null)}
+        />
+      )}
+    </aside>
   );
 }
 
-function SidebarActions() {
-  const selectedPath = useAppStore((s) => s.selectedPath);
+/* ── actions ─────────────────────────────────────────────────── */
 
-  const getParentPathForSelection = () => {
-    if (!selectedPath) return useAppStore.getState().config?.documents || "";
-    const el = document.querySelector(`[data-path="${selectedPath}"]`);
-    if (el?.classList.contains("directory")) return selectedPath;
-    const parts = selectedPath.split("/");
-    parts.pop();
-    return parts.join("/") || useAppStore.getState().config?.documents || "";
-  };
+const docRoot = () => useAppStore.getState().config?.documents || "";
 
-  const getRelativeHint = (parentPath: string) => {
-    const docRoot = useAppStore.getState().config?.documents || "";
-    if (parentPath === docRoot) return "/";
-    if (parentPath.startsWith(docRoot + "/")) return parentPath.slice(docRoot.length + 1);
-    return parentPath;
-  };
+function parentOf(path: string) {
+  const parts = path.split("/");
+  parts.pop();
+  return parts.join("/") || docRoot();
+}
 
-  const createFile = async () => {
-    const parentPath = getParentPathForSelection();
-    showModal("Novo Arquivo", "nome-do-arquivo.md", async (name: string) => {
-      await go.CreateFile(name, parentPath);
+function relativeHint(path: string) {
+  const root = docRoot();
+  if (path === root) return "/";
+  return path.startsWith(root + "/") ? path.slice(root.length + 1) : path;
+}
+
+function resetEditorIf(path: string) {
+  const store = useAppStore.getState();
+  if (store.currentFilePath === path || store.currentFilePath?.startsWith(path + "/")) {
+    store.clearCurrentFile();
+    store.setEditorLocked(true);
+    store.setPreviewVisible(false);
+    clearAutosaveStatus();
+  }
+}
+
+function createNote(parent: FileNode | null) {
+  const target = parent ? parent.path : selectionParent();
+  showModal(
+    "Nova nota",
+    "nome-da-nota.md",
+    async (name) => {
+      await go.CreateFile(name, target);
       await loadFileTree();
-    }, undefined, getRelativeHint(parentPath));
-  };
+    },
+    undefined,
+    relativeHint(target)
+  );
+}
 
-  const createFolder = async () => {
-    const parentPath = getParentPathForSelection();
-    showModal("Nova Pasta", "nome da pasta", async (name: string) => {
-      await go.CreateFolder(name, parentPath);
+function createFolderIn(parent: FileNode | null) {
+  const target = parent ? parent.path : selectionParent();
+  showModal(
+    "Nova pasta",
+    "nome da pasta",
+    async (name) => {
+      await go.CreateFolder(name, target);
       await loadFileTree();
-    }, undefined, getRelativeHint(parentPath));
-  };
+    },
+    undefined,
+    relativeHint(target)
+  );
+}
 
-  const deleteSelected = () => {
-    if (!selectedPath) return;
-    const el = document.querySelector(`[data-path="${selectedPath}"]`);
-    const name = el?.querySelector(".name")?.textContent || "este item";
-    showConfirm(
-      "Confirmar Exclusão",
-      `Tem certeza que deseja excluir "${name}"?`,
-      async () => {
-        await go.Delete(selectedPath);
-        useAppStore.getState().setSelectedPath(null);
-        useAppStore.getState().clearCurrentFile();
-        useAppStore.getState().setEditorLocked(true);
-        useAppStore.getState().setPreviewVisible(false);
-        clearAutosaveStatus();
-        await loadFileTree();
-      },
-      null,
-      true
-    );
-  };
+function selectionParent() {
+  const selected = useAppStore.getState().selectedPath;
+  if (!selected) return docRoot();
+  const el = document.querySelector(`[data-path="${selected}"]`);
+  return el?.getAttribute("data-is-dir") === "true" ? selected : parentOf(selected);
+}
 
-  const renameSelected = () => {
-    if (!selectedPath) return;
-    const el = document.querySelector(`[data-path="${selectedPath}"]`);
-    const currentName = el?.querySelector(".name")?.textContent || "";
-    showModal("Renomear", currentName, async (newName: string) => {
-      await go.Rename(selectedPath, newName);
+function renameNode(node: FileNode) {
+  showModal(
+    "Renomear",
+    node.name,
+    async (name) => {
+      await go.Rename(node.path, name);
+      resetEditorIf(node.path);
+      await loadFileTree();
+    },
+    node.name
+  );
+}
+
+async function duplicateNode(node: FileNode) {
+  if (node.isDir) return;
+  const content = await go.ReadFile(node.path);
+  const base = node.name.replace(/\.md$/i, "");
+  let target = `${parentOf(node.path)}/${base} (cópia).md`;
+  let i = 2;
+  while (await go.FileExists(target)) {
+    target = `${parentOf(node.path)}/${base} (cópia ${i++}).md`;
+  }
+  await go.WriteFile(target, content);
+  await loadFileTree();
+}
+
+function deleteNode(node: FileNode) {
+  showConfirm(
+    "Confirmar exclusão",
+    `Tem certeza que deseja excluir "${node.name}"?`,
+    async () => {
+      await go.Delete(node.path);
+      resetEditorIf(node.path);
       useAppStore.getState().setSelectedPath(null);
-      useAppStore.getState().clearCurrentFile();
-      useAppStore.getState().setEditorLocked(true);
-      useAppStore.getState().setPreviewVisible(false);
-      clearAutosaveStatus();
       await loadFileTree();
-    }, currentName);
+    },
+    null,
+    true
+  );
+}
+
+function ItemMenu({ x, y, node, onClose }: { x: number; y: number; node: FileNode; onClose: () => void }) {
+  const run = (fn: () => void) => () => {
+    onClose();
+    fn();
   };
 
   return (
-    <div
-      className="flex gap-1.5 px-3 py-2 shrink-0 justify-center"
-      style={{ borderBottom: "var(--border-width) solid var(--color-border)" }}
-    >
-      <button onClick={createFile} className="btn-press p-2" title="Novo arquivo" style={{ border: "var(--border-width) solid var(--color-border)", color: "var(--color-ink)", boxShadow: "var(--shadow-sm)" }}>
-        <Icon name="file-plus" size={16} />
+    <Menu x={x} y={y} onClose={onClose}>
+      {node.isDir ? (
+        <>
+          <MenuItem label="Nova nota" icon={<Icon name="file-plus" />} onClick={run(() => createNote(node))} />
+          <MenuItem label="Nova pasta" icon={<Icon name="folder-plus" />} onClick={run(() => createFolderIn(node))} />
+          <MenuSeparator />
+        </>
+      ) : (
+        <>
+          <MenuItem label="Abrir" icon={<Icon name="file-text" />} onClick={run(() => openNode(node))} />
+          <MenuItem label="Duplicar" icon={<Icon name="file" />} onClick={run(() => void duplicateNode(node))} />
+          <MenuSeparator />
+        </>
+      )}
+      <MenuItem label="Renomear" icon={<Icon name="edit-3" />} shortcut="F2" onClick={run(() => renameNode(node))} />
+      <MenuItem label="Mover para…" icon={<Icon name="folder" />} soon />
+      <MenuItem label="Copiar link" icon={<Icon name="link" />} soon />
+      <MenuSeparator />
+      <button className="del-btn" type="button" onClick={run(() => deleteNode(node))}>
+        <Icon name="trash-2" />
+        Excluir {node.isDir ? "pasta" : "nota"}
       </button>
-      <button onClick={createFolder} className="btn-press p-2" title="Nova pasta" style={{ border: "var(--border-width) solid var(--color-border)", color: "var(--color-ink)", boxShadow: "var(--shadow-sm)" }}>
-        <Icon name="folder-plus" size={16} />
-      </button>
-      <button onClick={deleteSelected} className="btn-press p-2" title="Excluir item selecionado" style={{ border: "var(--border-width) solid var(--color-border)", color: "var(--color-ink)", boxShadow: "var(--shadow-sm)" }}>
-        <Icon name="trash-2" size={16} />
-      </button>
-      <button onClick={renameSelected} className="btn-press p-2" title="Renomear item selecionado" style={{ border: "var(--border-width) solid var(--color-border)", color: "var(--color-ink)", boxShadow: "var(--shadow-sm)" }}>
-        <Icon name="edit-3" size={16} />
-      </button>
-    </div>
+    </Menu>
   );
 }
+
+/* ── tree ────────────────────────────────────────────────────── */
 
 export async function loadFileTree() {
   try {
@@ -160,78 +215,49 @@ export async function loadFileTree() {
   }
 }
 
-function FileTree() {
+function countNotes(nodes: FileNode[]): number {
+  return nodes.reduce((acc, n) => acc + (n.isDir ? countNotes(n.children || []) : 1), 0);
+}
+
+function FileTree({ onMenu }: { onMenu: (e: React.MouseEvent, node: FileNode) => void }) {
   const fileTree = useAppStore((s) => s.fileTree);
 
   return (
-    <div id="file-tree" className="flex-1 overflow-y-auto py-1">
+    <div className="tree" id="file-tree">
+      <div className="sec-label">
+        <span>Notas</span>
+        <b>{countNotes(fileTree)}</b>
+      </div>
       {fileTree.map((node) => (
-        <FileTreeItem key={node.path} node={node} depth={0} />
+        <FileTreeItem key={node.path} node={node} depth={0} onMenu={onMenu} />
       ))}
     </div>
   );
 }
 
-function FileTreeItem({ node, depth }: { node: FileNode; depth: number }) {
+function FileTreeItem({
+  node,
+  depth,
+  onMenu,
+}: {
+  node: FileNode;
+  depth: number;
+  onMenu: (e: React.MouseEvent, node: FileNode) => void;
+}) {
   const [expanded, setExpanded] = useState(true);
   const selectedPath = useAppStore((s) => s.selectedPath);
   const isSelected = selectedPath === node.path;
 
-  const handleClick = async () => {
-    useAppStore.getState().setSelectedPath(node.path);
-    if (node.isDir) {
-      setExpanded((prev) => !prev);
-      return;
-    }
-
-    if (!node.name.endsWith(".md")) return;
-
-    try {
-      const content = await go.ReadFile(node.path);
-      useAppStore.getState().setCurrentFile(node.path, node.name);
-      clearAutosaveStatus();
-      useAppStore.getState().setSaveStatus("saved");
-
-      useAppStore.getState().setEditorLocked(false);
-      initCodeMirror(content);
-
-    } catch (err) {
-      console.error("Error reading file:", err);
-    }
-  };
-
-  const handleDragStart = (e: React.DragEvent) => {
-    (window as any).draggedItemPath = node.path;
-    e.dataTransfer.effectAllowed = "move";
-    e.dataTransfer.setData("text/plain", node.path);
-    setTimeout(() => {
-      const el = document.querySelector(`[data-path="${node.path}"]`);
-      el?.classList.add("dragging");
-    }, 0);
-  };
-
-  const handleDragEnd = () => {
-    (window as any).draggedItemPath = null;
-    document.querySelectorAll(".file-item.dragging").forEach((el) => el.classList.remove("dragging"));
-    document.querySelectorAll(".file-item.drag-over").forEach((el) => el.classList.remove("drag-over"));
-  };
-
   const handleDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const el = document.querySelector(`[data-path="${node.path}"]`);
-    el?.classList.remove("drag-over");
     const draggedPath = (window as any).draggedItemPath;
     if (!draggedPath || draggedPath === node.path) return;
     const draggedItem = document.querySelector(`[data-path="${draggedPath}"]`);
     if (draggedItem?.getAttribute("data-is-dir") === "true" && draggedPath.startsWith(node.path + "/")) return;
     try {
       await go.MoveFile(draggedPath, node.path);
-      if (useAppStore.getState().currentFilePath === draggedPath) {
-        useAppStore.getState().clearCurrentFile();
-        useAppStore.getState().setEditorLocked(true);
-        useAppStore.getState().setPreviewVisible(false);
-      }
+      resetEditorIf(draggedPath);
       await loadFileTree();
     } catch (err) {
       console.error("Error moving file:", err);
@@ -242,78 +268,106 @@ function FileTreeItem({ node, depth }: { node: FileNode; depth: number }) {
     if (!node.isDir) return;
     e.preventDefault();
     e.stopPropagation();
-    const draggedPath = (window as any).draggedItemPath;
-    if (draggedPath && draggedPath !== node.path) {
-      const el = document.querySelector(`[data-path="${node.path}"]`);
-      el?.classList.add("drag-over");
-    }
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    document.querySelector(`[data-path="${node.path}"]`)?.classList.remove("drag-over");
   };
 
   return (
     <div>
-      <div
-        data-path={node.path}
-        data-is-dir={node.isDir}
-        className={`file-item flex items-center gap-1.5 px-2 py-1 select-none text-sm ${
-          isSelected ? "" : "hover:bg-[var(--color-selected)]"
-        } ${!node.isDir && !node.name.endsWith(".md") ? "opacity-40" : "cursor-pointer"}`}
-        style={{
-          paddingLeft: `${8 + depth * 16}px`,
-          ...(isSelected
-            ? {
-                backgroundColor: "var(--color-selected)",
-                color: "var(--color-accent)",
-                borderLeft: "4px solid var(--color-accent)",
-                paddingLeft: `${8 + depth * 16 - 4}px`,
-              }
-            : {}),
-        }}
-        draggable
-        onClick={handleClick}
-        onDragStart={handleDragStart}
-        onDragEnd={handleDragEnd}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-      >
-        {node.isDir && (
-          <Icon
-            name="chevron-right"
-            size={14}
-            className="shrink-0"
-            style={{
-              transform: expanded ? "rotate(90deg)" : "rotate(0deg)",
-              color: isSelected ? "var(--color-accent)" : "var(--color-ink-muted)",
-            }}
-          />
-        )}
-        {node.isDir ? (
-          <Icon name="folder" size={14} className="shrink-0" style={{ color: isSelected ? "#ffffff" : "var(--color-accent)" }} />
-        ) : node.name.endsWith(".md") ? (
-          <Icon name="file-text" size={14} className="shrink-0" style={{ color: isSelected ? "#ffffff" : "var(--color-accent)" }} />
-        ) : (
-          <Icon name="file" size={14} className="shrink-0" style={{ color: isSelected ? "#ffffff" : "var(--color-ink-muted)" }} />
-        )}
-        <span className="name truncate">{node.name}</span>
-      </div>
-      {node.isDir && expanded && node.children && (
-        <div
-          style={{
-            borderLeft: "3px solid var(--color-tree-line)",
-            marginLeft: `${14 + depth * 16}px`,
+      <div className="tree-row-wrap">
+        <button
+          type="button"
+          data-path={node.path}
+          data-is-dir={node.isDir}
+          className="tree-row"
+          data-active={isSelected ? "true" : undefined}
+          style={{ "--depth": depth } as React.CSSProperties}
+          draggable
+          onClick={() => handleClick(node, setExpanded)}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            onMenu(e, node);
+          }}
+          onDragStart={(e) => {
+            (window as any).draggedItemPath = node.path;
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", node.path);
+          }}
+          onDragEnd={() => {
+            (window as any).draggedItemPath = null;
+          }}
+          onDragOver={handleDragOver}
+          onDrop={handleDrop}
+        >
+          {node.isDir ? (
+            <>
+              <Icon
+                name="chevron-right"
+                size={12}
+                style={{
+                  transform: expanded ? "rotate(90deg)" : "none",
+                  transition: "transform 160ms var(--ease-out)",
+                  color: "var(--color-ink-faint)",
+                  flex: "none",
+                }}
+              />
+              <span className="tree-row-ic">
+                <Icon name="folder" />
+              </span>
+            </>
+          ) : (
+            <span className="tree-row-ic">
+              <Icon name={node.name.endsWith(".md") ? "file-text" : "file"} />
+            </span>
+          )}
+          <span className="tree-row-name">{node.name}</span>
+          {node.isDir && <span className="tree-row-meta">{node.children?.length || 0}</span>}
+        </button>
+        <button
+          type="button"
+          className="tree-more"
+          aria-label={`Ações de ${node.name}`}
+          onClick={(e) => {
+            const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+            onMenu({ clientX: r.right, clientY: r.top } as React.MouseEvent, node);
           }}
         >
+          <Icon name="more-horizontal" size={16} />
+        </button>
+      </div>
+      {node.isDir && expanded && node.children && (
+        <div>
           {node.children.map((child) => (
-            <FileTreeItem key={child.path} node={child} depth={depth + 1} />
+            <FileTreeItem key={child.path} node={child} depth={depth + 1} onMenu={onMenu} />
           ))}
         </div>
       )}
     </div>
   );
+}
+
+async function handleClick(
+  node: FileNode,
+  setExpanded: (fn: (v: boolean) => boolean) => void
+) {
+  useAppStore.getState().setSelectedPath(node.path);
+  if (node.isDir) {
+    setExpanded((prev) => !prev);
+    return;
+  }
+  await openNode(node);
+}
+
+export async function openNode(node: FileNode) {
+  if (node.isDir || !node.name.endsWith(".md")) return;
+  try {
+    const content = await go.ReadFile(node.path);
+    const store = useAppStore.getState();
+    store.setSelectedPath(node.path);
+    store.setCurrentFile(node.path, node.name);
+    clearAutosaveStatus();
+    store.setSaveStatus("saved");
+    store.setEditorLocked(false);
+    initCodeMirror(content);
+  } catch (err) {
+    console.error("Error reading file:", err);
+  }
 }

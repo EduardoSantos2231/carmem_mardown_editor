@@ -1,89 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg"
-     viewBox="0 0 320 320"
-     shape-rendering="crispEdges">
-
-  <!-- Fundo -->
-  <rect width="320" height="320" fill="#F3ECD8"/>
-
-  <!-- ========================= -->
-  <!-- Sombra -->
-  <!-- ========================= -->
-
-  <rect x="74" y="54" width="172" height="212" fill="#7E7E7E"/>
-
-  <!-- ========================= -->
-  <!-- Papel -->
-  <!-- ========================= -->
-
-  <rect x="64" y="44" width="172" height="212" fill="#FFFDF8"/>
-
-  <!-- ========================= -->
-  <!-- Contorno Pixelado -->
-  <!-- ========================= -->
-
-  <g fill="#1A1A1A">
-
-    <!-- topo -->
-    <rect x="64" y="44" width="172" height="4"/>
-
-    <!-- base -->
-    <rect x="64" y="252" width="172" height="4"/>
-
-    <!-- esquerda -->
-    <rect x="64" y="44" width="4" height="212"/>
-
-    <!-- direita -->
-    <rect x="232" y="44" width="4" height="212"/>
-
-    <!-- cantos internos -->
-    <rect x="68" y="48" width="4" height="4"/>
-    <rect x="228" y="48" width="4" height="4"/>
-    <rect x="68" y="248" width="4" height="4"/>
-    <rect x="228" y="248" width="4" height="4"/>
-
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="38%" r="62%">
+      <stop offset="0%" stop-color="#16302a"/>
+      <stop offset="100%" stop-color="#0d1210"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#g)"/>
+  <g transform="translate(512 512) scale(26) translate(-12 -12)">
+    <path d="M7 3h10l4 6-9 12L3 9z" fill="#34d399"/>
+    <path d="M7 3l2 6h6l2-6" fill="#6ee7b7" opacity=".45"/>
+    <path d="M3 9h18M9 9l3 12 3-12" stroke="#0d1210" stroke-width=".9" opacity=".55" fill="none" stroke-linejoin="round"/>
   </g>
-
-  <!-- ========================= -->
-  <!-- Rosa -->
-  <!-- ========================= -->
-
-  <g>
-
-    <!-- pétalas externas -->
-    <rect x="132" y="100" width="16" height="16" fill="#7A0019"/>
-    <rect x="148" y="100" width="16" height="16" fill="#A00025"/>
-    <rect x="164" y="100" width="16" height="16" fill="#7A0019"/>
-
-    <rect x="124" y="116" width="16" height="16" fill="#A00025"/>
-    <rect x="140" y="116" width="16" height="16" fill="#D11B45"/>
-    <rect x="156" y="116" width="16" height="16" fill="#D11B45"/>
-    <rect x="172" y="116" width="16" height="16" fill="#A00025"/>
-
-    <rect x="132" y="132" width="16" height="16" fill="#B0002A"/>
-    <rect x="148" y="132" width="16" height="16" fill="#F04C72"/>
-    <rect x="164" y="132" width="16" height="16" fill="#B0002A"/>
-
-    <!-- brilho -->
-    <rect x="148" y="116" width="8" height="8" fill="#FFD2DB"/>
-    <rect x="156" y="124" width="8" height="8" fill="#FFC2CF"/>
-
-    <!-- caule -->
-    <rect x="152" y="148" width="8" height="56" fill="#2F6B2F"/>
-
-    <!-- folhas -->
-    <rect x="136" y="164" width="16" height="8" fill="#3D8A3D"/>
-    <rect x="128" y="172" width="16" height="8" fill="#57A857"/>
-
-    <rect x="160" y="180" width="16" height="8" fill="#3D8A3D"/>
-    <rect x="168" y="188" width="16" height="8" fill="#57A857"/>
-
-  </g>
-
-  <!-- ========================= -->
-  <!-- Texto -->
-  <!-- ========================= -->
-
-  <rect x="92" y="220" width="116" height="6" fill="#D6D6D6"/>
-  <rect x="92" y="234" width="104" height="6" fill="#D6D6D6"/>
-
 </svg>

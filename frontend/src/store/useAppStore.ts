@@ -17,6 +17,9 @@ interface AppState {
   config: AppConfig | null;
   zoomLevel: number;
   sidebarVisible: boolean;
+  contextPanelVisible: boolean;
+  paletteOpen: boolean;
+  docVersion: number;
   floatingToolbar: { visible: boolean; top: number; left: number };
   updateInfo: UpdateInfo | null;
   showGraph: boolean;
@@ -36,6 +39,9 @@ interface AppState {
   setConfig: (config: AppConfig) => void;
   setZoomLevel: (zoom: number) => void;
   setSidebarVisible: (visible: boolean) => void;
+  setContextPanelVisible: (visible: boolean) => void;
+  setPaletteOpen: (open: boolean) => void;
+  bumpDocVersion: () => void;
   setEditorLocked: (locked: boolean) => void;
   setUpdateInfo: (info: UpdateInfo | null) => void;
   setShowGraph: (show: boolean) => void;
@@ -58,6 +64,9 @@ export const useAppStore = create<AppState>((set) => ({
   config: null,
   zoomLevel: 1,
   sidebarVisible: true,
+  contextPanelVisible: true,
+  paletteOpen: false,
+  docVersion: 0,
   floatingToolbar: { visible: false, top: 0, left: 0 },
   updateInfo: null,
   showGraph: false,
@@ -79,6 +88,9 @@ export const useAppStore = create<AppState>((set) => ({
   setConfig: (config) => set({ config, theme: config.theme as "dark" | "light" }),
   setZoomLevel: (zoom) => set({ zoomLevel: zoom }),
   setSidebarVisible: (visible) => set({ sidebarVisible: visible }),
+  setContextPanelVisible: (visible) => set({ contextPanelVisible: visible }),
+  setPaletteOpen: (open) => set({ paletteOpen: open }),
+  bumpDocVersion: () => set((s) => ({ docVersion: s.docVersion + 1 })),
   setEditorLocked: (locked) => set({ isEditorLocked: locked }),
   setUpdateInfo: (info) => set({ updateInfo: info }),
   setShowGraph: (show) => set({ showGraph: show }),

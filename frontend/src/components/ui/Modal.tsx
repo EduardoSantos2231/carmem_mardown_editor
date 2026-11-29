@@ -55,13 +55,7 @@ export default function Modal() {
   }, []);
 
   modalState.showConfirm = useCallback(
-    (
-      t: string,
-      m: string,
-      onConfirm: () => void,
-      onCancel?: (() => void) | null,
-      isDanger?: boolean
-    ) => {
+    (t: string, m: string, onConfirm: () => void, onCancel?: (() => void) | null, isDanger?: boolean) => {
       setMode("confirm");
       setTitle(t);
       setMessage(m);
@@ -78,41 +72,27 @@ export default function Modal() {
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
-      style={{ backgroundColor: "rgba(0,0,0,0.7)" }}
-      onClick={close}
-    >
-      <div
-        className="panel w-96 p-6"
-        style={{ boxShadow: "8px 8px 0 var(--color-border)" }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h3 className="text-lg font-bold mb-4">{title}</h3>
+    <div className="modal-scrim" onClick={close}>
+      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+        <h3 className="modal-title">{title}</h3>
         {mode === "confirm" ? (
           <>
-            <p className="mb-6 font-medium" style={{ color: "var(--color-ink-muted)" }}>
-              {message}
-            </p>
-            <div className="flex justify-end gap-3">
+            <p className="modal-text">{message}</p>
+            <div className="modal-actions">
               <button
-                onClick={() => { cancelCb?.(); close(); }}
-                className="btn-press px-4 py-2 text-sm font-bold"
-                style={{
-                  border: "var(--border-width) solid var(--color-border)",
-                  boxShadow: "var(--shadow-sm)",
-                  color: "var(--color-ink)",
+                className="btn-ghost"
+                onClick={() => {
+                  cancelCb?.();
+                  close();
                 }}
               >
                 Cancelar
               </button>
               <button
-                onClick={() => { confirmCb?.(); close(); }}
-                className="btn-press px-4 py-2 text-sm font-bold text-white"
-                style={{
-                  backgroundColor: danger ? "var(--color-danger)" : "var(--color-accent)",
-                  border: "var(--border-width) solid var(--color-border)",
-                  boxShadow: "var(--shadow-sm)",
+                className={danger ? "btn-danger" : "btn-primary"}
+                onClick={() => {
+                  confirmCb?.();
+                  close();
                 }}
               >
                 Confirmar
@@ -121,13 +101,10 @@ export default function Modal() {
           </>
         ) : (
           <>
-            {hint && (
-              <p className="text-xs mb-2 font-medium" style={{ color: "var(--color-ink-muted)" }}>
-                {hint}
-              </p>
-            )}
+            {hint && <p className="modal-hint">{hint}</p>}
             <input
               type="text"
+              className="modal-input"
               value={value}
               placeholder={placeholder}
               onChange={(e) => setValue(e.target.value)}
@@ -139,32 +116,18 @@ export default function Modal() {
                 if (e.key === "Escape") close();
               }}
               autoFocus
-              className="w-full px-3 py-2 mb-4 text-sm font-medium outline-none"
-              style={{
-                backgroundColor: "var(--color-paper)",
-                border: "var(--border-width) solid var(--color-border)",
-                color: "var(--color-ink)",
-              }}
             />
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={close}
-                className="btn-press px-4 py-2 text-sm font-bold"
-                style={{
-                  border: "var(--border-width) solid var(--color-border)",
-                  boxShadow: "var(--shadow-sm)",
-                  color: "var(--color-ink)",
-                }}
-              >
+            <div className="modal-actions">
+              <button className="btn-ghost" onClick={close}>
                 Cancelar
               </button>
               <button
-                onClick={() => { if (value.trim()) { cb?.(value.trim()); close(); } }}
-                className="btn-press px-4 py-2 text-sm font-bold text-white"
-                style={{
-                  backgroundColor: "var(--color-accent)",
-                  border: "var(--border-width) solid var(--color-border)",
-                  boxShadow: "var(--shadow-sm)",
+                className="btn-primary"
+                onClick={() => {
+                  if (value.trim()) {
+                    cb?.(value.trim());
+                    close();
+                  }
                 }}
               >
                 OK

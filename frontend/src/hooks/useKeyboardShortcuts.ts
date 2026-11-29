@@ -5,7 +5,10 @@ import { zoomIn, zoomOut, resetZoom } from "@/hooks/useZoom";
 
 export function setupKeyboardShortcuts() {
   const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.ctrlKey && e.key === "s") {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      useAppStore.getState().setPaletteOpen(true);
+    } else if (e.ctrlKey && e.key === "s") {
       e.preventDefault();
       saveNow();
     } else if (e.ctrlKey && e.key === "p") {

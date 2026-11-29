@@ -1,43 +1,67 @@
+import { useEffect, useState } from "react";
 import Icon from "@/components/ui/Icon";
 import { useAppStore } from "@/store/useAppStore";
+import { zoomIn, zoomOut, resetZoom } from "@/hooks/useZoom";
+import * as go from "../../wailsjs/go/main/App";
 
 export default function StatusBar() {
-  const currentFilePath = useAppStore((s) => s.currentFilePath);
   const saveStatus = useAppStore((s) => s.saveStatus);
+  const isPreviewVisible = useAppStore((s) => s.isPreviewVisible);
+  const currentFilePath = useAppStore((s) => s.currentFilePath);
+  const zoomLevel = useAppStore((s) => s.zoomLevel);
+  const graphVersion = useAppStore((s) => s.graphVersion);
+  const [stats, setStats] = useState({ notes: 0, edges: 0 });
+
+  useEffect(() => {
+    let alive = true;
+    go.GetGraphData()
+      .then((d) => alive && setStats({ notes: d.nodes.length, edges: d.edges.length }))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [graphVersion]);
 
   return (
-    <div
-      id="status-bar"
-      className="flex items-center gap-4 px-3 py-1 text-xs font-bold shrink-0 panel"
-      style={{
-        borderTop: "var(--border-width) solid var(--color-border)",
-        boxShadow: "none",
-        color: "var(--color-ink-muted)",
-      }}
-    >
+    <footer className="status" id="status-bar">
       <span className="flex items-center gap-1.5">
         {saveStatus === "saved" && (
           <>
-            <span className="inline-block" style={{ width: 8, height: 8, backgroundColor: "var(--color-success)" }} />
+            <span className="ok" />
             Salvo
           </>
         )}
         {saveStatus === "saving" && (
           <>
-            <Icon name="loader-circle" size={12} style={{ color: "var(--color-warning)" }} />
-            Salvando...
+            <Icon name="loader-circle" size={11} style={{ color: "var(--color-warning)" }} />
+            Salvando…
           </>
         )}
         {saveStatus === "unsaved" && (
           <>
-            <span className="inline-block animate-pulse" style={{ width: 8, height: 8, backgroundColor: "var(--color-danger)" }} />
+            <span className="ok" style={{ background: "var(--color-danger)" }} />
             Não salvo
           </>
         )}
       </span>
-      <span id="file-status" className="truncate ml-auto" style={{ fontFamily: "var(--font-mono)" }}>
-        {currentFilePath || ""}
+
+      <span className="r">
+        <span>
+          {stats.notes} notas · {stats.edges} conexões
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="zoom" onClick={zoomOut} title="Diminuir zoom (Ctrl -)">
+            −
+          </span>
+          <span className="zoom" onClick={resetZoom} title="Restaurar zoom (Ctrl 0)">
+            {Math.round(zoomLevel * 100)}%
+          </span>
+          <span className="zoom" onClick={zoomIn} title="Aumentar zoom (Ctrl +)">
+            +
+          </span>
+        </span>
+        <span>{!currentFilePath ? "Markdown" : isPreviewVisible ? "Markdown · UTF-8" : "Fonte · Markdown"}</span>
       </span>
-    </div>
+    </footer>
   );
 }

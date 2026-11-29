@@ -114,10 +114,10 @@ export default function FloatingToolbar() {
         top: `${floating.top}px`,
         left: `${floating.left}px`,
         transform: "translateX(-50%)",
-        backgroundColor: "var(--color-accent)",
-        border: "var(--border-width) solid var(--color-border)",
-        boxShadow: "var(--shadow)",
-        borderRadius: 6,
+        backgroundColor: "var(--color-surface-raised)",
+        border: "var(--hairline) solid var(--color-hairline)",
+        boxShadow: "0 0.75rem 2rem rgba(0,0,0,0.18)",
+        borderRadius: "var(--radius-md)",
         opacity: floating.visible ? 1 : 0,
       }}
       onMouseDown={(e) => e.preventDefault()}
@@ -130,9 +130,8 @@ export default function FloatingToolbar() {
             e.preventDefault();
             if (editor) applyFormat(editor, action);
           }}
-          className="btn-press p-1.5"
+          className="ib"
           title={title}
-          style={{ color: "#ffffff" }}
         >
           <Icon name={icon} size={16} />
         </button>

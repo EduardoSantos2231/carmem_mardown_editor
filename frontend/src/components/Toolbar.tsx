@@ -1,83 +1,161 @@
+import { useState } from "react";
 import Icon from "@/components/ui/Icon";
+import Menu, { MenuItem, MenuSeparator } from "@/components/ui/Menu";
 import { useAppStore } from "@/store/useAppStore";
-import * as go from "../../wailsjs/go/main/App";
-import { zoomIn, zoomOut } from "@/hooks/useZoom";
+import { loadFileTree } from "@/components/Sidebar";
 import { togglePreview } from "@/lib/cm-live-preview";
+import { clearAutosaveStatus } from "@/hooks/useAutosave";
+import { THEMES, type ThemeId } from "@/lib/themes";
+import * as go from "../../wailsjs/go/main/App";
+
+const PANEL_STORAGE_KEY = "carmem-context-panel-visible";
+
+export function initContextPanel() {
+  const visible = localStorage.getItem(PANEL_STORAGE_KEY) !== "false";
+  useAppStore.getState().setContextPanelVisible(visible);
+}
 
 export default function Toolbar() {
-  const currentFileName = useAppStore((s) => s.currentFileName);
-  const sidebarVisible = useAppStore((s) => s.sidebarVisible);
-  const zoomLevel = useAppStore((s) => s.zoomLevel);
-  const isPreviewVisible = useAppStore((s) => s.isPreviewVisible);
+  const currentFilePath = useAppStore((s) => s.currentFilePath);
   const showGraph = useAppStore((s) => s.showGraph);
+  const isPreviewVisible = useAppStore((s) => s.isPreviewVisible);
   const theme = useAppStore((s) => s.theme);
+  const panelVisible = useAppStore((s) => s.contextPanelVisible);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
 
-  const handleThemeToggle = async () => {
-    const newTheme = theme === "dark" ? "light" : "dark";
-    useAppStore.getState().setTheme(newTheme);
-    document.body.className = newTheme;
-    await go.SetTheme(newTheme);
+  const root = useAppStore((s) => s.config?.documents) || "";
+  const relative = currentFilePath && root && currentFilePath.startsWith(root)
+    ? currentFilePath.slice(root.length + 1)
+    : currentFilePath || "";
+  const parts = relative.split("/").filter(Boolean);
+
+  const setTheme = async (next: ThemeId) => {
+    document.documentElement.dataset.theme = next;
+    useAppStore.getState().setTheme(next);
+    await go.SetTheme(next);
+  };
+
+  const togglePanel = () => {
+    const next = !panelVisible;
+    localStorage.setItem(PANEL_STORAGE_KEY, String(next));
+    useAppStore.getState().setContextPanelVisible(next);
+  };
+
+  const deleteCurrent = () => {
+    if (!currentFilePath) return;
+    go.Delete(currentFilePath).then(async () => {
+      const store = useAppStore.getState();
+      store.clearCurrentFile();
+      store.setEditorLocked(true);
+      store.setPreviewVisible(false);
+      store.setSelectedPath(null);
+      clearAutosaveStatus();
+      await loadFileTree();
+    });
   };
 
   return (
-    <div
-      id="toolbar"
-      className="flex items-center gap-2 px-3 py-2 shrink-0 panel"
-      style={{ borderBottom: "var(--border-width) solid var(--color-border)", boxShadow: "none" }}
-    >
-      <span
-        id="current-file"
-        className={`text-sm font-bold truncate min-w-0 ${!sidebarVisible ? "pl-14" : ""}`}
-        style={{ color: "var(--color-ink-muted)" }}
-      >
-        {currentFileName || "Nenhum arquivo aberto"}
-      </span>
-      <div className="flex-1" />
-      <div className="flex items-center" style={{ border: "var(--border-width) solid var(--color-border)", boxShadow: "var(--shadow-sm)" }}>
-        <button onClick={zoomOut} className="p-1.5" title="Zoom: Ctrl+- - Diminuir" style={{ color: "var(--color-ink)", borderRight: "var(--border-width) solid var(--color-border)" }}>
-          <Icon name="minus" size={16} />
+    <header className="tb" id="toolbar">
+      <div className="crumbs">
+        {parts.length ? (
+          parts.map((p, i) => (
+            <span key={i} className="flex items-center gap-1.5">
+              {i > 0 && <span className="cs">/</span>}
+              {i === parts.length - 1 ? <b>{p}</b> : <span>{p}</span>}
+            </span>
+          ))
+        ) : (
+          <span>Nenhuma nota aberta</span>
+        )}
+      </div>
+
+      <div className="tb-actions">
+        <button className="ib" title="Buscar (Ctrl K)" aria-label="Buscar" onClick={() => useAppStore.getState().setPaletteOpen(true)}>
+          <Icon name="search" />
         </button>
-        <span id="zoom-level" className="text-xs font-bold min-w-[2.5rem] text-center" style={{ color: "var(--color-ink-muted)" }}>
-          {Math.round(zoomLevel * 100)}%
-        </span>
-        <button onClick={zoomIn} className="p-1.5" title="Zoom: Ctrl++ - Aumentar" style={{ color: "var(--color-ink)", borderLeft: "var(--border-width) solid var(--color-border)" }}>
-          <Icon name="plus" size={16} />
+        <button
+          className="ib"
+          data-on={showGraph ? "true" : undefined}
+          title={showGraph ? "Voltar ao editor" : "Ver grafo de conexões"}
+          aria-label={showGraph ? "Voltar ao editor" : "Ver grafo"}
+          onClick={() => useAppStore.getState().setShowGraph(!showGraph)}
+        >
+          <Icon name="graph" />
+        </button>
+        <button
+          className="ib"
+          title={isPreviewVisible ? "Ver marcação" : "Ver renderizado"}
+          aria-label={isPreviewVisible ? "Ver marcação" : "Ver renderizado"}
+          onClick={() => togglePreview()}
+        >
+          <Icon name={isPreviewVisible ? "eye" : "eye-off"} />
+        </button>
+        <button
+          className="ib"
+          title={theme === "dark" ? "Mudar para tema claro" : "Mudar para tema escuro"}
+          aria-label="Alternar tema"
+          onClick={() => void setTheme(theme === "dark" ? "light" : "dark")}
+        >
+          <Icon name={theme === "dark" ? "sun" : "moon"} />
+        </button>
+        <button
+          className="ib"
+          data-on={panelVisible ? undefined : "true"}
+          title={panelVisible ? "Ocultar painel" : "Mostrar painel"}
+          aria-label="Alternar painel de contexto"
+          onClick={togglePanel}
+        >
+          <Icon name="panel-right" />
+        </button>
+        <span className="vr" />
+        <button
+          className="ib"
+          title="Mais ações"
+          aria-label="Mais ações"
+          onClick={(e) => {
+            const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+            setMenu({ x: r.right - 224, y: r.bottom + 6 });
+          }}
+        >
+          <Icon name="more-horizontal" />
         </button>
       </div>
-      <button
-        onClick={() => togglePreview()}
-        className="btn-press p-1.5"
-        title={isPreviewVisible ? "Preview: Ctrl+P - Editar" : "Preview: Ctrl+P - Visualizar"}
-        style={{
-          border: "var(--border-width) solid var(--color-border)",
-          boxShadow: "var(--shadow-sm)",
-          backgroundColor: isPreviewVisible ? "var(--color-accent)" : "var(--color-chrome)",
-          color: isPreviewVisible ? "#ffffff" : "var(--color-ink)",
-        }}
-      >
-        <Icon name="eye" size={18} />
-      </button>
-      <button
-        onClick={handleThemeToggle}
-        className="btn-press p-1.5"
-        title="Alternar tema"
-        style={{ border: "var(--border-width) solid var(--color-border)", boxShadow: "var(--shadow-sm)", color: "var(--color-ink)" }}
-      >
-        <Icon name={theme === "dark" ? "sun" : "moon"} size={18} />
-      </button>
-      <button
-        onClick={() => useAppStore.getState().setShowGraph(!showGraph)}
-        className="btn-press p-1.5"
-        title="Visualizar grafo de conexões"
-        style={{
-          border: "var(--border-width) solid var(--color-border)",
-          boxShadow: "var(--shadow-sm)",
-          backgroundColor: showGraph ? "var(--color-accent)" : "var(--color-chrome)",
-          color: showGraph ? "#ffffff" : "var(--color-ink)",
-        }}
-      >
-        <Icon name="graph" size={18} />
-      </button>
-    </div>
+
+      {menu && (
+        <Menu x={menu.x} y={menu.y} onClose={() => setMenu(null)}>
+          {THEMES.map((t) => (
+            <MenuItem
+              key={t.id}
+              label={t.label}
+              icon={<Icon name={t.icon} />}
+              onClick={() => {
+                setMenu(null);
+                void setTheme(t.id);
+              }}
+            />
+          ))}
+          <MenuSeparator />
+          <MenuItem label="Exportar nota" soon />
+          <MenuItem label="Mover para…" soon />
+          <MenuItem label="Histórico de versões" soon />
+          {currentFilePath && (
+            <>
+              <MenuSeparator />
+              <button
+                className="del-btn"
+                type="button"
+                onClick={() => {
+                  setMenu(null);
+                  deleteCurrent();
+                }}
+              >
+                <Icon name="trash-2" />
+                Excluir nota
+              </button>
+            </>
+          )}
+        </Menu>
+      )}
+    </header>
   );
 }
