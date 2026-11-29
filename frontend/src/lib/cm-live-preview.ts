@@ -149,7 +149,8 @@ function isLinkDestination(state: EditorState, node: { prevSibling: any }): bool
 }
 
 function touchesSelection(state: EditorState, from: number, to: number) {
-  return state.selection.ranges.some((range) => range.from <= to && range.to >= from);
+  // mesmo critério da tabela: só o cursor estritamente dentro revela o cru
+  return state.selection.ranges.some((range) => range.from > from && range.to < to);
 }
 
 function buildDecorations(view: EditorView): DecorationSet {

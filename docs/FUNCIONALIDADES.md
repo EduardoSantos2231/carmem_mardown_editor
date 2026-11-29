@@ -7,9 +7,10 @@ em links, código e destaque).
 
 - **Sem números de linha** — a coluna de texto começa a ~24px da sidebar.
 - **Matemática** — `$...$` inline e `$$...$$` em bloco, renderizados com KaTeX.
-- **Tabelas GFM** — renderizadas como tabela, com alinhamento por coluna. Tocar
-  na tabela revela o markdown; `Tab`/`Shift-Tab` navegam pelas células e
-  `Tab`/`Enter` criam linha.
+- **Tabelas GFM** — renderizadas como tabela, com alinhamento por coluna.
+  Clicar numa célula abre um input sobre ela; a tabela continua renderizada.
+  `Tab`/`Shift-Tab` andam entre células, `Enter` desce e, no limite, criam linha.
+  Esc cancela; clicar fora confirma.
 - **Código** — blocos e inline em JetBrains Mono, com a linguagem respeitada.
 - **Task lists** — `- [ ]` / `- [x]` viram checkbox clicável; o clique atualiza
   o documento.
@@ -27,8 +28,20 @@ O botão da toolbar alterna a nota inteira:
 | marcação | o markdown cru, símbolo por símbolo |
 
 O editor continua **editável** nos dois estados; o olho não é modo leitura. No
-modo renderizado, tocar numa fórmula ou tabela revela o markdown daquele bloco
-para edição (padrão Obsidian).
+modo renderizado, tocar numa fórmula revela o markdown dela; clicar numa célula
+de tabela abre o editor da célula sem desmontar a tabela.
+
+### Tabela por célula
+
+- O clique abre a célula com o markdown cru (`**x**`, `[[Nota]]`) num input
+  sobreposto; o resto da tabela continua formatado.
+- `Enter` confirma e desce; `Tab`/`Shift-Tab` confirmam e andam para os lados.
+  Na última célula/linha, uma linha nova é criada.
+- `Esc` cancela; clicar fora confirma.
+- Pipe digitado dentro da célula vira `\|` para não quebrar a tabela. Para
+  separador, alinhamento e colunas, use o olho e edite o markdown cru.
+- Cursor de texto entrando na tabela pelo teclado ainda revela o cru; o clique
+  de célula mantém a tabela renderizada.
 
 ### Auto-fechamento
 

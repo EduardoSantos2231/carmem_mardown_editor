@@ -54,10 +54,13 @@ próximo `graphVersion` (save ou mudança de árvore).
   extra; a semântica de HR/fence/setext costuma continuar válida.
 - Fence logo depois de um checkbox de task (`- [ ] ```) não usa o atalho de
   fechamento automático.
-- Tabela sem pipe inicial dentro de citação/lista cria a nova linha sem o
-  prefixo (`> ` / indentação).
 - No widget de tabela, imagem dentro de link (`[![alt](img)](url)`) não mostra
   o texto alternativo.
+- Célula de tabela em edição mostra o markdown cru; a formatação interna volta
+  ao confirmar. Editar separador/alinhamento/colunas ainda exige o modo cru.
+- A célula em edição só entra no documento ao confirmar (Enter, Tab, blur ou
+  clique fora). Fechar a janela com o input ativo pode perder o texto ainda não
+  confirmado.
 
 ## Fora do escopo por ora
 
