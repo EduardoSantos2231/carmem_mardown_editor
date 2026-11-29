@@ -305,8 +305,11 @@ export async function loadFileTree() {
     store.setFileTree(tree || []);
 
     // Só recarrega o grafo quando a localização dos arquivos mudou de fato.
+    // A primeira carga não bumpa: o GraphView já busca ao montar.
     const sig = treeSignature(tree || []);
-    if (sig !== lastTreeSignature) {
+    if (lastTreeSignature === null) {
+      lastTreeSignature = sig;
+    } else if (sig !== lastTreeSignature) {
       lastTreeSignature = sig;
       store.bumpGraphVersion();
     }

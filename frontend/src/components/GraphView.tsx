@@ -91,6 +91,8 @@ export default function GraphView() {
     node: SimNode;
     pointerId: number;
     moved: boolean;
+    startX: number;
+    startY: number;
     last: { x: number; y: number; t: number };
     vx: number;
     vy: number;
@@ -99,7 +101,6 @@ export default function GraphView() {
   const settleRaf = useRef(0);
 
   const graphVersion = useAppStore((s) => s.graphVersion);
-  const showGraph = useAppStore((s) => s.showGraph);
   const theme = useAppStore((s) => s.theme);
   const docsRoot = useAppStore((s) => s.config?.documents) || "";
   const [folder, setFolder] = useState<string | null>(null);
@@ -193,7 +194,7 @@ export default function GraphView() {
       positions.current = new Map(nodes.map((n) => [n.path, { x: n.x, y: n.y }]));
       setGraphData({ ...data });
     });
-  }, [graphVersion, showGraph]);
+  }, [graphVersion]);
 
   /* ── arrastar nós ─────────────────────────────────────────── */
 
@@ -223,6 +224,51 @@ export default function GraphView() {
     settleRaf.current = requestAnimationFrame(step);
   }, [repaint]);
 
+  const persistPositions = useCallback(() => {
+    positions.current = new Map(
+      simNodes.current.map((n) => [n.path, { x: n.x ?? 0, y: n.y ?? 0 }])
+    );
+  }, []);
+
+  /** Encerra o arraste em qualquer circunstância (soltar, cancelar, blur). */
+  const finishDrag = useCallback(
+    (shouldOpen: boolean) => {
+      const d = drag.current;
+      if (!d) return;
+      drag.current = null;
+      cancelAnimationFrame(dragRaf.current);
+
+      const sim = simRef.current;
+      const node = d.node;
+      node.fx = null;
+      node.fy = null;
+
+      if (sim) {
+        const fresh = performance.now() - d.last.t < 120;
+        const clamp = (v: number) => Math.max(-12, Math.min(12, v));
+        node.vx = fresh ? clamp(d.vx) : 0;
+        node.vy = fresh ? clamp(d.vy) : 0;
+
+        sim.alphaTarget(0);
+        sim.alpha(0.25);
+        // grava já: fechar o grafo no meio do settle não pode reverter o layout
+        persistPositions();
+        startSettle();
+      } else {
+        repaint();
+      }
+
+      if (shouldOpen && !d.moved) void openPath(node.path);
+    },
+    [persistPositions, repaint, startSettle]
+  );
+
+  useEffect(() => {
+    const onBlur = () => finishDrag(false);
+    window.addEventListener("blur", onBlur);
+    return () => window.removeEventListener("blur", onBlur);
+  }, [finishDrag]);
+
   useEffect(
     () => () => {
       cancelAnimationFrame(dragRaf.current);
@@ -242,6 +288,7 @@ export default function GraphView() {
   const onNodePointerDown = useCallback(
     (e: React.PointerEvent<SVGGElement>, node: SimNode) => {
       if (isCanvas.current) return;
+      if (e.button !== 0 || drag.current) return;
       e.stopPropagation();
       e.preventDefault();
       try {
@@ -260,6 +307,8 @@ export default function GraphView() {
         node,
         pointerId: e.pointerId,
         moved: false,
+        startX: e.clientX,
+        startY: e.clientY,
         last: { x: node.x, y: node.y, t: performance.now() },
         vx: 0,
         vy: 0,
@@ -268,6 +317,7 @@ export default function GraphView() {
       node.fy = node.y;
 
       const step = () => {
+        if (!drag.current) return;
         sim.tick();
         repaint();
         dragRaf.current = requestAnimationFrame(step);
@@ -281,11 +331,11 @@ export default function GraphView() {
   const onPointerMove = useCallback(
     (e: React.PointerEvent<SVGSVGElement>) => {
       const d = drag.current;
-      if (!d) return;
-      const p = toGraphPoint(e.clientX, e.clientY);
-      if (Math.abs(p.x - (d.node.x ?? 0)) > DRAG_THRESHOLD || Math.abs(p.y - (d.node.y ?? 0)) > DRAG_THRESHOLD) {
+      if (!d || e.pointerId !== d.pointerId) return;
+      if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > DRAG_THRESHOLD) {
         d.moved = true;
       }
+      const p = toGraphPoint(e.clientX, e.clientY);
 
       const now = performance.now();
       const dt = Math.max(8, now - d.last.t);
@@ -299,35 +349,13 @@ export default function GraphView() {
     [toGraphPoint]
   );
 
-  const onPointerUp = useCallback(() => {
-    const d = drag.current;
-    if (!d) return;
-    drag.current = null;
-    cancelAnimationFrame(dragRaf.current);
-
-    const sim = simRef.current;
-    const node = d.node;
-    node.fx = null;
-    node.fy = null;
-
-    if (sim) {
-      // Inércia: o nó continua na direção do gesto antes da mola puxar de volta.
-      const fresh = performance.now() - d.last.t < 120;
-      const clamp = (v: number) => Math.max(-12, Math.min(12, v));
-      node.vx = fresh ? clamp(d.vx) : 0;
-      node.vy = fresh ? clamp(d.vy) : 0;
-
-      // Esfriar devagar, animando: nada de teleporte para o estado final.
-      sim.alphaTarget(0);
-      sim.alpha(0.25);
-      startSettle();
-    } else {
-      repaint();
-    }
-
-    if (!d.moved) void openPath(node.path);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repaint, startSettle]);
+  const onPointerUp = useCallback(
+    (e: React.PointerEvent) => {
+      if (!drag.current || e.pointerId !== drag.current.pointerId) return;
+      finishDrag(true);
+    },
+    [finishDrag]
+  );
 
   /* ── canvas ───────────────────────────────────────────────── */
 
@@ -583,13 +611,14 @@ export default function GraphView() {
             doPan(e);
             onPointerMove(e);
           }}
-          onPointerUp={() => {
+          onPointerUp={(e) => {
             endPan();
-            onPointerUp();
+            onPointerUp(e);
           }}
+          onPointerCancel={() => finishDrag(false)}
           onPointerLeave={() => {
             endPan();
-            onPointerUp();
+            finishDrag(false);
           }}
         >
           {hulls.map((h) => {
