@@ -38,7 +38,6 @@ const CHARGE = -320;
 const CHARGE_MAX = 800;
 const GRAVITY = 0.03;
 const SETTLE_TICKS = 300;
-const DROP_TICKS = 80;
 const LABEL_THRESHOLD = 300;
 const CANVAS_THRESHOLD = 800;
 const HULL_PAD = 26;
@@ -90,8 +89,16 @@ export default function GraphView() {
   const svgRef = useRef<SVGSVGElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isCanvas = useRef(false);
-  const drag = useRef<{ node: SimNode; pointerId: number; moved: boolean } | null>(null);
+  const drag = useRef<{
+    node: SimNode;
+    pointerId: number;
+    moved: boolean;
+    last: { x: number; y: number; t: number };
+    vx: number;
+    vy: number;
+  } | null>(null);
   const dragRaf = useRef(0);
+  const settleRaf = useRef(0);
 
   const graphVersion = useAppStore((s) => s.graphVersion);
   const showGraph = useAppStore((s) => s.showGraph);
@@ -192,6 +199,41 @@ export default function GraphView() {
 
   /* ── arrastar nós ─────────────────────────────────────────── */
 
+  /** Assenta animando, quadro a quadro, em vez de rodar tudo de uma vez. */
+  const startSettle = useCallback(() => {
+    const sim = simRef.current;
+    if (!sim) return;
+    cancelAnimationFrame(settleRaf.current);
+
+    let frames = 0;
+    const step = () => {
+      sim.tick();
+      sim.tick();
+      frames++;
+      repaint();
+
+      if (sim.alpha() > 0.01 && frames < 240) {
+        settleRaf.current = requestAnimationFrame(step);
+      } else {
+        positions.current = new Map(
+          simNodes.current.map((n) => [n.path, { x: n.x ?? 0, y: n.y ?? 0 }])
+        );
+        repaint();
+      }
+    };
+
+    settleRaf.current = requestAnimationFrame(step);
+  }, [repaint]);
+
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(dragRaf.current);
+      cancelAnimationFrame(settleRaf.current);
+      simRef.current?.stop();
+    },
+    []
+  );
+
   const toGraphPoint = useCallback((clientX: number, clientY: number) => {
     const svg = svgRef.current;
     if (!svg) return { x: 0, y: 0 };
@@ -213,8 +255,17 @@ export default function GraphView() {
       const sim = simRef.current;
       if (!sim) return;
 
-      sim.alpha(0.3); // reaquece para os vizinhos reagirem ao arraste
-      drag.current = { node, pointerId: e.pointerId, moved: false };
+      // Mantém a simulação quente enquanto o nó está na mão.
+      sim.alphaTarget(0.3);
+      cancelAnimationFrame(settleRaf.current);
+      drag.current = {
+        node,
+        pointerId: e.pointerId,
+        moved: false,
+        last: { x: node.x, y: node.y, t: performance.now() },
+        vx: 0,
+        vy: 0,
+      };
       node.fx = node.x;
       node.fy = node.y;
 
@@ -237,6 +288,13 @@ export default function GraphView() {
       if (Math.abs(p.x - (d.node.x ?? 0)) > DRAG_THRESHOLD || Math.abs(p.y - (d.node.y ?? 0)) > DRAG_THRESHOLD) {
         d.moved = true;
       }
+
+      const now = performance.now();
+      const dt = Math.max(8, now - d.last.t);
+      d.vx = ((p.x - d.last.x) / dt) * 16;
+      d.vy = ((p.y - d.last.y) / dt) * 16;
+      d.last = { x: p.x, y: p.y, t: now };
+
       d.node.fx = p.x;
       d.node.fy = p.y;
     },
@@ -255,15 +313,23 @@ export default function GraphView() {
     node.fy = null;
 
     if (sim) {
-      sim.alpha(0.15);
-      runTicks(sim, DROP_TICKS);
-      positions.current = new Map(simNodes.current.map((n) => [n.path, { x: n.x ?? 0, y: n.y ?? 0 }]));
+      // Inércia: o nó continua na direção do gesto antes da mola puxar de volta.
+      const fresh = performance.now() - d.last.t < 120;
+      const clamp = (v: number) => Math.max(-12, Math.min(12, v));
+      node.vx = fresh ? clamp(d.vx) : 0;
+      node.vy = fresh ? clamp(d.vy) : 0;
+
+      // Esfriar devagar, animando: nada de teleporte para o estado final.
+      sim.alphaTarget(0);
+      sim.alpha(0.25);
+      startSettle();
+    } else {
+      repaint();
     }
-    repaint();
 
     if (!d.moved) void openNode(node.path);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repaint]);
+  }, [repaint, startSettle]);
 
   /* ── canvas ───────────────────────────────────────────────── */
 
