@@ -484,9 +484,9 @@ button {
   overflow: auto;
 }
 #editor .cm-content {
-  max-width: calc(var(--container-editor) + 3rem);
+  max-width: calc(var(--container-editor) + 2 * var(--editor-inset));
   box-sizing: border-box;
-  margin-inline: auto;
+  margin-inline: 0 auto;
 }
 .cm-preview-mode .cm-gutters {
   display: none !important;

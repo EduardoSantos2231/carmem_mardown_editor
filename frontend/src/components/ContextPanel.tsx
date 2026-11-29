@@ -81,7 +81,6 @@ export default function ContextPanel() {
               key={i}
               className="ctx-item"
               data-level={h.level > 1 ? "2" : undefined}
-              data-active={i === 2 ? "true" : undefined}
               title={h.text}
               onClick={() => jumpTo(h.line)}
             >

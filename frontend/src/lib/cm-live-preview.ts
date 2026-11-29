@@ -54,6 +54,9 @@ function buildDecorations(view: EditorView): DecorationSet {
   const cursorLine = view.state.doc.lineAt(
     view.state.selection.main.head
   ).number;
+  // Com o editor sem foco, nenhuma marca aparece: a nota abre alinhada
+  // (título e corpo no mesmo x), como no Obsidian.
+  const showMarksHere = view.hasFocus;
 
   for (const { from, to } of view.visibleRanges) {
     tree.iterate({
@@ -64,10 +67,15 @@ function buildDecorations(view: EditorView): DecorationSet {
 
         if (hideMarkTypes.has(name)) {
           const markLine = view.state.doc.lineAt(node.from).number;
-          if (isPreview || markLine !== cursorLine) {
+          if (isPreview || !showMarksHere || markLine !== cursorLine) {
+            // o espaço depois do "#" também some, senão o título fica deslocado
+            let end = node.to;
+            if (name === "HeaderMark") {
+              while (view.state.doc.sliceString(end, end + 1) === " ") end++;
+            }
             decorations.push({
               from: node.from,
-              to: node.to,
+              to: end,
               value: Decoration.replace({}),
             });
           }
@@ -129,7 +137,7 @@ function buildDecorations(view: EditorView): DecorationSet {
           });
         } else if (name === "HorizontalRule") {
           const hrLine = view.state.doc.lineAt(node.from).number;
-          if (isPreview || hrLine !== cursorLine) {
+          if (isPreview || !showMarksHere || hrLine !== cursorLine) {
             decorations.push({
               from: node.from,
               to: node.to,
@@ -170,6 +178,7 @@ export const livePreviewPlugin = ViewPlugin.fromClass(
         update.docChanged ||
         update.viewportChanged ||
         update.selectionSet ||
+        update.focusChanged ||
         syntaxTree(update.startState) !== syntaxTree(update.state);
 
       for (const tr of update.transactions) {

@@ -45,7 +45,11 @@ function createEditor(parent: HTMLElement, initialDoc: string, theme: "dark" | "
     floatingToolbarPlugin,
     wikiLinkPlugin,
     EditorView.updateListener.of((update) => {
-      if (update.docChanged) markUnsaved();
+      if (update.docChanged) {
+        markUnsaved();
+        // outline do painel direito acompanha os títulos enquanto se digita
+        useAppStore.getState().bumpDocVersion();
+      }
     }),
   ];
 

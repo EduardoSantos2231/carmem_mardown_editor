@@ -76,8 +76,8 @@ function buildTheme(isDark: boolean) {
   return EditorView.theme(
     {
       "&": { backgroundColor: "transparent", color: c.ink },
-      ".cm-content": { caretColor: c.accent, padding: "0 1.5rem" },
-      ".cm-cursor, .cm-dropCursor": { borderLeftColor: c.accent, borderLeftWidth: "2px" },
+      ".cm-content": { caretColor: c.accent, padding: "0 var(--editor-inset)" },
+      ".cm-cursor, .cm-dropCursor": { borderLeftColor: c.accent, borderLeftWidth: "0.125rem" },
       "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection": {
         backgroundColor: c.soft,
       },
@@ -90,8 +90,8 @@ function buildTheme(isDark: boolean) {
       ".cm-activeLineGutter": { backgroundColor: "transparent", color: c.ink },
       ".cm-lineNumbers .cm-gutterElement": {
         color: c.faint,
-        padding: "0 0.75rem 0 0.5rem",
-        minWidth: "3rem",
+        padding: "0 0.5rem 0 0.25rem",
+        minWidth: "2.5rem",
         fontFamily: '"JetBrains Mono", monospace',
         fontSize: "0.75rem",
       },

@@ -2,6 +2,6 @@
   color: var(--color-accent) !important;
   text-decoration: underline;
   text-decoration-style: dotted;
-  text-underline-offset: 2px;
+  text-underline-offset: 0.125rem;
   cursor: pointer;
 }
