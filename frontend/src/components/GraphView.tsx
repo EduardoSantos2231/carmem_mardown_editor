@@ -502,18 +502,28 @@ export default function GraphView() {
     </div>
   );
 
-  // círculo tracejado por pasta: centroide + maior raio do grupo
-  const hulls: { name: string; cx: number; cy: number; r: number }[] = [];
+  // Um círculo por pasta que contenha notas — inclusive pastas que só têm
+  // subpastas. Prefixos aninhados geram círculos aninhados.
+  type Hull = { key: string; depth: number; label: string; cx: number; cy: number; r: number };
+  const hulls: Hull[] = [];
   if (!isCanvas.current) {
+    const rel = (path: string) =>
+      docsRoot && path.startsWith(docsRoot) ? path.slice(docsRoot.length + 1) : path;
+
     const groups = new Map<string, SimNode[]>();
     for (const n of simNodes.current) {
-      const f = folderOf(n.path);
-      if (!f) continue;
-      const list = groups.get(f) || [];
-      list.push(n);
-      groups.set(f, list);
+      const parts = rel(n.path).split("/");
+      parts.pop(); // nome do arquivo
+      for (let i = 1; i <= parts.length; i++) {
+        const prefix = parts.slice(0, i).join("/");
+        const list = groups.get(prefix) || [];
+        list.push(n);
+        groups.set(prefix, list);
+      }
     }
-    for (const [name, members] of groups) {
+
+    const byPrefix = new Map<string, Hull>();
+    for (const [prefix, members] of groups) {
       let cx = 0;
       let cy = 0;
       for (const m of members) {
@@ -526,8 +536,26 @@ export default function GraphView() {
       for (const m of members) {
         r = Math.max(r, Math.hypot(m.x - cx, m.y - cy) + nodeRadius(m.linkCount));
       }
-      hulls.push({ name, cx, cy, r: r + HULL_PAD });
+      byPrefix.set(prefix, {
+        key: prefix,
+        depth: prefix.split("/").length,
+        label: prefix.split("/").pop() || prefix,
+        cx,
+        cy,
+        r: r + HULL_PAD,
+      });
     }
+
+    // do mais fundo para o mais raso: cada pai cresce até conter o filho
+    const deepestFirst = Array.from(byPrefix.values()).sort((a, b) => b.depth - a.depth);
+    for (const h of deepestFirst) {
+      if (h.depth === 1) continue;
+      const parent = byPrefix.get(h.key.split("/").slice(0, -1).join("/"));
+      if (!parent) continue;
+      parent.r = Math.max(parent.r, Math.hypot(h.cx - parent.cx, h.cy - parent.cy) + h.r + 10);
+    }
+
+    hulls.push(...Array.from(byPrefix.values()).sort((a, b) => a.depth - b.depth));
   }
 
   const zoombar = (
@@ -579,31 +607,34 @@ export default function GraphView() {
             onPointerUp();
           }}
         >
-          {hulls.map((h) => (
-            <g key={`hull-${h.name}`} opacity={folder && folder !== h.name ? 0.25 : 1}>
-              <circle
-                cx={h.cx}
-                cy={h.cy}
-                r={h.r}
-                fill="none"
-                stroke="var(--color-hairline-strong)"
-                strokeWidth={1}
-                strokeDasharray="4 6"
-              />
-              <text
-                x={h.cx}
-                y={h.cy - h.r - 10}
-                textAnchor="middle"
-                fill="var(--color-ink-faint)"
-                fontFamily="JetBrains Mono, monospace"
-                fontSize={10}
-                letterSpacing={1}
-                style={{ textTransform: "uppercase" }}
-              >
-                {h.name}
-              </text>
-            </g>
-          ))}
+          {hulls.map((h) => {
+            const top = h.key.split("/")[0];
+            return (
+              <g key={`hull-${h.key}`} opacity={folder && folder !== top ? 0.25 : 1}>
+                <circle
+                  cx={h.cx}
+                  cy={h.cy}
+                  r={h.r}
+                  fill="none"
+                  stroke="var(--color-hairline-strong)"
+                  strokeWidth={1}
+                  strokeDasharray="4 6"
+                />
+                <text
+                  x={h.cx}
+                  y={h.cy - h.r - 10}
+                  textAnchor="middle"
+                  fill="var(--color-ink-faint)"
+                  fontFamily="JetBrains Mono, monospace"
+                  fontSize={10}
+                  letterSpacing={1}
+                  style={{ textTransform: "uppercase" }}
+                >
+                  {h.label}
+                </text>
+              </g>
+            );
+          })}
           {simLinks.current.map((e, i) => {
             const s = linkNode(e.source);
             const t = linkNode(e.target);
