@@ -21,6 +21,8 @@ async function performSave() {
 
   try {
     await go.WriteFile(path, content);
+    // conteúdo salvo pode ter mudado links: o grafo precisa saber
+    useAppStore.getState().bumpGraphVersion();
     if (!useAppStore.getState().hasUnsavedChanges) {
       useAppStore.getState().setSaveStatus("saved");
     }

@@ -101,6 +101,8 @@ export default function GraphView() {
   const settleRaf = useRef(0);
 
   const graphVersion = useAppStore((s) => s.graphVersion);
+  const showGraph = useAppStore((s) => s.showGraph);
+  const builtVersion = useRef(-1);
   const theme = useAppStore((s) => s.theme);
   const docsRoot = useAppStore((s) => s.config?.documents) || "";
   const [folder, setFolder] = useState<string | null>(null);
@@ -156,7 +158,18 @@ export default function GraphView() {
   );
 
   useEffect(() => {
+    // Só constrói com o grafo visível, e só quando os dados mudaram desde a
+    // última construção: abrir/fechar não re-simula à toa.
+    if (!showGraph || builtVersion.current === graphVersion) return;
+
+    // um reload no meio de um arraste não pode deixar o laço rodando
+    drag.current = null;
+    cancelAnimationFrame(dragRaf.current);
+    simRef.current?.stop();
+    simRef.current = null;
+
     go.GetGraphData().then((data) => {
+      builtVersion.current = graphVersion;
       if (data.nodes.length === 0) {
         setGraphData(data);
         return;
@@ -194,7 +207,7 @@ export default function GraphView() {
       positions.current = new Map(nodes.map((n) => [n.path, { x: n.x, y: n.y }]));
       setGraphData({ ...data });
     });
-  }, [graphVersion]);
+  }, [graphVersion, showGraph]);
 
   /* ── arrastar nós ─────────────────────────────────────────── */
 
@@ -271,6 +284,7 @@ export default function GraphView() {
 
   useEffect(
     () => () => {
+      drag.current = null;
       cancelAnimationFrame(dragRaf.current);
       cancelAnimationFrame(settleRaf.current);
       simRef.current?.stop();
@@ -332,7 +346,8 @@ export default function GraphView() {
     (e: React.PointerEvent<SVGSVGElement>) => {
       const d = drag.current;
       if (!d || e.pointerId !== d.pointerId) return;
-      if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > DRAG_THRESHOLD) {
+      const threshold = e.pointerType === "mouse" ? DRAG_THRESHOLD : 10;
+      if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > threshold) {
         d.moved = true;
       }
       const p = toGraphPoint(e.clientX, e.clientY);
@@ -614,6 +629,10 @@ export default function GraphView() {
           onPointerUp={(e) => {
             endPan();
             onPointerUp(e);
+          }}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            finishDrag(false);
           }}
           onPointerCancel={() => finishDrag(false)}
           onPointerLeave={() => {
