@@ -165,10 +165,12 @@ export default function GraphView() {
     // um reload no meio de um arraste não pode deixar o laço rodando
     drag.current = null;
     cancelAnimationFrame(dragRaf.current);
-    simRef.current?.stop();
-    simRef.current = null;
+    cancelAnimationFrame(settleRaf.current);
 
-    go.GetGraphData().then((data) => {
+    go.GetGraphData()
+      .catch(() => null)
+      .then((data) => {
+        if (!data) return;
       builtVersion.current = graphVersion;
       if (data.nodes.length === 0) {
         setGraphData(data);

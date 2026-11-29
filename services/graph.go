@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 )
 
 type GraphNode struct {
@@ -25,10 +26,12 @@ type GraphData struct {
 }
 
 type GraphService struct {
+	mu      sync.Mutex
 	fileSvc *FileService
 	linkSvc *LinkService
 	cache   *GraphData
 	dirty   bool
+	gen     uint64
 }
 
 var wikiRegex = regexp.MustCompile(`\[\[([^\]]+)\]\]`)
@@ -38,14 +41,36 @@ func NewGraphService(fileSvc *FileService, linkSvc *LinkService) *GraphService {
 }
 
 func (s *GraphService) Invalidate() {
+	s.mu.Lock()
 	s.dirty = true
+	s.gen++
+	s.mu.Unlock()
 }
 
 func (s *GraphService) GetGraphData() GraphData {
+	s.mu.Lock()
 	if !s.dirty && s.cache != nil {
-		return *s.cache
+		data := *s.cache
+		s.mu.Unlock()
+		return data
 	}
+	gen := s.gen
+	s.mu.Unlock()
 
+	// Varredura sem segurar o lock; só publica se nada invalidou no meio.
+	data := s.compute()
+
+	s.mu.Lock()
+	if gen == s.gen {
+		s.cache = &data
+		s.dirty = false
+	}
+	s.mu.Unlock()
+
+	return data
+}
+
+func (s *GraphService) compute() GraphData {
 	tree, err := s.fileSvc.GetFileTree()
 	if err != nil {
 		return GraphData{}
@@ -79,9 +104,7 @@ func (s *GraphService) GetGraphData() GraphData {
 		nodes[i].LinkCount = linkCount
 	}
 
-	s.cache = &GraphData{Nodes: nodes, Edges: edgeList}
-	s.dirty = false
-	return *s.cache
+	return GraphData{Nodes: nodes, Edges: edgeList}
 }
 
 func (s *GraphService) collectNodes(nodes []FileNode, out *[]GraphNode) {
