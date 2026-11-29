@@ -46,7 +46,6 @@ const hideMarkTypes = new Set([
   "StrikethroughMark",
   "QuoteMark",
   "LinkMark",
-  "URL",
 ]);
 
 function buildDecorations(view: EditorView): DecorationSet {
@@ -62,7 +61,18 @@ function buildDecorations(view: EditorView): DecorationSet {
       enter: (node) => {
         const name = node.type.name;
 
-        if (hideMarkTypes.has(name)) {
+        if (name === "URL") {
+          // só o destino `](url)` some; URL solta, autolink e o texto de um
+          // link são conteúdo, não marcação
+          const before = view.state.doc.sliceString(Math.max(0, node.from - 1), node.from);
+          if (isPreview && before === "(") {
+            decorations.push({
+              from: node.from,
+              to: node.to,
+              value: Decoration.replace({}),
+            });
+          }
+        } else if (hideMarkTypes.has(name)) {
           if (isPreview) {
             // o espaço depois do "#" também some, senão o título fica deslocado
             let end = node.to;

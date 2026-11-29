@@ -1,4 +1,5 @@
 import { EditorView, Decoration, DecorationSet, ViewPlugin, ViewUpdate } from "@codemirror/view";
+import { syntaxTree } from "@codemirror/language";
 import { useAppStore } from "@/store/useAppStore";
 import { showConfirm, showAlert } from "@/components/ui/Modal";
 import { initCodeMirror } from "@/components/CodeMirrorEditor";
@@ -8,6 +9,18 @@ import * as go from "../../wailsjs/go/main/App";
 import "./wikilink.css";
 
 const wikiRegex = /\[\[([^\]]+)\]\]/g;
+
+function insideCode(view: EditorView, pos: number): boolean {
+  for (
+    let node: ReturnType<ReturnType<typeof syntaxTree>["resolveInner"]> | null =
+      syntaxTree(view.state).resolveInner(pos, 1);
+    node;
+    node = node.parent
+  ) {
+    if (node.name.includes("Code")) return true;
+  }
+  return false;
+}
 
 function buildDecorations(view: EditorView): DecorationSet {
   const decorations: { from: number; to: number; value: Decoration }[] = [];
@@ -21,6 +34,8 @@ function buildDecorations(view: EditorView): DecorationSet {
     while ((match = wikiRegex.exec(text)) !== null) {
       const start = from + match.index;
       const end = start + match[0].length;
+      // código mostra o texto literal: [[x]] ali não é link
+      if (insideCode(view, start)) continue;
       decorations.push({
         from: start,
         to: end,
@@ -48,7 +63,7 @@ async function handleWikiClick(view: EditorView, pos: number) {
   while ((match = wikiRegex.exec(lineText)) !== null) {
     const start = line.from + match.index;
     const end = start + match[0].length;
-    if (pos >= start && pos <= end) {
+    if (pos >= start && pos < end) {
       const raw = match[1];
       const parts = raw.split("|");
       const linkName = parts[0].trim();

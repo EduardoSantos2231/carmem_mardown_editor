@@ -218,8 +218,9 @@ class TableWidget extends WidgetType {
       const target = (event.target as HTMLElement).closest<HTMLElement>("[data-from]");
       if (!target) return;
       event.preventDefault();
+      // cursor no início da célula: digitar insere em vez de apagar tudo
       view.dispatch({
-        selection: { anchor: Number(target.dataset.from), head: Number(target.dataset.to) },
+        selection: { anchor: Number(target.dataset.from) },
         scrollIntoView: true,
       });
       view.focus();
