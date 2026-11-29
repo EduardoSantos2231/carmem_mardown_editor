@@ -5,7 +5,7 @@ import {
   ViewPlugin,
   ViewUpdate,
 } from "@codemirror/view";
-import { StateEffect } from "@codemirror/state";
+import { EditorState, StateEffect } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
 import { useAppStore } from "@/store/useAppStore";
 import { katexPreviewToggled } from "@/lib/cm-katex";
@@ -48,6 +48,17 @@ const hideMarkTypes = new Set([
   "LinkMark",
 ]);
 
+/** URL precedida pelo LinkMark `](`, não por um parêntese de prosa. */
+function isLinkDestination(state: EditorState, node: { prevSibling: any }): boolean {
+  let sibling = node.prevSibling;
+  while (sibling && sibling.name !== "LinkMark") {
+    if (state.doc.sliceString(sibling.from, sibling.to).trim()) return false;
+    sibling = sibling.prevSibling;
+  }
+  if (!sibling) return false;
+  return state.doc.sliceString(sibling.from, sibling.to).includes("(");
+}
+
 function buildDecorations(view: EditorView): DecorationSet {
   const decorations: { from: number; to: number; value: Decoration }[] = [];
   const tree = syntaxTree(view.state);
@@ -64,8 +75,7 @@ function buildDecorations(view: EditorView): DecorationSet {
         if (name === "URL") {
           // só o destino `](url)` some; URL solta, autolink e o texto de um
           // link são conteúdo, não marcação
-          const before = view.state.doc.sliceString(Math.max(0, node.from - 1), node.from);
-          if (isPreview && before === "(") {
+          if (isPreview && isLinkDestination(view.state, node.node)) {
             decorations.push({
               from: node.from,
               to: node.to,

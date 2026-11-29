@@ -17,7 +17,8 @@ function insideCode(view: EditorView, pos: number): boolean {
     node;
     node = node.parent
   ) {
-    if (node.name.includes("Code")) return true;
+    if (node.name.includes("Code") || node.name === "HTMLBlock" || node.name === "CommentBlock")
+      return true;
   }
   return false;
 }
@@ -138,7 +139,9 @@ export const wikiLinkPlugin = ViewPlugin.fromClass(
 
     update(update: ViewUpdate) {
       const preview = useAppStore.getState().isPreviewVisible;
-      if (update.docChanged || update.viewportChanged || preview !== this.preview) {
+      const treeChanged =
+        syntaxTree(update.startState) !== syntaxTree(update.state);
+      if (update.docChanged || update.viewportChanged || preview !== this.preview || treeChanged) {
         this.preview = preview;
         this.decorations = buildDecorations(update.view);
       }
