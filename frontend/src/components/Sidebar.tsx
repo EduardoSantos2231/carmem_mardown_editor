@@ -17,7 +17,7 @@ export function initSidebar() {
 
 export default function Sidebar() {
   const visible = useAppStore((s) => s.sidebarVisible);
-  const [menu, setMenu] = useState<{ x: number; y: number; node: FileNode } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; align: "start" | "end"; node: FileNode } | null>(null);
 
   const toggle = () => {
     const next = !visible;
@@ -48,7 +48,7 @@ export default function Sidebar() {
         <kbd>Ctrl K</kbd>
       </button>
 
-      <FileTree onMenu={(e, node) => setMenu({ x: e.clientX, y: e.clientY, node })} />
+      <FileTree onMenu={(pos, node) => setMenu({ ...pos, node })} />
 
       <div className="side-foot">
         <button className="ghost-btn" onClick={() => createNote(null)}>
@@ -61,6 +61,7 @@ export default function Sidebar() {
         <ItemMenu
           x={menu.x}
           y={menu.y}
+          align={menu.align}
           node={menu.node}
           onClose={() => setMenu(null)}
         />
@@ -170,14 +171,14 @@ function deleteNode(node: FileNode) {
   );
 }
 
-function ItemMenu({ x, y, node, onClose }: { x: number; y: number; node: FileNode; onClose: () => void }) {
+function ItemMenu({ x, y, align, node, onClose }: { x: number; y: number; align: "start" | "end"; node: FileNode; onClose: () => void }) {
   const run = (fn: () => void) => () => {
     onClose();
     fn();
   };
 
   return (
-    <Menu x={x} y={y} onClose={onClose}>
+    <Menu x={x} y={y} align={align} onClose={onClose}>
       {node.isDir ? (
         <>
           <MenuItem label="Nova nota" icon={<Icon name="file-plus" />} onClick={run(() => createNote(node))} />
@@ -221,7 +222,9 @@ function countNotes(nodes: FileNode[]): number {
   return nodes.reduce((acc, n) => acc + (n.isDir ? countNotes(n.children || []) : 1), 0);
 }
 
-function FileTree({ onMenu }: { onMenu: (e: React.MouseEvent, node: FileNode) => void }) {
+type MenuPos = { x: number; y: number; align: "start" | "end" };
+
+function FileTree({ onMenu }: { onMenu: (pos: MenuPos, node: FileNode) => void }) {
   const fileTree = useAppStore((s) => s.fileTree);
 
   return (
@@ -244,7 +247,7 @@ function FileTreeItem({
 }: {
   node: FileNode;
   depth: number;
-  onMenu: (e: React.MouseEvent, node: FileNode) => void;
+  onMenu: (pos: MenuPos, node: FileNode) => void;
 }) {
   const [expanded, setExpanded] = useState(true);
   const selectedPath = useAppStore((s) => s.selectedPath);
@@ -286,7 +289,7 @@ function FileTreeItem({
           onClick={() => handleClick(node, setExpanded)}
           onContextMenu={(e) => {
             e.preventDefault();
-            onMenu(e, node);
+            onMenu({ x: e.clientX, y: e.clientY, align: "start" }, node);
           }}
           onDragStart={(e) => {
             (window as any).draggedItemPath = node.path;
@@ -329,7 +332,7 @@ function FileTreeItem({
           aria-label={`Ações de ${node.name}`}
           onClick={(e) => {
             const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-            onMenu({ clientX: r.right, clientY: r.top } as React.MouseEvent, node);
+            onMenu({ x: r.right, y: r.top, align: "end" }, node);
           }}
         >
           <Icon name="more-horizontal" size={16} />

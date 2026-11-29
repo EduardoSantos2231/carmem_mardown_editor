@@ -214,18 +214,13 @@ class TableWidget extends WidgetType {
   }
 }
 
-function selectionTouchesTable(state: EditorState, table: TableData) {
-  return state.selection.ranges.some((range) =>
-    range.from <= table.to && range.to >= table.from
-  );
-}
-
 function buildDecorations(state: EditorState): DecorationSet {
   const isPreview = useAppStore.getState().isPreviewVisible;
   const decorations: { from: number; to: number; value: Decoration }[] = [];
 
   for (const table of collectTables(state)) {
-    if (!isPreview && selectionTouchesTable(state, table)) continue;
+    // fonte: tabela crua, sempre.
+    if (!isPreview) continue;
     decorations.push({
       from: table.from,
       to: table.to,

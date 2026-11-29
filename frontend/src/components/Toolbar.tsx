@@ -114,7 +114,7 @@ export default function Toolbar() {
           aria-label="Mais ações"
           onClick={(e) => {
             const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-            setMenu({ x: r.right - 224, y: r.bottom + 6 });
+            setMenu({ x: r.right, y: r.bottom + 6 });
           }}
         >
           <Icon name="more-horizontal" />
@@ -122,7 +122,7 @@ export default function Toolbar() {
       </div>
 
       {menu && (
-        <Menu x={menu.x} y={menu.y} onClose={() => setMenu(null)}>
+        <Menu x={menu.x} y={menu.y} align="end" onClose={() => setMenu(null)}>
           {THEMES.map((t) => (
             <MenuItem
               key={t.id}

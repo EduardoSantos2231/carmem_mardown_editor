@@ -50,12 +50,6 @@ class MathWidget extends WidgetType {
 
 export const katexPreviewToggled = StateEffect.define();
 
-function touchesSelection(state: EditorState, from: number, to: number) {
-  return state.selection.ranges.some(
-    (range) => range.from <= to && range.to >= from
-  );
-}
-
 function buildKatexDecorations(state: EditorState): DecorationSet {
   const isPreview = useAppStore.getState().isPreviewVisible;
   const decorations: { from: number; to: number; value: Decoration }[] = [];
@@ -65,7 +59,8 @@ function buildKatexDecorations(state: EditorState): DecorationSet {
       const isBlock = node.name === "MathBlock";
       const isInline = node.name === "InlineMath";
       if (!isBlock && !isInline) return;
-      if (!isPreview && touchesSelection(state, node.from, node.to)) return;
+      // fonte: matemática crua, sempre. O olho governa a marcação inteira.
+      if (!isPreview) return;
 
       const source = state.doc.sliceString(node.from, node.to);
       const latex = isBlock
