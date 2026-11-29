@@ -50,15 +50,15 @@ export default function StatusBar() {
           {stats.notes} notas · {stats.edges} conexões
         </span>
         <span className="flex items-center gap-1">
-          <span className="zoom" onClick={zoomOut} title="Diminuir zoom (Ctrl -)">
+          <button className="zoom" onClick={zoomOut} title="Diminuir zoom (Ctrl -)" aria-label="Diminuir zoom">
             −
-          </span>
-          <span className="zoom" onClick={resetZoom} title="Restaurar zoom (Ctrl 0)">
+          </button>
+          <button className="zoom" onClick={resetZoom} title="Restaurar zoom (Ctrl 0)" aria-label="Restaurar zoom">
             {Math.round(zoomLevel * 100)}%
-          </span>
-          <span className="zoom" onClick={zoomIn} title="Aumentar zoom (Ctrl +)">
+          </button>
+          <button className="zoom" onClick={zoomIn} title="Aumentar zoom (Ctrl +)" aria-label="Aumentar zoom">
             +
-          </span>
+          </button>
         </span>
         <span>{!currentFilePath ? "Markdown" : isPreviewVisible ? "Markdown · UTF-8" : "Fonte · Markdown"}</span>
       </span>

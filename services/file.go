@@ -47,7 +47,7 @@ func (s *FileService) readDir(path string) ([]FileNode, error) {
 
 		node := FileNode{
 			Name:  name,
-			Path:  fullPath,
+			Path:  filepath.ToSlash(fullPath),
 			IsDir: isDir,
 		}
 

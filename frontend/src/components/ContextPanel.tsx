@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAppStore } from "@/store/useAppStore";
 import * as go from "../../wailsjs/go/main/App";
+import { openPath } from "@/components/Sidebar";
 
 interface Heading {
   level: number;
@@ -26,8 +27,17 @@ function parseHeadings(doc: string): Heading[] {
 }
 
 function jumpTo(line: number) {
-  const view = useAppStore.getState().editor;
+  const store = useAppStore.getState();
+  const view = store.editor;
   if (!view) return;
+
+  // com o grafo aberto o editor está display:none: volta para ele primeiro
+  if (store.showGraph) {
+    store.setShowGraph(false);
+    requestAnimationFrame(() => jumpTo(line));
+    return;
+  }
+
   const info = view.state.doc.line(line + 1);
   view.dispatch({ selection: { anchor: info.from }, scrollIntoView: true });
   view.focus();
@@ -72,7 +82,12 @@ export default function ContextPanel() {
   }, [graph, currentFilePath]);
 
   return (
-    <aside className="ctx" data-hidden={hidden ? "true" : undefined} aria-label="Painel de contexto">
+    <aside
+      className="ctx"
+      data-hidden={hidden ? "true" : undefined}
+      aria-label="Painel de contexto"
+      aria-hidden={hidden || undefined}
+    >
       <span className="ctx-label">Nesta nota</span>
       <div className="ctx-block">
         {headings.length ? (
@@ -98,9 +113,15 @@ export default function ContextPanel() {
       <div className="ctx-block">
         {backlinks.length ? (
           backlinks.map((n) => (
-            <span key={n.id} className="ctx-note" title={n.name}>
+            <button
+              key={n.id}
+              type="button"
+              className="ctx-note"
+              title={`Abrir ${n.name}`}
+              onClick={() => void openPath(n.path)}
+            >
               <b>{n.name}</b>
-            </span>
+            </button>
           ))
         ) : (
           <span className="ctx-empty">Nenhuma nota aponta para esta.</span>

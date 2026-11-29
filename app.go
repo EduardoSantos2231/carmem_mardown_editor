@@ -41,7 +41,7 @@ func (a *App) startup(ctx context.Context) {
 func (a *App) GetConfig() map[string]string {
 	return map[string]string{
 		"theme":     a.configSvc.GetTheme(),
-		"documents": a.configSvc.GetDocumentsPath(),
+		"documents": filepath.ToSlash(a.configSvc.GetDocumentsPath()),
 	}
 }
 

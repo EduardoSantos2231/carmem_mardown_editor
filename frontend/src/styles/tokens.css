@@ -94,10 +94,14 @@
   --hairline: 1px; /* linha física: em rem some em telas 1x */
   --border-width: var(--hairline);
 
+  --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
   --radius-xs: 0.25rem;
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
+  --radius-full: 999px;
 
   --sidebar-width: 16.25rem;
   --sidebar-rail: 3.5rem;

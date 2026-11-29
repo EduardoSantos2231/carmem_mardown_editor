@@ -274,7 +274,7 @@ function ItemMenu({ x, y, align, node, onClose }: { x: number; y: number; align:
           <MenuSeparator />
         </>
       )}
-      <MenuItem label="Renomear" icon={<Icon name="edit-3" />} shortcut="F2" onClick={run(() => renameNode(node))} />
+      <MenuItem label="Renomear" icon={<Icon name="edit-3" />} onClick={run(() => renameNode(node))} />
       <MenuItem label="Mover para…" icon={<Icon name="folder" />} soon />
       <MenuItem label="Copiar link" icon={<Icon name="link" />} soon />
       <MenuSeparator />

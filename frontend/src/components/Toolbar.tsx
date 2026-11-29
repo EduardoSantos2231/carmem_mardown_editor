@@ -33,6 +33,7 @@ export default function Toolbar() {
 
   const setTheme = async (next: ThemeId) => {
     document.documentElement.dataset.theme = next;
+    localStorage.setItem("carmem-theme", next);
     useAppStore.getState().setTheme(next);
     await go.SetTheme(next);
   };

@@ -457,6 +457,12 @@ button {
 }
 .ctx-note {
   display: block;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
   font-size: 0.75rem;
   line-height: 1.45;
   color: var(--color-ink-faint);
@@ -790,6 +796,9 @@ button {
   }
 }
 .pal {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 6rem);
   width: min(40rem, calc(100vw - 2rem));
   border: var(--hairline) solid var(--color-hairline);
   border-radius: var(--radius-lg);
@@ -841,6 +850,8 @@ button {
   color: var(--color-ink-faint);
 }
 .pal-b {
+  flex: 1;
+  min-height: 0;
   max-height: 22rem;
   padding: 0.5rem;
   overflow-y: auto;
@@ -960,6 +971,10 @@ button {
   background: var(--color-accent);
 }
 .status .zoom {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
   cursor: pointer;
   color: var(--color-ink-faint);
 }

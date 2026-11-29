@@ -62,6 +62,7 @@ async function init() {
     });
 
     document.documentElement.dataset.theme = config.theme;
+    localStorage.setItem("carmem-theme", config.theme);
     await loadFileTree();
     initAutosaveStatus();
     initCloseGuard();

@@ -6,6 +6,8 @@ import { zoomIn, zoomOut, resetZoom } from "@/hooks/useZoom";
 export function setupKeyboardShortcuts() {
   const handleKeyDown = (e: KeyboardEvent) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      // com modal aberto o foco não pode ir para uma paleta invisível
+      if (document.querySelector(".modal-scrim")) return;
       e.preventDefault();
       const store = useAppStore.getState();
       store.setPaletteOpen(!store.paletteOpen);
