@@ -1,8 +1,8 @@
 package services
 
 import (
-	"fmt"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -81,9 +81,13 @@ func (s *FileService) safePath(path string) (string, error) {
 		return "", errors.New("pasta de documentos não encontrada")
 	}
 
-	// Symlink no componente final não é operável (escrita/leitura/delete).
+	// Symlink no componente final não é operável — exceto quando ele É a raiz
+	// do vault (vault configurado num caminho que é symlink).
 	if info, err := os.Lstat(clean); err == nil && info.Mode()&os.ModeSymlink != 0 {
-		return "", errors.New("não é possível operar através de link simbólico")
+		resolved, rerr := filepath.EvalSymlinks(clean)
+		if rerr != nil || resolved != realRoot {
+			return "", errors.New("não é possível operar através de link simbólico")
+		}
 	}
 
 	// Resolve o ancestral existente mais próximo e remonta o resto do caminho,
@@ -128,7 +132,6 @@ func (s *FileService) isRoot(target string) bool {
 	}
 	return filepath.Clean(target) == filepath.Clean(root)
 }
-
 
 // nome simples: sem separador, sem "..", sem escapar da pasta pai
 func validName(name string) error {

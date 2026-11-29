@@ -195,7 +195,11 @@ func TestSafePathKeepsMissingSegments(t *testing.T) {
 	if err != nil {
 		t.Fatalf("caminho válido recusado: %v", err)
 	}
-	want := filepath.Join(root, "sub", "nota.md")
+	realRoot, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := filepath.Join(realRoot, "sub", "nota.md")
 	if got != want {
 		t.Fatalf("segmento inexistente foi descartado: got %q, want %q", got, want)
 	}
