@@ -148,6 +148,10 @@ function isLinkDestination(state: EditorState, node: { prevSibling: any }): bool
   return state.doc.sliceString(sibling.from, sibling.to).includes("(");
 }
 
+function touchesSelection(state: EditorState, from: number, to: number) {
+  return state.selection.ranges.some((range) => range.from <= to && range.to >= from);
+}
+
 function buildDecorations(view: EditorView): DecorationSet {
   const decorations: { from: number; to: number; value: Decoration }[] = [];
   const tree = syntaxTree(view.state);
@@ -187,6 +191,37 @@ function buildDecorations(view: EditorView): DecorationSet {
             to: node.to,
             value: Decoration.replace({}),
           });
+        } else if (name === "Table") {
+          if (isPreview && touchesSelection(view.state, node.from, node.to)) {
+            const first = view.state.doc.lineAt(node.from).number;
+            const last = view.state.doc.lineAt(node.to).number;
+            for (let ln = first; ln <= last; ln++) {
+              const line = view.state.doc.line(ln);
+              decorations.push({
+                from: line.from,
+                to: line.from,
+                value: Decoration.line({ class: "cm-live-table-source-line" }),
+              });
+            }
+          }
+        } else if (name === "TableHeader") {
+          const table = node.node.parent;
+          if (isPreview && table && touchesSelection(view.state, table.from, table.to)) {
+            decorations.push({
+              from: node.from,
+              to: node.to,
+              value: Decoration.mark({ class: "cm-live-table-source-header" }),
+            });
+          }
+        } else if (name === "TableDelimiter" && node.node.parent?.name === "Table") {
+          const table = node.node.parent;
+          if (isPreview && touchesSelection(view.state, table.from, table.to)) {
+            decorations.push({
+              from: node.from,
+              to: node.to,
+              value: Decoration.mark({ class: "cm-live-table-delimiter" }),
+            });
+          }
         } else if (name === "ListMark" && isPreview && node.node.nextSibling?.name === "Task") {
           // tarefa não precisa do bullet: o checkbox é o marcador
           let end = node.to;
@@ -319,6 +354,7 @@ export const livePreviewPlugin = ViewPlugin.fromClass(
       let rebuild =
         update.docChanged ||
         update.viewportChanged ||
+        update.selectionSet ||
         syntaxTree(update.startState) !== syntaxTree(update.state);
 
       for (const tr of update.transactions) {

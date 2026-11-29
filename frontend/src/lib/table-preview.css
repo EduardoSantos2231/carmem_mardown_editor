@@ -44,3 +44,22 @@
   color: var(--color-ink);
   font-family: var(--font-mono);
 }
+
+.cm-live-table .cm-live-image {
+  color: var(--color-ink-muted);
+  font-style: italic;
+}
+
+.cm-line.cm-live-table-source-line {
+  background: var(--color-ground) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 0.8125rem !important;
+}
+
+.cm-live-table-source-header {
+  font-weight: 600 !important;
+}
+
+.cm-live-table-delimiter {
+  color: var(--color-ink-faint) !important;
+}

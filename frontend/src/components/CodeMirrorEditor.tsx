@@ -13,7 +13,7 @@ import { mathExtension } from "@/lib/cm-markdown-math";
 import { highlightExtension } from "@/lib/cm-markdown-highlight";
 import { markdownPairs } from "@/lib/cm-markdown-pairs";
 import { katexPlugin } from "@/lib/cm-katex";
-import { tablePreviewField } from "@/lib/cm-table";
+import { tableKeymap, tablePreviewField } from "@/lib/cm-table";
 
 const themeCompartment = new Compartment();
 let cmView: EditorView | null = null;
@@ -33,6 +33,7 @@ function createEditor(parent: HTMLElement, initialDoc: string, theme: "dark" | "
     livePreviewPlugin,
     katexPlugin,
     tablePreviewField,
+    tableKeymap,
     wikiLinkPlugin,
     EditorView.updateListener.of((update) => {
       if (update.docChanged) {
