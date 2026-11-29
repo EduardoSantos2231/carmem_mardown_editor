@@ -225,4 +225,9 @@ export function togglePreview() {
 
   const wrapper = document.getElementById("editor")?.parentElement;
   wrapper?.classList.toggle("cm-preview-mode", next);
+
+  // O foco devolve a sintaxe da linha do cursor no modo fonte e deixa a
+  // troca visível na hora — sem ele, o clique no botão desfoca o editor e
+  // as marcas somem nos dois estados.
+  view.focus();
 }
