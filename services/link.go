@@ -22,6 +22,14 @@ func (s *LinkService) ResolveLink(linkName, currentPath string) string {
 		return ""
 	}
 
+	// [[Nota|apelido]] e [[Nota#Seção]] apontam para Nota: o alias/âncora é
+	// apresentação, não destino. Mesma regra do editor (cm-wikilinks).
+	name = strings.TrimSpace(strings.SplitN(name, "|", 2)[0])
+	name = strings.TrimSpace(strings.SplitN(name, "#", 2)[0])
+	if name == "" {
+		return ""
+	}
+
 	if !strings.HasSuffix(name, ".md") {
 		name += ".md"
 	}

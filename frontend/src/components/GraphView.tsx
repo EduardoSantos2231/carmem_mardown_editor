@@ -94,6 +94,22 @@ function tick(nodes: SimNode[], edges: SimEdge[]) {
   }
 }
 
+const MAX_TICKS = 300;
+const MIN_MOVEMENT = 0.05;
+
+/** Roda a simulação até estabilizar, antes do primeiro paint. */
+function settle(nodes: SimNode[], edges: SimEdge[]) {
+  for (let i = 0; i < MAX_TICKS; i++) {
+    tick(nodes, edges);
+    let fastest = 0;
+    for (const n of nodes) {
+      const v = Math.abs(n.vx) + Math.abs(n.vy);
+      if (v > fastest) fastest = v;
+    }
+    if (fastest < MIN_MOVEMENT) break;
+  }
+}
+
 const HIT_R = 16;
 const nodeRadius = (linkCount: number) => 5 + Math.min(7, linkCount);
 
@@ -108,13 +124,14 @@ export default function GraphView() {
   const viewRef = useRef({ x: 0, y: 0, w: 800, h: 600 });
   const panning = useRef(false);
   const panStart = useRef({ x: 0, y: 0, vx: 0, vy: 0 });
-  const animRef = useRef(0);
-  const tickCount = useRef(0);
+  const positions = useRef(new Map<string, { x: number; y: number }>());
   const svgRef = useRef<SVGSVGElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isCanvas = useRef(false);
 
   const graphVersion = useAppStore((s) => s.graphVersion);
+  const showGraph = useAppStore((s) => s.showGraph);
+  const theme = useAppStore((s) => s.theme);
   const docsRoot = useAppStore((s) => s.config?.documents) || "";
   const [folder, setFolder] = useState<string | null>(null);
 
@@ -156,21 +173,27 @@ export default function GraphView() {
 
   useEffect(() => {
     go.GetGraphData().then((data) => {
-      setGraphData(data);
-      if (data.nodes.length === 0) return;
+      if (data.nodes.length === 0) {
+        setGraphData(data);
+        return;
+      }
 
       isCanvas.current = data.nodes.length > CANVAS_THRESHOLD;
 
-      const nodes: SimNode[] = data.nodes.map((n) => ({
-        id: n.id,
-        name: n.name,
-        path: n.path,
-        linkCount: n.linkCount,
-        x: (Math.random() - 0.5) * 200,
-        y: (Math.random() - 0.5) * 200,
-        vx: 0,
-        vy: 0,
-      }));
+      // Quem já estava no grafo mantém a posição: atualizar deixa de ser um teleporte.
+      const nodes: SimNode[] = data.nodes.map((n) => {
+        const prev = positions.current.get(n.path);
+        return {
+          id: n.id,
+          name: n.name,
+          path: n.path,
+          linkCount: n.linkCount,
+          x: prev ? prev.x : (Math.random() - 0.5) * 120,
+          y: prev ? prev.y : (Math.random() - 0.5) * 120,
+          vx: 0,
+          vy: 0,
+        };
+      });
 
       const nodeIndex = new Map<string, number>();
       nodes.forEach((n, i) => nodeIndex.set(n.id, i));
@@ -193,23 +216,13 @@ export default function GraphView() {
       cy /= nodes.length;
       for (const n of nodes) { n.x -= cx; n.y -= cy; }
 
-      tickCount.current = 0;
-      cancelAnimationFrame(animRef.current);
-      runSim();
+      // Assenta antes de pintar: sem 350 frames em branco, sem jiggle.
+      settle(nodes, edges);
+
+      positions.current = new Map(nodes.map((n) => [n.path, { x: n.x, y: n.y }]));
+      setGraphData({ ...data });
     });
-  }, [graphVersion]);
-
-  const runSim = useCallback(() => {
-    tick(simNodes.current, simEdges.current);
-    tickCount.current++;
-
-    if (tickCount.current < 350) {
-      animRef.current = requestAnimationFrame(runSim);
-    } else {
-      renderFrame();
-    }
-    renderFrame();
-  }, []);
+  }, [graphVersion, showGraph]);
 
   const renderFrame = useCallback(() => {
     const v = viewRef.current;
@@ -274,6 +287,10 @@ export default function GraphView() {
     ctx.globalAlpha = 1;
     ctx.restore();
   }, [inFolder]);
+
+  useEffect(() => {
+    renderFrame();
+  }, [graphData, theme, renderFrame]);
 
   const openNode = useCallback(async (path: string) => {
     const store = useAppStore.getState();

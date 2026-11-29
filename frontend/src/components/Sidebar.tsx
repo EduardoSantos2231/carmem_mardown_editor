@@ -209,7 +209,10 @@ function ItemMenu({ x, y, node, onClose }: { x: number; y: number; node: FileNod
 export async function loadFileTree() {
   try {
     const tree = await go.GetFileTree();
-    useAppStore.getState().setFileTree(tree || []);
+    const store = useAppStore.getState();
+    store.setFileTree(tree || []);
+    // grafo, backlinks e contagens derivam da árvore: qualquer mutação passa aqui
+    store.bumpGraphVersion();
   } catch (err) {
     console.error("Error loading file tree:", err);
   }
