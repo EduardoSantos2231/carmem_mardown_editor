@@ -8,6 +8,7 @@ import {
 } from "@codemirror/view";
 import { EditorState, StateEffect } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
+import type { SyntaxNode } from "@lezer/common";
 import { useAppStore } from "@/store/useAppStore";
 import { katexPreviewToggled } from "@/lib/cm-katex";
 import { tablePreviewToggled } from "@/lib/cm-table";
@@ -73,6 +74,53 @@ function frontmatterRange(state: EditorState): { from: number; to: number } | nu
     if (/^[^\s:#][^:#]*:(\s|$)/u.test(text)) hasKey = true;
   }
   return null;
+}
+
+const BULLETS = ["•", "◦", "▪"];
+
+function listInfo(node: SyntaxNode) {
+  let depth = 0;
+  let ordered: boolean | null = null;
+  for (let parent = node.parent; parent; parent = parent.parent) {
+    if (parent.name === "OrderedList") {
+      depth++;
+      if (ordered === null) ordered = true;
+    } else if (parent.name === "BulletList") {
+      depth++;
+      if (ordered === null) ordered = false;
+    }
+  }
+  return { depth: Math.max(1, depth), ordered: ordered === true };
+}
+
+function markerRevealed(state: EditorState, pos: number) {
+  const line = state.doc.lineAt(pos).number;
+  return state.selection.ranges.some((range) => {
+    const first = state.doc.lineAt(range.from).number;
+    const last = state.doc.lineAt(range.to).number;
+    return line >= first && line <= last;
+  });
+}
+
+class ListBulletWidget extends WidgetType {
+  constructor(readonly glyph: string) {
+    super();
+  }
+
+  eq(other: ListBulletWidget) {
+    return this.glyph === other.glyph;
+  }
+
+  toDOM() {
+    const bullet = document.createElement("span");
+    bullet.className = "cm-live-bullet";
+    bullet.textContent = this.glyph;
+    return bullet;
+  }
+
+  ignoreEvent() {
+    return true;
+  }
 }
 
 class TaskCheckboxWidget extends WidgetType {
@@ -223,15 +271,37 @@ function buildDecorations(view: EditorView): DecorationSet {
               value: Decoration.mark({ class: "cm-live-table-delimiter" }),
             });
           }
-        } else if (name === "ListMark" && isPreview && node.node.nextSibling?.name === "Task") {
-          // tarefa não precisa do bullet: o checkbox é o marcador
-          let end = node.to;
-          while (/[ \t]/.test(view.state.doc.sliceString(end, end + 1))) end++;
-          decorations.push({
-            from: node.from,
-            to: end,
-            value: Decoration.replace({}),
-          });
+        } else if (name === "ListMark") {
+          const isTask = node.node.nextSibling?.name === "Task";
+          if (isTask && isPreview) {
+            // tarefa não precisa do bullet: o checkbox é o marcador
+            let end = node.to;
+            while (/[ \t]/.test(view.state.doc.sliceString(end, end + 1))) end++;
+            decorations.push({
+              from: node.from,
+              to: end,
+              value: Decoration.replace({}),
+            });
+          } else if (!isTask) {
+            const info = listInfo(node.node);
+            if (info.ordered) {
+              decorations.push({
+                from: node.from,
+                to: node.to,
+                value: Decoration.mark({ class: "cm-live-list-number" }),
+              });
+            } else if (isPreview || !markerRevealed(view.state, node.from)) {
+              let end = node.to;
+              while (/[ \t]/.test(view.state.doc.sliceString(end, end + 1))) end++;
+              decorations.push({
+                from: node.from,
+                to: end,
+                value: Decoration.replace({
+                  widget: new ListBulletWidget(BULLETS[(info.depth - 1) % BULLETS.length]),
+                }),
+              });
+            }
+          }
         } else if (name === "TaskMarker" && isPreview) {
           const line = view.state.doc.lineAt(node.from);
           const checked = view.state.doc.sliceString(node.from, node.to).toLowerCase().includes("x");

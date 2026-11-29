@@ -17,6 +17,9 @@ em links, código e destaque).
 - **Frontmatter** — `---` no topo vira bloco de metadados, não título.
 - **Símbolos extras** — `<https://...>` e URL solta em estilo de link; `~sub~`,
   `^sup^` e `==destaque==` formatados.
+- **Listas** — itens não ordenados usam `•`, `◦`, `▪` por nível; ordenados têm
+  números tabulares. No modo marcação, a linha do cursor revela o `-`/`*`/`+`
+  cru para edição; nas demais, o bullet continua visual.
 
 ### O olho: renderizado ↔ marcação
 
