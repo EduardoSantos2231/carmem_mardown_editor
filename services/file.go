@@ -1,6 +1,7 @@
 package services
 
 import (
+	"fmt"
 	"errors"
 	"os"
 	"path/filepath"
@@ -83,8 +84,12 @@ func (s *FileService) CreateFile(name, parentPath string) error {
 		return err
 	}
 
-	f, err := os.Create(safePath)
+	// O_EXCL: nunca truncar um arquivo que já existe
+	f, err := os.OpenFile(safePath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
 	if err != nil {
+		if os.IsExist(err) {
+			return fmt.Errorf("já existe um arquivo com esse nome")
+		}
 		return err
 	}
 	return f.Close()

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"path/filepath"
+	"time"
 
 	"carmem/services"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -93,9 +94,15 @@ func (a *App) FileExists(path string) bool {
 	return a.fileSvc.FileExists(path)
 }
 
+// beforeClose segura o fechamento para o frontend salvar o que estiver
+// pendente. Se ele não responder em 2s, fecha mesmo assim.
 func (a *App) beforeClose(ctx context.Context) bool {
 	runtime.EventsEmit(a.ctx, "before-close")
-	return false
+	go func() {
+		time.Sleep(2 * time.Second)
+		runtime.Quit(a.ctx)
+	}()
+	return true
 }
 
 func (a *App) CheckUpdate() services.UpdateInfo {

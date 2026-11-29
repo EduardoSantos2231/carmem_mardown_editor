@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import Icon from "@/components/ui/Icon";
 import Menu, { MenuItem, MenuSeparator } from "@/components/ui/Menu";
 import { useAppStore } from "@/store/useAppStore";
-import { showModal, showConfirm } from "@/components/ui/Modal";
+import { showModal, showConfirm, showAlert } from "@/components/ui/Modal";
 import * as go from "../../wailsjs/go/main/App";
 import type { FileNode } from "@/types";
-import { clearAutosaveStatus } from "@/hooks/useAutosave";
+import { clearAutosaveStatus, saveNow, cancelPendingSave } from "@/hooks/useAutosave";
 import { initCodeMirror } from "@/components/CodeMirrorEditor";
 
 const SIDEBAR_STORAGE_KEY = "carmem-sidebar-visible";
@@ -125,6 +125,29 @@ function relativeHint(path: string) {
   return path.startsWith(root + "/") ? path.slice(root.length + 1) : path;
 }
 
+/** Renomear/mover atualiza o caminho aberto em vez de fechar o editor. */
+function remapPaths(oldPath: string, newPath: string) {
+  const store = useAppStore.getState();
+  const map = (p: string | null) =>
+    !p
+      ? p
+      : p === oldPath
+        ? newPath
+        : p.startsWith(oldPath + "/")
+          ? newPath + p.slice(oldPath.length)
+          : p;
+
+  const cur = store.currentFilePath;
+  const next = map(cur);
+  if (cur && next && next !== cur) {
+    store.setCurrentFile(next, next.split("/").pop() || "");
+  }
+
+  const sel = store.selectedPath;
+  const nextSel = map(sel);
+  if (sel && nextSel && nextSel !== sel) store.setSelectedPath(nextSel);
+}
+
 function resetEditorIf(path: string) {
   const store = useAppStore.getState();
   if (store.currentFilePath === path || store.currentFilePath?.startsWith(path + "/")) {
@@ -140,8 +163,12 @@ function createNote(parent: FileNode | null) {
     "Nova nota",
     "nome-da-nota.md",
     async (name) => {
-      await go.CreateFile(name, target);
-      await loadFileTree();
+      try {
+        await go.CreateFile(name, target);
+        await loadFileTree();
+      } catch (err) {
+        showAlert("Não foi possível criar a nota", String(err));
+      }
     },
     undefined,
     relativeHint(target)
@@ -154,8 +181,12 @@ function createFolderIn(parent: FileNode | null) {
     "Nova pasta",
     "nome da pasta",
     async (name) => {
-      await go.CreateFolder(name, target);
-      await loadFileTree();
+      try {
+        await go.CreateFolder(name, target);
+        await loadFileTree();
+      } catch (err) {
+        showAlert("Não foi possível criar a pasta", String(err));
+      }
     },
     undefined,
     relativeHint(target)
@@ -175,9 +206,15 @@ function renameNode(node: FileNode) {
     "Renomear",
     node.name,
     async (name) => {
-      await go.Rename(node.path, name);
-      resetEditorIf(node.path);
-      await loadFileTree();
+      if (name === node.name) return;
+      try {
+        await saveNow();
+        await go.Rename(node.path, name);
+        remapPaths(node.path, `${parentOf(node.path)}/${name}`);
+        await loadFileTree();
+      } catch (err) {
+        showAlert("Não foi possível renomear", String(err));
+      }
     },
     node.name
   );
@@ -201,6 +238,7 @@ function deleteNode(node: FileNode) {
     "Confirmar exclusão",
     `Tem certeza que deseja excluir "${node.name}"?`,
     async () => {
+      await cancelPendingSave();
       await go.Delete(node.path);
       resetEditorIf(node.path);
       useAppStore.getState().setSelectedPath(null);
@@ -334,11 +372,14 @@ function FileTreeItem({
     const draggedItem = document.querySelector(`[data-path="${draggedPath}"]`);
     if (draggedItem?.getAttribute("data-is-dir") === "true" && draggedPath.startsWith(node.path + "/")) return;
     try {
+      await saveNow();
+      const name = draggedPath.split("/").pop() || "";
       await go.MoveFile(draggedPath, node.path);
-      resetEditorIf(draggedPath);
+      remapPaths(draggedPath, `${node.path}/${name}`);
       await loadFileTree();
     } catch (err) {
       console.error("Error moving file:", err);
+      showAlert("Não foi possível mover", String(err));
     }
   };
 
@@ -448,9 +489,15 @@ async function handleClick(node: FileNode, isSelected: boolean) {
   await openNode(node);
 }
 
+export async function openPath(path: string) {
+  const name = path.split("/").pop() || "";
+  await openNode({ name, path, isDir: false });
+}
+
 export async function openNode(node: FileNode) {
   if (node.isDir || !node.name.endsWith(".md")) return;
   try {
+    await saveNow();
     const content = await go.ReadFile(node.path);
     const store = useAppStore.getState();
     store.setSelectedPath(node.path);

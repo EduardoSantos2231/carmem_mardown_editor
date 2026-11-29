@@ -1,10 +1,11 @@
 import { useState } from "react";
 import Icon from "@/components/ui/Icon";
 import Menu, { MenuItem, MenuSeparator } from "@/components/ui/Menu";
+import { showConfirm, showAlert } from "@/components/ui/Modal";
 import { useAppStore } from "@/store/useAppStore";
 import { loadFileTree } from "@/components/Sidebar";
 import { togglePreview } from "@/lib/cm-live-preview";
-import { clearAutosaveStatus } from "@/hooks/useAutosave";
+import { clearAutosaveStatus, cancelPendingSave } from "@/hooks/useAutosave";
 import { THEMES, type ThemeId } from "@/lib/themes";
 import * as go from "../../wailsjs/go/main/App";
 
@@ -17,6 +18,7 @@ export function initContextPanel() {
 
 export default function Toolbar() {
   const currentFilePath = useAppStore((s) => s.currentFilePath);
+  const currentFileName = useAppStore((s) => s.currentFileName);
   const showGraph = useAppStore((s) => s.showGraph);
   const isPreviewVisible = useAppStore((s) => s.isPreviewVisible);
   const theme = useAppStore((s) => s.theme);
@@ -43,15 +45,27 @@ export default function Toolbar() {
 
   const deleteCurrent = () => {
     if (!currentFilePath) return;
-    go.Delete(currentFilePath).then(async () => {
-      const store = useAppStore.getState();
-      store.clearCurrentFile();
-      store.setEditorLocked(true);
-      store.setPreviewVisible(false);
-      store.setSelectedPath(null);
-      clearAutosaveStatus();
-      await loadFileTree();
-    });
+    showConfirm(
+      "Excluir nota",
+      `Tem certeza que deseja excluir "${currentFileName || currentFilePath}"?`,
+      async () => {
+        try {
+          // um save em voo recriaria o arquivo depois do delete
+          await cancelPendingSave();
+          await go.Delete(currentFilePath);
+          const store = useAppStore.getState();
+          store.clearCurrentFile();
+          store.setEditorLocked(true);
+          store.setSelectedPath(null);
+          clearAutosaveStatus();
+          await loadFileTree();
+        } catch (err) {
+          showAlert("Não foi possível excluir", String(err));
+        }
+      },
+      null,
+      true
+    );
   };
 
   return (

@@ -9,7 +9,8 @@ let modalState: {
     onCancel?: (() => void) | null,
     isDanger?: boolean
   ) => void;
-} = { show: () => {}, showConfirm: () => {} };
+  showAlert: (title: string, message: string) => void;
+} = { show: () => {}, showConfirm: () => {}, showAlert: () => {} };
 
 export function showModal(
   title: string,
@@ -31,9 +32,13 @@ export function showConfirm(
   modalState.showConfirm(title, message, onConfirm, onCancel, isDanger);
 }
 
+export function showAlert(title: string, message: string) {
+  modalState.showAlert(title, message);
+}
+
 export default function Modal() {
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<"prompt" | "confirm">("prompt");
+  const [mode, setMode] = useState<"prompt" | "confirm" | "alert">("prompt");
   const [title, setTitle] = useState("");
   const [placeholder, setPlaceholder] = useState("");
   const [message, setMessage] = useState("");
@@ -67,6 +72,13 @@ export default function Modal() {
     []
   );
 
+  modalState.showAlert = useCallback((t: string, m: string) => {
+    setMode("alert");
+    setTitle(t);
+    setMessage(m);
+    setOpen(true);
+  }, []);
+
   const close = () => setOpen(false);
 
   if (!open) return null;
@@ -75,7 +87,16 @@ export default function Modal() {
     <div className="modal-scrim" onClick={close}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <h3 className="modal-title">{title}</h3>
-        {mode === "confirm" ? (
+        {mode === "alert" ? (
+          <>
+            <p className="modal-text">{message}</p>
+            <div className="modal-actions">
+              <button className="btn-primary" onClick={close}>
+                OK
+              </button>
+            </div>
+          </>
+        ) : mode === "confirm" ? (
           <>
             <p className="modal-text">{message}</p>
             <div className="modal-actions">

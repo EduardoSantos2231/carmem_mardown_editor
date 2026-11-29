@@ -1,46 +1,77 @@
 import { useAppStore } from "@/store/useAppStore";
 import * as go from "../../wailsjs/go/main/App";
+import { EventsOn, Quit } from "../../wailsjs/runtime/runtime";
 
 const AUTOSAVE_DELAY = 2000;
 let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
+/** Serializa as escritas: nunca dois WriteFile do mesmo arquivo em paralelo. */
+let chain: Promise<void> = Promise.resolve();
 
 async function performSave() {
   const store = useAppStore.getState();
-  if (!store.currentFilePath) return;
+  const path = store.currentFilePath;
+  if (!path) return;
+
+  const content = store.editor?.state.doc.toString() || "";
+
   store.setIsSaving(true);
   store.setSaveStatus("saving");
+  // Limpo já: o que for digitado durante a escrita re-suja e agenda outro save.
+  store.setHasUnsavedChanges(false);
+
   try {
-    const content = store.editor?.state.doc.toString() || "";
-    await go.WriteFile(store.currentFilePath, content);
-    store.setHasUnsavedChanges(false);
-    store.setSaveStatus("saved");
+    await go.WriteFile(path, content);
+    if (!useAppStore.getState().hasUnsavedChanges) {
+      useAppStore.getState().setSaveStatus("saved");
+    }
   } catch (err) {
     console.error("Error saving file:", err);
-    store.setSaveStatus("unsaved");
+    const s = useAppStore.getState();
+    s.setHasUnsavedChanges(true);
+    s.setSaveStatus("unsaved");
   } finally {
-    store.setIsSaving(false);
+    useAppStore.getState().setIsSaving(false);
   }
+}
+
+function enqueueSave(): Promise<void> {
+  chain = chain.then(performSave, performSave);
+  return chain;
 }
 
 function debouncedSave() {
   if (autosaveTimer) clearTimeout(autosaveTimer);
-  autosaveTimer = setTimeout(performSave, AUTOSAVE_DELAY);
+  autosaveTimer = setTimeout(() => {
+    autosaveTimer = null;
+    void enqueueSave();
+  }, AUTOSAVE_DELAY);
 }
 
 export function markUnsaved() {
   const store = useAppStore.getState();
-  if (!store.currentFilePath || store.isSaving) return;
+  if (!store.currentFilePath) return;
   store.setHasUnsavedChanges(true);
   store.setSaveStatus("unsaved");
   debouncedSave();
 }
 
-export function saveNow() {
+/** Grava agora e resolve quando o disco estiver em dia. */
+export function saveNow(): Promise<void> {
   if (autosaveTimer) {
     clearTimeout(autosaveTimer);
     autosaveTimer = null;
   }
-  performSave();
+  if (!useAppStore.getState().hasUnsavedChanges) return chain;
+  return enqueueSave();
+}
+
+/** Cancela o save pendente e espera o que já está em voo. */
+export function cancelPendingSave(): Promise<void> {
+  if (autosaveTimer) {
+    clearTimeout(autosaveTimer);
+    autosaveTimer = null;
+  }
+  return chain;
 }
 
 export function clearAutosaveStatus() {
@@ -55,4 +86,12 @@ export function clearAutosaveStatus() {
 
 export function initAutosaveStatus() {
   useAppStore.getState().setSaveStatus("hidden");
+}
+
+/** Fechar a janela salva o que estiver pendente antes de sair. */
+export function initCloseGuard() {
+  EventsOn("before-close", async () => {
+    await saveNow();
+    Quit();
+  });
 }

@@ -13,9 +13,7 @@ import {
 import * as go from "../../wailsjs/go/main/App";
 import Icon from "@/components/ui/Icon";
 import { useAppStore } from "@/store/useAppStore";
-import { initCodeMirror } from "@/components/CodeMirrorEditor";
-import { clearAutosaveStatus } from "@/hooks/useAutosave";
-import { loadFileTree } from "@/components/Sidebar";
+import { loadFileTree, openPath } from "@/components/Sidebar";
 import { showModal } from "@/components/ui/Modal";
 
 interface SimNode extends SimulationNodeDatum {
@@ -327,7 +325,7 @@ export default function GraphView() {
       repaint();
     }
 
-    if (!d.moved) void openNode(node.path);
+    if (!d.moved) void openPath(node.path);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [repaint, startSettle]);
 
@@ -399,23 +397,6 @@ export default function GraphView() {
   }, [graphData, theme, renderFrame]);
 
   /* ── resto ────────────────────────────────────────────────── */
-
-  const openNode = useCallback(async (path: string) => {
-    const store = useAppStore.getState();
-    try {
-      const content = await go.ReadFile(path);
-      const name = path.split("/").pop() || "";
-      store.setCurrentFile(path, name);
-      store.setShowGraph(false);
-      clearAutosaveStatus();
-      store.setSaveStatus("saved");
-      store.setEditorLocked(false);
-      await loadFileTree();
-      setTimeout(() => initCodeMirror(content), 50);
-    } catch (err) {
-      console.error("Error opening node:", err);
-    }
-  }, []);
 
   const startPan = useCallback((e: React.PointerEvent) => {
     if (drag.current) return;

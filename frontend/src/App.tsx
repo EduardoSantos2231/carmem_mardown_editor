@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useAppStore } from "@/store/useAppStore";
 import { loadZoomLevel, applyZoom } from "@/hooks/useZoom";
-import { initAutosaveStatus } from "@/hooks/useAutosave";
+import { initAutosaveStatus, initCloseGuard } from "@/hooks/useAutosave";
 import { setupKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import Sidebar, { loadFileTree, initSidebar } from "@/components/Sidebar";
 import Toolbar, { initContextPanel } from "@/components/Toolbar";
@@ -64,6 +64,7 @@ async function init() {
     document.documentElement.dataset.theme = config.theme;
     await loadFileTree();
     initAutosaveStatus();
+    initCloseGuard();
     setupKeyboardShortcuts();
 
     applyZoom();
