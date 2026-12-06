@@ -50,6 +50,8 @@ export interface NoteConnections {
 
 export const GetConfig = go.GetConfig;
 export const SetTheme = go.SetTheme;
+export const ChooseDocumentsFolder = go.ChooseDocumentsFolder;
+export const SetDocumentsFolder = go.SetDocumentsFolder;
 export const GetFileTree = go.GetFileTree as () => Promise<FileNode[]>;
 export const CreateFile = go.CreateFile;
 export const CreateFolder = go.CreateFolder;

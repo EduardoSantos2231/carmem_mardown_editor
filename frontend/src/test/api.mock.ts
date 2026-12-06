@@ -7,6 +7,8 @@ import * as fake from "./api.fake";
  */
 export const GetConfig = vi.fn(fake.GetConfig);
 export const SetTheme = vi.fn(fake.SetTheme);
+export const ChooseDocumentsFolder = vi.fn(fake.ChooseDocumentsFolder);
+export const SetDocumentsFolder = vi.fn(fake.SetDocumentsFolder);
 export const GetFileTree = vi.fn(fake.GetFileTree);
 export const CreateFile = vi.fn(fake.CreateFile);
 export const CreateFolder = vi.fn(fake.CreateFolder);
@@ -29,6 +31,8 @@ export const Quit = vi.fn(fake.Quit);
 const all = {
   GetConfig,
   SetTheme,
+  ChooseDocumentsFolder,
+  SetDocumentsFolder,
   GetFileTree,
   CreateFile,
   CreateFolder,

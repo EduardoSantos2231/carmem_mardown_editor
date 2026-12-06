@@ -13,6 +13,10 @@ export const SetTheme = async (theme: string) => {
   fakeVault.setTheme(theme);
 };
 
+export const ChooseDocumentsFolder = async () => fakeVault.root;
+
+export const SetDocumentsFolder = async (_path: string) => {};
+
 export const GetFileTree = async (): Promise<FileNode[]> => fakeVault.getFileTree();
 
 export const CreateFile = async (name: string, parentPath: string) => {

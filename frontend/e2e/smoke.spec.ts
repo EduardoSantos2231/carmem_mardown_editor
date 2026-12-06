@@ -96,6 +96,13 @@ test("fecha com célula de tabela ativa sem perder o texto", async ({ page }) =>
   ).toBe(true);
 });
 
+test("menu abre cofre sem perder a árvore", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Mais ações" }).click();
+  await page.getByRole("menuitem", { name: "Abrir cofre…" }).click();
+  await expect(page.locator(".tree-row", { hasText: "Bem-vindo.md" })).toBeVisible();
+});
+
 test("grafo mostra direção das arestas e legenda no hover", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Ver grafo" }).click();

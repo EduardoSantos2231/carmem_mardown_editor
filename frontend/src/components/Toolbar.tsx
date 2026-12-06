@@ -3,7 +3,7 @@ import Icon from "@/components/ui/Icon";
 import Menu, { MenuItem, MenuSeparator } from "@/components/ui/Menu";
 import { showConfirm, showAlert } from "@/components/ui/Modal";
 import { useAppStore } from "@/store/useAppStore";
-import { loadFileTree } from "@/components/Sidebar";
+import { loadFileTree, chooseVault } from "@/components/Sidebar";
 import { togglePreview } from "@/lib/cm-live-preview";
 import { clearAutosaveStatus, cancelPendingSave } from "@/hooks/useAutosave";
 import { THEMES, type ThemeId } from "@/lib/themes";
@@ -138,6 +138,15 @@ export default function Toolbar() {
 
       {menu && (
         <Menu x={menu.x} y={menu.y} align="end" onClose={() => setMenu(null)}>
+          <MenuItem
+            label="Abrir cofre…"
+            icon={<Icon name="folder" />}
+            onClick={() => {
+              setMenu(null);
+              void chooseVault();
+            }}
+          />
+          <MenuSeparator />
           {THEMES.map((t) => (
             <MenuItem
               key={t.id}
