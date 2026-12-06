@@ -117,3 +117,20 @@ test("grafo mostra direção das arestas e legenda no hover", async ({ page }) =
   await expect(page.locator(".graph-hover")).toContainText("Bem-vindo");
   await expect(page.locator(".graph-hover")).toContainText("entrada");
 });
+
+test("sidebar minimizada mostra apenas o toggle", async ({ page }) => {
+  await page.goto("/");
+
+  await page.getByRole("button", { name: "Recolher barra lateral" }).click();
+
+  await expect(
+    page.getByRole("button", { name: "Expandir barra lateral" })
+  ).toBeVisible();
+  await expect(page.locator(".brand")).toBeHidden();
+  await expect(page.locator(".side-search")).toBeHidden();
+  await expect(page.locator(".tree")).toBeHidden();
+  await expect(page.locator(".side-foot")).toBeHidden();
+
+  await page.getByRole("button", { name: "Expandir barra lateral" }).click();
+  await expect(page.locator(".tree")).toBeVisible();
+});
