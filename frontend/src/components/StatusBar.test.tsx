@@ -9,7 +9,7 @@ describe("StatusBar", () => {
     render(<StatusBar />);
 
     expect(screen.getByText("Salvo")).toBeInTheDocument();
-    expect(await screen.findByText("2 notas · 1 conexões")).toBeInTheDocument();
+    expect(await screen.findByText("2 notas · 2 conexões")).toBeInTheDocument();
     expect(screen.getByText("100%")).toBeInTheDocument();
   });
 

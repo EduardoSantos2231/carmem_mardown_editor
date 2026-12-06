@@ -10,12 +10,12 @@ export default function StatusBar() {
   const currentFilePath = useAppStore((s) => s.currentFilePath);
   const zoomLevel = useAppStore((s) => s.zoomLevel);
   const graphVersion = useAppStore((s) => s.graphVersion);
-  const [stats, setStats] = useState({ notes: 0, edges: 0 });
+  const [stats, setStats] = useState({ notes: 0, edges: 0, unresolved: 0 });
 
   useEffect(() => {
     let alive = true;
-    go.GetGraphData()
-      .then((d) => alive && setStats({ notes: d.nodes.length, edges: d.edges.length }))
+    go.GetGraphStats()
+      .then((d) => alive && setStats(d))
       .catch(() => {});
     return () => {
       alive = false;

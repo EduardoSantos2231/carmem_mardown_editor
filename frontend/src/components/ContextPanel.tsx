@@ -1,17 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAppStore } from "@/store/useAppStore";
 import * as go from "@/lib/api";
+import type { NoteConnections } from "@/lib/api";
 import { openPath } from "@/components/Sidebar";
 
 interface Heading {
   level: number;
   text: string;
   line: number;
-}
-
-interface GraphData {
-  nodes: { id: string; name: string; path: string; linkCount: number }[];
-  edges: { source: string; target: string }[];
 }
 
 function parseHeadings(doc: string): Heading[] {
@@ -49,7 +45,7 @@ export default function ContextPanel() {
   const editor = useAppStore((s) => s.editor);
   const currentFilePath = useAppStore((s) => s.currentFilePath);
   const graphVersion = useAppStore((s) => s.graphVersion);
-  const [graph, setGraph] = useState<GraphData | null>(null);
+  const [connections, setConnections] = useState<NoteConnections | null>(null);
 
   const headings = useMemo(() => {
     if (!editor) return [];
@@ -59,27 +55,21 @@ export default function ContextPanel() {
 
   useEffect(() => {
     let alive = true;
-    go.GetGraphData()
-      .then((d) => alive && setGraph(d as GraphData))
-      .catch(() => alive && setGraph(null));
+    if (!currentFilePath) {
+      setConnections(null);
+      return;
+    }
+    go.GetNoteConnections(currentFilePath)
+      .then((d) => alive && setConnections(d))
+      .catch(() => alive && setConnections(null));
     return () => {
       alive = false;
     };
   }, [graphVersion, currentFilePath]);
 
-  const { backlinks, inbound, outbound } = useMemo(() => {
-    if (!graph || !currentFilePath) return { backlinks: [], inbound: 0, outbound: 0 };
-    const byId = new Map(graph.nodes.map((n) => [n.id, n]));
-    const bl = graph.edges
-      .filter((e) => e.target === currentFilePath)
-      .map((e) => byId.get(e.source))
-      .filter(Boolean) as GraphData["nodes"];
-    return {
-      backlinks: bl,
-      inbound: bl.length,
-      outbound: graph.edges.filter((e) => e.source === currentFilePath).length,
-    };
-  }, [graph, currentFilePath]);
+  const backlinks = connections?.backlinks ?? [];
+  const inbound = connections?.inbound ?? 0;
+  const outbound = connections?.outboundCount ?? 0;
 
   return (
     <aside

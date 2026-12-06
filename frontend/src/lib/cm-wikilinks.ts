@@ -3,7 +3,7 @@ import { syntaxTree } from "@codemirror/language";
 import { useAppStore } from "@/store/useAppStore";
 import { showConfirm, showAlert } from "@/components/ui/Modal";
 import { initCodeMirror } from "@/components/CodeMirrorEditor";
-import { saveNow, clearAutosaveStatus } from "@/hooks/useAutosave";
+import { saveNow, clearAutosaveStatus, rememberLinkSignature } from "@/hooks/useAutosave";
 import { loadFileTree } from "@/components/Sidebar";
 import * as go from "@/lib/api";
 import "./wikilink.css";
@@ -75,6 +75,7 @@ async function handleWikiClick(view: EditorView, pos: number) {
       if (resolved) {
         await saveNow();
         const content = await go.ReadFile(resolved);
+        rememberLinkSignature(resolved, content);
         const name = resolved.split("/").pop() || linkName;
         store.setCurrentFile(resolved, name);
         clearAutosaveStatus();
@@ -99,6 +100,7 @@ async function handleWikiClick(view: EditorView, pos: number) {
               return;
             }
             const createdPath = parentDir ? parentDir + "/" + fileName : fileName;
+            rememberLinkSignature(createdPath, "");
             store.setCurrentFile(createdPath, fileName);
             clearAutosaveStatus();
             store.setSaveStatus("saved");

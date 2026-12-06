@@ -5,7 +5,7 @@ import { useAppStore } from "@/store/useAppStore";
 import { showModal, showConfirm, showAlert } from "@/components/ui/Modal";
 import * as go from "@/lib/api";
 import type { FileNode } from "@/types";
-import { clearAutosaveStatus, ensureSaved, cancelPendingSave } from "@/hooks/useAutosave";
+import { clearAutosaveStatus, ensureSaved, cancelPendingSave, rememberLinkSignature } from "@/hooks/useAutosave";
 import { initCodeMirror } from "@/components/CodeMirrorEditor";
 
 const SIDEBAR_STORAGE_KEY = "carmem-sidebar-visible";
@@ -517,7 +517,10 @@ async function reloadIfBufferStale() {
   try {
     const disk = await go.ReadFile(path);
     const buffer = store.editor?.state.doc.toString() ?? "";
-    if (disk !== buffer) initCodeMirror(disk);
+    if (disk !== buffer) {
+      rememberLinkSignature(path, disk);
+      initCodeMirror(disk);
+    }
   } catch {
     // arquivo pode ter sido renomeado/movido: o remap já resolveu o caminho
   }
@@ -536,6 +539,7 @@ export async function openNode(node: FileNode) {
       return;
     }
     const content = await go.ReadFile(node.path);
+    rememberLinkSignature(node.path, content);
     const store = useAppStore.getState();
     store.setSelectedPath(node.path);
     store.setCurrentFile(node.path, node.name);

@@ -39,7 +39,7 @@ func (a *App) startup(ctx context.Context) {
 	a.fileSvc = services.NewFileService(a.configSvc.GetDocumentsPath())
 	a.updateSvc = services.NewUpdateService(version)
 	a.linkSvc = services.NewLinkService(a.configSvc.GetDocumentsPath(), a.fileSvc)
-	a.graphSvc = services.NewGraphService(a.fileSvc, a.linkSvc)
+	a.graphSvc = services.NewGraphService(a.fileSvc)
 }
 
 func (a *App) GetConfig() map[string]string {
@@ -71,8 +71,15 @@ func (a *App) ReadFile(path string) (string, error) {
 }
 
 func (a *App) WriteFile(path, content string) error {
-	a.graphSvc.Invalidate()
-	return a.fileSvc.WriteFile(path, content)
+	if err := a.fileSvc.WriteFile(path, content); err != nil {
+		return err
+	}
+	// O índice acompanha o save sem varrer o cofre de novo. Se a atualização
+	// falhar, a próxima consulta reconstrói.
+	if err := a.graphSvc.UpdateFile(path); err != nil {
+		a.graphSvc.Invalidate()
+	}
+	return nil
 }
 
 func (a *App) Delete(path string) error {
@@ -138,4 +145,12 @@ func (a *App) ResolveLink(linkName, currentPath string) string {
 
 func (a *App) GetGraphData() services.GraphData {
 	return a.graphSvc.GetGraphData()
+}
+
+func (a *App) GetGraphStats() services.IndexStats {
+	return a.graphSvc.Stats()
+}
+
+func (a *App) GetNoteConnections(path string) services.NoteConnections {
+	return a.graphSvc.Connections(path)
 }

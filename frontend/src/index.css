@@ -655,6 +655,57 @@ button {
   border-radius: var(--radius-md);
   background: var(--color-surface-raised);
 }
+.graph-legend {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 2;
+  padding: 0.25rem 0.5rem;
+  border: var(--hairline) solid var(--color-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-ink-faint);
+  font-size: 0.6875rem;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+}
+.graph-hover {
+  position: fixed;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  max-width: 18rem;
+  padding: 0.4rem 0.55rem;
+  border: var(--hairline) solid var(--color-hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-ink-muted);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  pointer-events: none;
+}
+.graph-hover b {
+  color: var(--color-ink);
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.graph-warning {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 2;
+  max-width: 22rem;
+  padding: 0.35rem 0.5rem;
+  border: var(--hairline) solid var(--color-warning);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-ink-muted);
+  font-size: 0.6875rem;
+  line-height: 1.35;
+}
 
 /* ── Menu ─────────────────────────────────────────────────────── */
 .menu-pop {

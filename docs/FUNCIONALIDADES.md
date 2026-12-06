@@ -79,6 +79,12 @@ correspondente (busca no diretório, nos pais e na árvore).
 Física **d3-force** (a mesma do Obsidian), com mola, repulsão, colisão e
 gravidade.
 
+- **Setas direcionais**: `A → B` significa “A menciona B”; cada link tem ponta
+  no destino. Links recíprocos viram duas curvas separadas.
+- **Legenda no hover**: nó mostra entradas/saídas; aresta mostra
+  `A → B · N menções`.
+- **Índice**: grafo, links, backlinks e contagens vêm de `services/index.go`;
+  salvar texto sem mudar links não recarrega o grafo.
 - **Nós arrastáveis**: `fx/fy` com reaquecimento; ao soltar, a simulação esfria
   animada, com inércia do gesto.
 - **Círculos de pasta**: tracejado por pasta; só pastas aninhadas se contêm.
@@ -89,6 +95,8 @@ gravidade.
 - **Clique** abre a nota; nós fora do filtro não respondem.
 - Posições são preservadas entre atualizações e após arrastar.
 - Acima de 800 nós o grafo usa canvas: clique abre, mas **não há arraste**.
+- **Teto de segurança**: 5.000 nós e 20.000 arestas por canvas, com aviso de
+  truncamento. O overview agregado para cofres maiores é o G1b.
 
 ## Busca — `Ctrl K`
 
@@ -177,12 +185,15 @@ Escolher um arquivo desbloqueia.
 2. Um arquivo aberto por vez (sem abas).
 3. Sem sincronização em nuvem nem plugins.
 4. Canvas (>800 nós) sem arraste de nó.
-5. Sem testes automatizados de frontend.
+5. Grafo truncado em 5.000 nós / 20.000 arestas; ainda sem overview agregado.
+6. Cofre com milhões de notas ainda exige índice em disco (G1c), não previsto
+   nesta fase.
 
 ## Roadmap
 
 - Temas além de claro/escuro (o sistema de tokens já suporta).
 - Imagens inline, abas, sync, plugins.
+- Overview agregado do grafo, grafo local e setas em LOD (G1b).
 - Arraste no canvas e filtro por subpasta.
 
 Problemas abertos: [KNOWN_ISSUES.md](KNOWN_ISSUES.md).

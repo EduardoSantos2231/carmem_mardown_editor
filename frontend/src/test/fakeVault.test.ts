@@ -40,11 +40,21 @@ describe("FakeVault", () => {
     ).toBe("/vault/Bem-vindo.md");
   });
 
-  it("deduplica arestas recíprocas no grafo", () => {
+  it("mantém as duas direções no grafo", () => {
     const graph = fakeVault.getGraphData();
 
     expect(graph.nodes).toHaveLength(2);
-    expect(graph.edges).toHaveLength(1);
+    expect(graph.edges).toHaveLength(2);
+    expect(
+      graph.edges.some(
+        (edge) => edge.source === "/vault/Bem-vindo.md" && edge.target === "/vault/Projetos.md"
+      )
+    ).toBe(true);
+    expect(
+      graph.edges.some(
+        (edge) => edge.source === "/vault/Projetos.md" && edge.target === "/vault/Bem-vindo.md"
+      )
+    ).toBe(true);
   });
 
   it("injeta falha de escrita para cenários de save", () => {

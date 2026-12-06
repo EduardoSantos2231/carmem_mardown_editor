@@ -9,6 +9,16 @@ let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
 /** Serializa as escritas: nunca dois WriteFile do mesmo arquivo em paralelo. */
 let chain: Promise<void> = Promise.resolve();
 let closeInFlight = false;
+/** Só links mudam o grafo; texto sem [[...]] não precisa recarregar. */
+const savedLinkSignatures = new Map<string, string>();
+
+function linkSignature(content: string): string {
+  return (content.match(/\[\[[^\]]+\]\]/g) ?? []).join("\n");
+}
+
+export function rememberLinkSignature(path: string, content: string) {
+  savedLinkSignatures.set(path, linkSignature(content));
+}
 
 async function performSave() {
   const store = useAppStore.getState();
@@ -16,6 +26,8 @@ async function performSave() {
   if (!path) return;
 
   const content = store.editor?.state.doc.toString() || "";
+  const signature = linkSignature(content);
+  const linksChanged = savedLinkSignatures.get(path) !== signature;
 
   store.setIsSaving(true);
   store.setSaveStatus("saving");
@@ -24,8 +36,11 @@ async function performSave() {
 
   try {
     await go.WriteFile(path, content);
-    // conteúdo salvo pode ter mudado links: o grafo precisa saber
-    useAppStore.getState().bumpGraphVersion();
+    savedLinkSignatures.set(path, signature);
+    // só recarrega grafo/backlinks quando a estrutura de links mudou
+    if (linksChanged) {
+      useAppStore.getState().bumpGraphVersion();
+    }
     if (!useAppStore.getState().hasUnsavedChanges) {
       useAppStore.getState().setSaveStatus("saved");
     }
@@ -103,6 +118,7 @@ export function resetAutosaveForTests() {
   }
   chain = Promise.resolve();
   closeInFlight = false;
+  savedLinkSignatures.clear();
 }
 
 /** Salva o que estiver pendente e confirma se o disco aceitou. */

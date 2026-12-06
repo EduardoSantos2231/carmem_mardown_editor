@@ -26,9 +26,11 @@ carmem/
 ├── services/
 │   ├── config.go        # Gerenciamento de configuração
 │   ├── file.go          # Operações de arquivo (CRUD + path traversal protection)
+│   ├── atomic.go        # Escrita temp + fsync + rename
+│   ├── index.go         # Índice do cofre: links direcionados, headings, stats
 │   ├── update.go        # Update checker (GitHub Releases API + semver compare)
 │   ├── link.go          # Resolução de wikilinks [[link]] (busca em cascata)
-│   └── graph.go         # Dados do grafo (nós + arestas com cache)
+│   └── graph.go         # Fachada do grafo sobre o índice
 ├── assets/icons/         # Ícones da aplicação (PNG + SVG + .desktop)
 ├── frontend/
 │   ├── index.html       # HTML principal (Wails entry point)
@@ -207,13 +209,19 @@ ViewPlugin dedicado (`cm-wikilinks.ts`) com regex `\[\[([^\]]+)\]\]`:
 
 Componente `GraphView.tsx` renderizado no lugar do editor quando `showGraph = true`:
 
+- **Índice**: `services/index.go` lê cada nota uma vez, guarda links
+  direcionados, headings e contagens. `GraphService` e o painel de contexto
+  consultam o índice; salvar texto sem mudar links não invalida o grafo.
+- **Direção**: `GraphEdge` tem `source → target` e `count`; links recíprocos
+  são duas arestas. O SVG usa marker de seta; o Canvas desenha triângulos.
 - **Física**: `d3-force` — mola (rest 90, força 0.35), many-body (-320), colisão,
   gravidade 0.03. Assenta com ticks manuais antes do primeiro paint
 - **Arrastar**: `fx/fy` + `alphaTarget(0.3)`, inércia do gesto ao soltar
 - **Círculos de pasta**: tracejado por prefixo de caminho, aninhados
 - **Renderização**: SVG para ≤800 nós; Canvas 2D acima disso (clique, sem arraste)
-- **Interação**: pan, zoom (85/100/145), clique no nó abre; filtro por pasta
-- **Cache de grafo**: `services/graph.go` — mutex + geração, invalida em writes
+- **Interação**: pan, zoom (85/100/145), clique no nó abre; filtro por pasta;
+  hover com legenda direcional
+- **Teto**: 5.000 nós / 20.000 arestas; `truncated` + totais na resposta
 - **Estados vazios**: 0 arquivos (mensagem + botão)
 
 ### 11. Update Checker

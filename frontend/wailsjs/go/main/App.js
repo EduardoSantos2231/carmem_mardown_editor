@@ -42,6 +42,14 @@ export function GetGraphData() {
   return window['go']['main']['App']['GetGraphData']();
 }
 
+export function GetGraphStats() {
+  return window['go']['main']['App']['GetGraphStats']();
+}
+
+export function GetNoteConnections(arg1) {
+  return window['go']['main']['App']['GetNoteConnections'](arg1);
+}
+
 export function MoveFile(arg1, arg2) {
   return window['go']['main']['App']['MoveFile'](arg1, arg2);
 }
