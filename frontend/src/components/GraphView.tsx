@@ -1015,9 +1015,6 @@ export default function GraphView() {
           os filtros.
         </div>
       )}
-      {simLinks.current.length > 0 && (
-        <div className="graph-legend">A → B = A menciona B</div>
-      )}
       {hover && (
         <div
           className="graph-hover"
