@@ -68,6 +68,13 @@ export function initCodeMirror(initialContent: string) {
   createEditor(el, initialContent, theme);
 }
 
+/** Só para testes: descarta a view e o ponteiro global. */
+export function resetCodeMirrorForTests() {
+  cmView?.destroy();
+  cmView = null;
+  useAppStore.getState().setEditor(null);
+}
+
 export default function CodeMirrorEditor() {
   const theme = useAppStore((s) => s.theme);
 

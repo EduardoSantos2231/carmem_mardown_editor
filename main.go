@@ -21,11 +21,11 @@ func main() {
 	app := NewApp()
 
 	err := wails.Run(&options.App{
-		Title:           "carmem",
-		Width:           1024,
-		Height:          768,
-		MinWidth:        800,
-		MinHeight:       600,
+		Title:     "carmem",
+		Width:     1024,
+		Height:    768,
+		MinWidth:  800,
+		MinHeight: 600,
 		AssetServer: &assetserver.Options{
 			Assets: assets,
 		},

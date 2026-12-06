@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAppStore } from "@/store/useAppStore";
-import * as go from "../../wailsjs/go/main/App";
+import * as go from "@/lib/api";
 import { openPath } from "@/components/Sidebar";
 
 interface Heading {

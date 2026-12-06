@@ -1,0 +1,47 @@
+import { vi } from "vitest";
+import * as fake from "./api.fake";
+
+/**
+ * Fachada mockada para Vitest. Cada função é um `vi.fn` com a implementação
+ * padrão do cofre falso; testes podem sobrescrever com `...Once`.
+ */
+export const GetConfig = vi.fn(fake.GetConfig);
+export const SetTheme = vi.fn(fake.SetTheme);
+export const GetFileTree = vi.fn(fake.GetFileTree);
+export const CreateFile = vi.fn(fake.CreateFile);
+export const CreateFolder = vi.fn(fake.CreateFolder);
+export const ReadFile = vi.fn(fake.ReadFile);
+export const WriteFile = vi.fn(fake.WriteFile);
+export const Delete = vi.fn(fake.Delete);
+export const Rename = vi.fn(fake.Rename);
+export const MoveFile = vi.fn(fake.MoveFile);
+export const FileExists = vi.fn(fake.FileExists);
+export const ResolveLink = vi.fn(fake.ResolveLink);
+export const CheckUpdate = vi.fn(fake.CheckUpdate);
+export const GetGraphData = vi.fn(fake.GetGraphData);
+export const EventsOn = vi.fn(fake.EventsOn);
+export const Quit = vi.fn(fake.Quit);
+
+const all = {
+  GetConfig,
+  SetTheme,
+  GetFileTree,
+  CreateFile,
+  CreateFolder,
+  ReadFile,
+  WriteFile,
+  Delete,
+  Rename,
+  MoveFile,
+  FileExists,
+  ResolveLink,
+  CheckUpdate,
+  GetGraphData,
+  EventsOn,
+  Quit,
+};
+
+/** Limpa chamadas sem descartar a implementação padrão. */
+export function resetApiMock() {
+  for (const fn of Object.values(all)) fn.mockClear();
+}

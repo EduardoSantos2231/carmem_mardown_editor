@@ -1,6 +1,6 @@
 import { useAppStore } from "@/store/useAppStore";
-import * as go from "../../wailsjs/go/main/App";
-import { EventsOn, Quit } from "../../wailsjs/runtime/runtime";
+import * as go from "@/lib/api";
+import { EventsOn, Quit } from "@/lib/api";
 
 const AUTOSAVE_DELAY = 2000;
 let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -90,6 +90,15 @@ export function clearAutosaveStatus() {
   useAppStore.getState().setHasUnsavedChanges(false);
   useAppStore.getState().setIsSaving(false);
   useAppStore.getState().setSaveStatus("hidden");
+}
+
+/** Só para testes: zera timer e cadeia de escrita entre casos. */
+export function resetAutosaveForTests() {
+  if (autosaveTimer) {
+    clearTimeout(autosaveTimer);
+    autosaveTimer = null;
+  }
+  chain = Promise.resolve();
 }
 
 export function initAutosaveStatus() {

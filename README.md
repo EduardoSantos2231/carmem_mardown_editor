@@ -69,3 +69,17 @@ wails dev -tags webkit2_41
 # Build
 wails build -tags webkit2_41
 ```
+
+### Testes
+
+```bash
+# Backend
+go test ./...
+
+# Frontend
+cd frontend
+npm test
+npm run test:e2e   # Chromium; CI cobre Chromium + WebKit
+```
+
+Detalhes, cofre falso e como escrever testes: [frontend/TESTING.md](frontend/TESTING.md).
