@@ -108,6 +108,6 @@ test("grafo mostra direção das arestas e legenda no hover", async ({ page }) =
 
   await page.locator('[data-node="/vault/Bem-vindo.md"]').hover();
   await expect(page.locator(".graph-hover")).toContainText("Bem-vindo");
-  await expect(page.locator(".graph-hover")).toContainText("entradas");
+  await expect(page.locator(".graph-hover")).toContainText("entrada");
   await expect(page.locator(".graph-legend")).toContainText("A → B = A menciona B");
 });

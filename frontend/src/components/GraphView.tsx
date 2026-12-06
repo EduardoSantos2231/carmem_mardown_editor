@@ -580,7 +580,7 @@ export default function GraphView() {
 
     const cs = getComputedStyle(document.documentElement);
     const tok = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
-    const edge = tok("--color-hairline-strong", "#2f3d37");
+    const edge = tok("--color-ink-faint", "#74887d");
     const accent = tok("--color-accent", "#34d399");
     const ground = tok("--color-ground", "#0d1210");
     const muted = tok("--color-ink-muted", "#8a9c94");
@@ -600,7 +600,7 @@ export default function GraphView() {
     ctx.scale(sx, sy);
 
     ctx.strokeStyle = edge;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 1.2;
     const showArrows = simNodes.current.length <= ARROW_THRESHOLD;
     for (const e of simLinks.current) {
       const s = linkNode(e.source);
@@ -840,13 +840,13 @@ export default function GraphView() {
               viewBox="0 0 10 10"
               refX="9"
               refY="5"
-              markerWidth="6"
-              markerHeight="6"
+              markerWidth="7"
+              markerHeight="7"
               orient="auto"
             >
               <path
                 d="M 0 0 L 10 5 L 0 10 z"
-                fill="var(--color-hairline-strong)"
+                fill="var(--color-ink-faint)"
               />
             </marker>
           </defs>
@@ -898,10 +898,10 @@ export default function GraphView() {
                 <path
                   d={geo.d}
                   fill="none"
-                  stroke="var(--color-hairline-strong)"
-                  strokeWidth={1}
+                  stroke="var(--color-ink-faint)"
+                  strokeWidth={1.2}
                   markerEnd="url(#graph-arrow)"
-                  opacity={dim ? 0.08 : 0.75}
+                  opacity={dim ? 0.08 : 0.6}
                   data-edge={`${s.path}->${t.path}`}
                   data-count={e.count}
                 />
@@ -1028,7 +1028,10 @@ export default function GraphView() {
             <>
               <b>{hover.node.name}</b>
               <span>
-                {hover.node.inbound} entradas · {hover.node.outbound} saídas
+                {hover.node.inbound}{" "}
+                {hover.node.inbound === 1 ? "entrada" : "entradas"} ·{" "}
+                {hover.node.outbound}{" "}
+                {hover.node.outbound === 1 ? "saída" : "saídas"}
               </span>
             </>
           ) : (
