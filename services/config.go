@@ -74,3 +74,15 @@ func (s *ConfigService) SetTheme(theme string) error {
 func (s *ConfigService) GetDocumentsPath() string {
 	return s.config.Documents
 }
+
+// SetDocumentsPath troca o cofre ativo. Se a gravação falhar, o valor antigo
+// volta para não deixar memória e disco divergentes.
+func (s *ConfigService) SetDocumentsPath(path string) error {
+	old := s.config.Documents
+	s.config.Documents = path
+	if err := s.Save(); err != nil {
+		s.config.Documents = old
+		return err
+	}
+	return nil
+}

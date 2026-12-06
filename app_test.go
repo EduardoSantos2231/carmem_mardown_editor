@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -66,5 +68,27 @@ func TestAbortCloseAllowsRetry(t *testing.T) {
 	}
 	if *emits != 2 {
 		t.Fatalf("evento emitido %d vezes, esperava 2", *emits)
+	}
+}
+
+func TestValidateDocumentsPath(t *testing.T) {
+	dir := t.TempDir()
+	got, err := validateDocumentsPath(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != dir {
+		t.Fatalf("path: %q", got)
+	}
+
+	file := filepath.Join(dir, "nota.md")
+	if err := os.WriteFile(file, []byte("x"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := validateDocumentsPath(file); err == nil {
+		t.Fatal("arquivo não pode ser cofre")
+	}
+	if _, err := validateDocumentsPath(filepath.Join(dir, "nao-existe")); err == nil {
+		t.Fatal("pasta inexistente não pode ser cofre")
 	}
 }

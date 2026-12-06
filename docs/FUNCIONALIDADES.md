@@ -174,6 +174,14 @@ acompanha e o palco de `100vh` não estoura. 50% a 200%, persistido em
 
 A pasta de documentos é criada na primeira execução. Ela pode ser um symlink.
 
+- **Abrir cofre…** no menu `⋯` da toolbar ou no clique direito da árvore.
+- O cofre pode ser qualquer pasta legível/gravável; a escolha é persistida no
+  `config.json`.
+- Trocar de cofre salva a nota atual antes; se o save falhar, a troca é
+  abortada. A árvore, o índice e o grafo são recriados para a nova raiz.
+- A pasta padrão fica dentro de `~/.carmem`, mas o índice agora ignora
+  `.carmem` somente quando ele está **dentro** do cofre.
+
 ## Estado inicial
 
 O editor abre bloqueado, com “Selecione ou crie uma nota na barra lateral”.

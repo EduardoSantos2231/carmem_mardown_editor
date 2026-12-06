@@ -93,6 +93,15 @@ export default function Sidebar() {
               createFolderIn(null);
             }}
           />
+          <MenuSeparator />
+          <MenuItem
+            label="Abrir cofre…"
+            icon={<Icon name="folder" />}
+            onClick={() => {
+              setRootMenu(null);
+              void chooseVault();
+            }}
+          />
         </Menu>
       )}
 
@@ -157,8 +166,38 @@ function resetEditorIf(path: string) {
   }
 }
 
-function createNote(parent: FileNode | null) {
-  const target = parent ? parent.path : selectionParent();
+export async function chooseVault() {
+  if (!(await ensureSaved())) {
+    showAlert(
+      "Não foi possível salvar",
+      "A nota atual tem alterações que não foram gravadas. O cofre não foi trocado."
+    );
+    return;
+  }
+  try {
+    const path = await go.ChooseDocumentsFolder();
+    if (!path) return;
+    await go.SetDocumentsFolder(path);
+    const config = await go.GetConfig();
+    const store = useAppStore.getState();
+    store.setConfig({
+      theme: config.theme as "dark" | "light",
+      documents: config.documents,
+    });
+    store.clearCurrentFile();
+    store.setEditor(null);
+    store.setEditorLocked(true);
+    store.setSelectedPath(null);
+    store.setShowGraph(false);
+    clearAutosaveStatus();
+    await loadFileTree();
+    store.bumpGraphVersion();
+  } catch (err) {
+    showAlert("Não foi possível abrir o cofre", String(err));
+  }
+}
+
+function createNote(parent: FileNode | null) {  const target = parent ? parent.path : selectionParent();
   showModal(
     "Nova nota",
     "nome-da-nota.md",
