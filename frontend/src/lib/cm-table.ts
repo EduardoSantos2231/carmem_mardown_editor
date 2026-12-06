@@ -215,10 +215,17 @@ type PendingCell = {
   col: number;
 };
 let pendingCell: PendingCell | null = null;
+let activeTableCommit: (() => void) | null = null;
 
 /** Só para testes: limpa a célula em edição entre casos. */
 export function resetTableForTests() {
   pendingCell = null;
+  activeTableCommit = null;
+}
+
+/** Fecha a célula ativa sem depender de blur/Enter (usado ao fechar a janela). */
+export function commitActiveTableCell() {
+  activeTableCommit?.();
 }
 
 function escapeCellPipes(value: string) {
@@ -281,8 +288,12 @@ class TableWidget extends WidgetType {
 
   private closeEditor() {
     const input = this.input;
-    if (!input) return;
+    if (!input) {
+      activeTableCommit = null;
+      return;
+    }
     this.input = null;
+    activeTableCommit = null;
     const cell = input.parentElement;
     input.remove();
     if (cell) {
@@ -348,6 +359,13 @@ class TableWidget extends WidgetType {
 
     cellElement.append(input);
     this.input = input;
+    activeTableCommit = () => {
+      if (this.input !== input || !input.isConnected) {
+        this.closeEditor();
+        return;
+      }
+      this.commit(null);
+    };
     input.focus();
     input.select();
   }

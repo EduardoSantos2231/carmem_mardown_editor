@@ -1,11 +1,14 @@
 import { useAppStore } from "@/store/useAppStore";
 import * as go from "@/lib/api";
-import { EventsOn, Quit } from "@/lib/api";
+import { EventsOn } from "@/lib/api";
+import { showAlert } from "@/components/ui/Modal";
+import { commitActiveTableCell } from "@/lib/cm-table";
 
 const AUTOSAVE_DELAY = 2000;
 let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
 /** Serializa as escritas: nunca dois WriteFile do mesmo arquivo em paralelo. */
 let chain: Promise<void> = Promise.resolve();
+let closeInFlight = false;
 
 async function performSave() {
   const store = useAppStore.getState();
@@ -99,16 +102,37 @@ export function resetAutosaveForTests() {
     autosaveTimer = null;
   }
   chain = Promise.resolve();
+  closeInFlight = false;
+}
+
+/** Salva o que estiver pendente e confirma se o disco aceitou. */
+export async function saveBeforeClose(): Promise<boolean> {
+  commitActiveTableCell();
+  await saveNow();
+  return !useAppStore.getState().hasUnsavedChanges;
+}
+
+/** Fechar a janela salva o pendente; se o save falhar, não sai. */
+export function initCloseGuard() {
+  EventsOn("before-close", async () => {
+    if (closeInFlight) return;
+    closeInFlight = true;
+    try {
+      if (await saveBeforeClose()) {
+        await go.ConfirmClose();
+        return;
+      }
+      await go.AbortClose();
+      showAlert(
+        "Não foi possível salvar",
+        "A janela continua aberta para você não perder o texto. Verifique o disco e tente novamente."
+      );
+    } finally {
+      closeInFlight = false;
+    }
+  });
 }
 
 export function initAutosaveStatus() {
   useAppStore.getState().setSaveStatus("hidden");
-}
-
-/** Fechar a janela salva o que estiver pendente antes de sair. */
-export function initCloseGuard() {
-  EventsOn("before-close", async () => {
-    await saveNow();
-    Quit();
-  });
 }

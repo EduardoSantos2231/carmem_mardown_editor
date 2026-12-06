@@ -59,6 +59,7 @@ export class FakeVault {
   dirs = new Set<string>([ROOT]);
   writes: FakeWrite[] = [];
   quitCalls = 0;
+  abortCalls = 0;
 
   failWriteError: Error | null = null;
   failReadError: Error | null = null;
@@ -73,6 +74,7 @@ export class FakeVault {
     this.dirs = new Set([ROOT]);
     this.writes = [];
     this.quitCalls = 0;
+    this.abortCalls = 0;
     this.failWriteError = null;
     this.failReadError = null;
     this.failDeleteError = null;

@@ -41,6 +41,10 @@ func (s *FileService) readDir(path string) ([]FileNode, error) {
 		if name == "." || name == ".." {
 			continue
 		}
+		// temporários da escrita atômica nunca são notas
+		if strings.HasPrefix(name, ".carmem-tmp-") {
+			continue
+		}
 
 		fullPath := filepath.Join(path, name)
 		isDir := entry.IsDir()
@@ -203,7 +207,7 @@ func (s *FileService) WriteFile(path, content string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(safePath, []byte(content), 0644)
+	return writeFileAtomic(safePath, []byte(content))
 }
 
 func (s *FileService) Delete(path string) error {

@@ -2,8 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import * as api from "@/lib/api";
 import { useAppStore } from "@/store/useAppStore";
 import {
+  initCloseGuard,
   markUnsaved,
   resetAutosaveForTests,
+  saveBeforeClose,
   saveNow,
 } from "@/hooks/useAutosave";
 
@@ -55,6 +57,63 @@ describe("useAutosave", () => {
     markUnsaved();
     await saveNow();
 
+    expect(useAppStore.getState().hasUnsavedChanges).toBe(true);
+  });
+
+  it("saveBeforeClose devolve true só quando o disco aceitou", async () => {
+    resetAutosaveForTests();
+    openWith("texto");
+    markUnsaved();
+
+    await expect(saveBeforeClose()).resolves.toBe(true);
+    expect(api.WriteFile).toHaveBeenCalledWith("/vault/Bem-vindo.md", "texto");
+  });
+
+  it("saveBeforeClose devolve false e mantém o buffer quando falha", async () => {
+    resetAutosaveForTests();
+    openWith("texto");
+    vi.mocked(api.WriteFile).mockRejectedValueOnce(new Error("disco cheio"));
+    markUnsaved();
+
+    await expect(saveBeforeClose()).resolves.toBe(false);
+    expect(useAppStore.getState().hasUnsavedChanges).toBe(true);
+  });
+
+  it("close guard só dá Quit depois de salvar", async () => {
+    let handler: (() => Promise<void>) | undefined;
+    vi.mocked(api.EventsOn).mockImplementation((event, callback) => {
+      if (event === "before-close") handler = callback as () => Promise<void>;
+      return () => {};
+    });
+    initCloseGuard();
+    resetAutosaveForTests();
+    openWith("texto");
+    markUnsaved();
+
+    await handler?.();
+
+    expect(handler).toBeDefined();
+    expect(api.ConfirmClose).toHaveBeenCalledTimes(1);
+    expect(api.AbortClose).not.toHaveBeenCalled();
+  });
+
+  it("close guard aborta a saída e avisa quando o save falha", async () => {
+    let handler: (() => Promise<void>) | undefined;
+    vi.mocked(api.EventsOn).mockImplementation((event, callback) => {
+      if (event === "before-close") handler = callback as () => Promise<void>;
+      return () => {};
+    });
+    initCloseGuard();
+    resetAutosaveForTests();
+    openWith("texto que não pode ser perdido");
+    vi.mocked(api.WriteFile).mockRejectedValueOnce(new Error("disco cheio"));
+    markUnsaved();
+
+    await handler?.();
+
+    expect(api.Quit).not.toHaveBeenCalled();
+    expect(api.ConfirmClose).not.toHaveBeenCalled();
+    expect(api.AbortClose).toHaveBeenCalledTimes(1);
     expect(useAppStore.getState().hasUnsavedChanges).toBe(true);
   });
 });

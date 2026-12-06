@@ -71,3 +71,27 @@ test("mostra erro de save e mantém o buffer não salvo", async ({ page }) => {
   await expect(page.getByText("Não salvo")).toBeVisible({ timeout: 8000 });
   await expect(editor).toContainText("Este texto precisa sobreviver.");
 });
+
+test("fecha com célula de tabela ativa sem perder o texto", async ({ page }) => {
+  await openWelcome(page);
+  await page.locator(".tree-row", { hasText: "Projetos.md" }).click();
+  await expect(page.locator(".cm-live-table")).toBeVisible();
+
+  const cell = page.locator(".cm-live-table tbody td").first();
+  await cell.click();
+  const input = page.locator(".cm-live-table-cell-input");
+  await input.fill("célula commitada antes de fechar");
+
+  await page.evaluate(() => window.__carmemTest?.vault.emit("before-close"));
+
+  await expect
+    .poll(() => page.evaluate(() => window.__carmemTest?.vault.quitCalls))
+    .toBe(1);
+
+  const writes = await page.evaluate(
+    () => window.__carmemTest?.vault.writes ?? []
+  );
+  expect(
+    writes.some((write) => write.content.includes("célula commitada antes de fechar"))
+  ).toBe(true);
+});

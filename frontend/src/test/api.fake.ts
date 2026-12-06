@@ -56,6 +56,14 @@ export const CheckUpdate = async (): Promise<UpdateInfo> => ({
 
 export const GetGraphData = async (): Promise<GraphData> => fakeVault.getGraphData();
 
+export const AbortClose = async () => {
+  fakeVault.abortCalls += 1;
+};
+
+export const ConfirmClose = async () => {
+  fakeVault.quitCalls += 1;
+};
+
 export const EventsOn = (
   eventName: string,
   callback: (...args: unknown[]) => void

@@ -59,7 +59,7 @@ func (s *ConfigService) Save() error {
 		return err
 	}
 
-	return os.WriteFile(s.configPath, data, 0644)
+	return writeFileAtomic(s.configPath, data)
 }
 
 func (s *ConfigService) GetTheme() string {
