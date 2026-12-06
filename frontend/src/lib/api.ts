@@ -43,6 +43,8 @@ export const FileExists = go.FileExists;
 export const ResolveLink = go.ResolveLink;
 export const CheckUpdate = go.CheckUpdate as () => Promise<UpdateInfo>;
 export const GetGraphData = go.GetGraphData as () => Promise<GraphData>;
+export const AbortClose = go.AbortClose;
+export const ConfirmClose = go.ConfirmClose;
 
 export const EventsOn = wailsEventsOn as (
   eventName: string,

@@ -4,21 +4,25 @@ import (
 	"context"
 	"path/filepath"
 	"sync/atomic"
-	"time"
 
 	"carmem/services"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 type App struct {
-	ctx       context.Context
-	configSvc *services.ConfigService
-	fileSvc   *services.FileService
-	updateSvc *services.UpdateService
-	linkSvc   *services.LinkService
-	graphSvc  *services.GraphService
-	closing   atomic.Bool
+	ctx         context.Context
+	configSvc   *services.ConfigService
+	fileSvc     *services.FileService
+	updateSvc   *services.UpdateService
+	linkSvc     *services.LinkService
+	graphSvc    *services.GraphService
+	closing     atomic.Bool
+	readyToQuit atomic.Bool
 }
+
+// Injetados nos testes para observar o handshake sem Wails.
+var emitEvent = runtime.EventsEmit
+var quitApp = runtime.Quit
 
 func NewApp() *App {
 	return &App{}
@@ -97,23 +101,31 @@ func (a *App) FileExists(path string) bool {
 }
 
 // beforeClose segura o fechamento para o frontend salvar o que estiver
-// pendente. A segunda chamada (Quit) precisa liberar, senão o app nunca fecha.
+// pendente. Um segundo clique do usuário continua cancelando; só ConfirmClose
+// (chamado pelo frontend depois do save OK) libera a saída. Sem timeout.
 func (a *App) beforeClose(ctx context.Context) bool {
-	if a.closing.Load() {
+	if a.readyToQuit.Load() {
+		a.readyToQuit.Store(false)
+		a.closing.Store(false)
 		return false
 	}
-	a.closing.Store(true)
-	runtime.EventsEmit(a.ctx, "before-close")
-	go func() {
-		time.Sleep(2 * time.Second)
-		runtime.Quit(a.ctx)
-	}()
-	// se o fechamento não aconteceu (frontend travado), permite tentar de novo
-	go func() {
-		time.Sleep(5 * time.Second)
-		a.closing.Store(false)
-	}()
+	if a.closing.CompareAndSwap(false, true) {
+		emitEvent(ctx, "before-close")
+	}
 	return true
+}
+
+// ConfirmClose é chamado pelo frontend somente depois de gravar tudo.
+func (a *App) ConfirmClose() {
+	a.readyToQuit.Store(true)
+	quitApp(a.ctx)
+}
+
+// AbortClose libera o handshake para o usuário tentar fechar de novo depois
+// de um save que falhou.
+func (a *App) AbortClose() {
+	a.closing.Store(false)
+	a.readyToQuit.Store(false)
 }
 
 func (a *App) CheckUpdate() services.UpdateInfo {
