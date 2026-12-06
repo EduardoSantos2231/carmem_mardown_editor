@@ -47,7 +47,7 @@ interface AppState {
 
 }
 
-export const useAppStore = create<AppState>((set) => ({
+export const initialAppState = {
   editor: null,
   currentFilePath: null,
   currentFileName: null,
@@ -68,6 +68,10 @@ export const useAppStore = create<AppState>((set) => ({
   updateInfo: null,
   showGraph: false,
   graphVersion: 0,
+} satisfies Partial<AppState>;
+
+export const useAppStore = create<AppState>((set) => ({
+  ...initialAppState,
 
   setEditor: (editor) => set({ editor }),
   setCurrentFile: (path, name) =>
@@ -93,3 +97,7 @@ export const useAppStore = create<AppState>((set) => ({
   bumpGraphVersion: () => set((s) => ({ graphVersion: s.graphVersion + 1 })),
 
 }));
+
+export function resetAppStore() {
+  useAppStore.setState(initialAppState);
+}

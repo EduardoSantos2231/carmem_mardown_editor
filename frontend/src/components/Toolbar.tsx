@@ -7,7 +7,7 @@ import { loadFileTree } from "@/components/Sidebar";
 import { togglePreview } from "@/lib/cm-live-preview";
 import { clearAutosaveStatus, cancelPendingSave } from "@/hooks/useAutosave";
 import { THEMES, type ThemeId } from "@/lib/themes";
-import * as go from "../../wailsjs/go/main/App";
+import * as go from "@/lib/api";
 
 const PANEL_STORAGE_KEY = "carmem-context-panel-visible";
 

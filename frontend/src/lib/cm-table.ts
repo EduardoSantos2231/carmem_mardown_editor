@@ -216,6 +216,11 @@ type PendingCell = {
 };
 let pendingCell: PendingCell | null = null;
 
+/** Só para testes: limpa a célula em edição entre casos. */
+export function resetTableForTests() {
+  pendingCell = null;
+}
+
 function escapeCellPipes(value: string) {
   let escaped = "";
   for (let i = 0; i < value.length; i++) {

@@ -9,7 +9,7 @@ import {
   type Simulation,
   type SimulationLinkDatum,
 } from "d3-force";
-import * as go from "../../wailsjs/go/main/App";
+import * as go from "@/lib/api";
 import Icon from "@/components/ui/Icon";
 import { useAppStore } from "@/store/useAppStore";
 import { loadFileTree, openPath } from "@/components/Sidebar";

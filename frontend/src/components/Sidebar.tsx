@@ -3,7 +3,7 @@ import Icon from "@/components/ui/Icon";
 import Menu, { MenuItem, MenuSeparator } from "@/components/ui/Menu";
 import { useAppStore } from "@/store/useAppStore";
 import { showModal, showConfirm, showAlert } from "@/components/ui/Modal";
-import * as go from "../../wailsjs/go/main/App";
+import * as go from "@/lib/api";
 import type { FileNode } from "@/types";
 import { clearAutosaveStatus, ensureSaved, cancelPendingSave } from "@/hooks/useAutosave";
 import { initCodeMirror } from "@/components/CodeMirrorEditor";
@@ -320,6 +320,11 @@ export async function loadFileTree() {
   } catch (err) {
     console.error("Error loading file tree:", err);
   }
+}
+
+/** Só para testes: a próxima carga volta a ser tratada como primeira. */
+export function resetSidebarForTests() {
+  lastTreeSignature = null;
 }
 
 function countNotes(nodes: FileNode[]): number {

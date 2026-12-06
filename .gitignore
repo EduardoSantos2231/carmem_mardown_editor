@@ -19,3 +19,8 @@ Thumbs.db
 # Development
 frontend/tsconfig.tsbuildinfo
 carmem
+
+# Testes
+frontend/coverage
+frontend/playwright-report
+frontend/test-results

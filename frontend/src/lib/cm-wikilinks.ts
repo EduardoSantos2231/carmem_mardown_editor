@@ -5,7 +5,7 @@ import { showConfirm, showAlert } from "@/components/ui/Modal";
 import { initCodeMirror } from "@/components/CodeMirrorEditor";
 import { saveNow, clearAutosaveStatus } from "@/hooks/useAutosave";
 import { loadFileTree } from "@/components/Sidebar";
-import * as go from "../../wailsjs/go/main/App";
+import * as go from "@/lib/api";
 import "./wikilink.css";
 
 const wikiRegex = /\[\[([^\]]+)\]\]/g;

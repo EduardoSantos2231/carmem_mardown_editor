@@ -1,0 +1,52 @@
+import * as go from "../../wailsjs/go/main/App";
+import {
+  EventsOn as wailsEventsOn,
+  Quit as wailsQuit,
+} from "../../wailsjs/runtime/runtime";
+import type { FileNode, UpdateInfo } from "@/types";
+
+/**
+ * Única porta de entrada para o backend Go.
+ *
+ * Componentes não importam `wailsjs` diretamente: assim os testes trocam esta
+ * fachada por um cofre falso e o app real continua usando os bindings.
+ */
+
+export interface GraphNode {
+  id: string;
+  name: string;
+  path: string;
+  linkCount: number;
+}
+
+export interface GraphEdge {
+  source: string;
+  target: string;
+}
+
+export interface GraphData {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}
+
+export const GetConfig = go.GetConfig;
+export const SetTheme = go.SetTheme;
+export const GetFileTree = go.GetFileTree as () => Promise<FileNode[]>;
+export const CreateFile = go.CreateFile;
+export const CreateFolder = go.CreateFolder;
+export const ReadFile = go.ReadFile;
+export const WriteFile = go.WriteFile;
+export const Delete = go.Delete;
+export const Rename = go.Rename;
+export const MoveFile = go.MoveFile;
+export const FileExists = go.FileExists;
+export const ResolveLink = go.ResolveLink;
+export const CheckUpdate = go.CheckUpdate as () => Promise<UpdateInfo>;
+export const GetGraphData = go.GetGraphData as () => Promise<GraphData>;
+
+export const EventsOn = wailsEventsOn as (
+  eventName: string,
+  callback: (...args: unknown[]) => void
+) => () => void;
+
+export const Quit = wailsQuit;

@@ -12,9 +12,14 @@ import SearchPalette from "@/components/SearchPalette";
 import UpdateAlert from "@/components/UpdateAlert";
 import StatusBar from "@/components/StatusBar";
 import Modal from "@/components/ui/Modal";
-import * as go from "../wailsjs/go/main/App";
+import * as go from "@/lib/api";
 
 let initialized = false;
+
+/** Só para testes: permite montar o App mais de uma vez no mesmo módulo. */
+export function resetAppForTests() {
+  initialized = false;
+}
 
 export default function App() {
   const showGraph = useAppStore((s) => s.showGraph);

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import Icon from "@/components/ui/Icon";
 import { useAppStore } from "@/store/useAppStore";
 import { zoomIn, zoomOut, resetZoom } from "@/hooks/useZoom";
-import * as go from "../../wailsjs/go/main/App";
+import * as go from "@/lib/api";
 
 export default function StatusBar() {
   const saveStatus = useAppStore((s) => s.saveStatus);
