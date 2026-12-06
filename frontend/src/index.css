@@ -170,7 +170,7 @@ button {
   padding: 0 0.5rem 0.5rem;
 }
 .side[data-collapsed="true"] .tree {
-  padding: 0 0.25rem;
+  display: none;
 }
 .sec-label {
   display: flex;

@@ -122,7 +122,8 @@ Busca no conteúdo está marcada como “em breve”.
 
 ## Sidebar
 
-- **260px ↔ trilho de 56px**, com os rótulos sumindo e o botão girando.
+- **260px ↔ trilho de 56px**: minimizada, só o botão de toggle aparece —
+  sem árvore, busca, marca ou rodapé.
 - Clique na linha seleciona; clicar de novo desmarca; o caret expande sem mexer
   na seleção; Esc e clique no vazio também desmarcam.
 - **Clique direito** abre Ações: Abrir, Duplicar, Renomear, Mover… (em breve),
