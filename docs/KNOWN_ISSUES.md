@@ -18,9 +18,10 @@ nó não. Rótulos também não são desenhados nesse modo.
 
 ### 3. Hulls recalculados a cada frame
 
-Os círculos de pasta (centroide + raio) são recalculados a cada repaint,
-inclusive durante o arraste. Custo O(nós × profundidade). Em cofres grandes
-vale memoizar por posição.
+Os grupos de pasta são indexados uma vez, mas centroide e raio ainda são
+recalculados a cada repaint e a cada tick da força de separação
+(O(nós) + O(pastas²) por tick). Em cofres muito grandes, vale memoizar por
+posição/frame.
 
 ### 4. Filtro só de primeiro nível
 
@@ -47,6 +48,20 @@ acompanham o zoom da fonte raiz.
 
 `GetGraphData` não cacheia erro, mas a UI mostra “Crie sua primeira nota” até o
 próximo `graphVersion` (save ou mudança de árvore).
+
+### 9. Menores conhecidos do editor
+
+- Auto-pareamento de runs de 3+ (`***`, `~~~`, `===`) adiciona um caractere
+  extra; a semântica de HR/fence/setext costuma continuar válida.
+- Fence logo depois de um checkbox de task (`- [ ] ```) não usa o atalho de
+  fechamento automático.
+- No widget de tabela, imagem dentro de link (`[![alt](img)](url)`) não mostra
+  o texto alternativo.
+- Célula de tabela em edição mostra o markdown cru; a formatação interna volta
+  ao confirmar. Editar separador/alinhamento/colunas ainda exige o modo cru.
+- A célula em edição só entra no documento ao confirmar (Enter, Tab, blur ou
+  clique fora). Fechar a janela com o input ativo pode perder o texto ainda não
+  confirmado.
 
 ## Fora do escopo por ora
 

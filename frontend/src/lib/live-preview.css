@@ -97,10 +97,64 @@
 .cm-live-list-item {
   padding-left: 1.5rem !important;
 }
+.cm-live-bullet {
+  display: inline-block;
+  min-width: 0.6em;
+  margin-right: 0.45rem;
+  color: var(--color-accent) !important;
+  font-weight: 700;
+  text-align: center;
+}
+.cm-live-list-number {
+  color: var(--color-ink-muted) !important;
+  font-style: normal !important;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
 .cm-live-math {
   font-family: var(--font-mono) !important;
   color: var(--color-ink-muted) !important;
 }
 .cm-line.cm-live-math-line {
   background: var(--color-ground) !important;
+}
+.cm-live-task-checkbox {
+  margin: 0 0.4rem 0 0;
+  vertical-align: -0.1em;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+.cm-live-subscript {
+  font-size: 0.75em !important;
+  vertical-align: sub;
+}
+.cm-live-superscript {
+  font-size: 0.75em !important;
+  vertical-align: super;
+}
+.cm-live-highlight {
+  background: var(--color-accent-soft);
+  border-radius: var(--radius-xs);
+  padding: 0.05em 0.15em;
+}
+.cm-live-link-ref,
+.cm-live-link-ref *,
+.cm-live-html-block {
+  color: var(--color-ink-faint) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 0.8125rem !important;
+  text-decoration: none !important;
+}
+.cm-live-html-tag {
+  color: var(--color-ink-faint) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 0.85em !important;
+}
+.cm-line.cm-live-frontmatter-line,
+.cm-line.cm-live-frontmatter-line * {
+  background: var(--color-ground) !important;
+  color: var(--color-ink-muted) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 0.8125rem !important;
+  font-weight: 400 !important;
 }

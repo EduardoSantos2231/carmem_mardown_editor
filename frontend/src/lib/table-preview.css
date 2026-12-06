@@ -15,12 +15,37 @@
 
 .cm-live-table th,
 .cm-live-table td {
+  position: relative;
   min-width: 5rem;
   padding: 0.25rem 0.625rem;
   border: 1px solid var(--color-hairline);
   color: var(--color-ink);
   vertical-align: top;
   overflow-wrap: anywhere;
+}
+
+.cm-live-table td.cm-live-table-cell-active,
+.cm-live-table th.cm-live-table-cell-active {
+  outline: 0.125rem solid var(--color-accent);
+  outline-offset: -0.125rem;
+  background: var(--color-accent-soft);
+}
+
+.cm-live-table-cell-input {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  padding: 0.25rem 0.625rem;
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-align: inherit;
 }
 
 .cm-live-table th {
@@ -43,4 +68,23 @@
 .cm-live-table .cm-live-math {
   color: var(--color-ink);
   font-family: var(--font-mono);
+}
+
+.cm-live-table .cm-live-image {
+  color: var(--color-ink-muted);
+  font-style: italic;
+}
+
+.cm-line.cm-live-table-source-line {
+  background: var(--color-ground) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 0.8125rem !important;
+}
+
+.cm-live-table-source-header {
+  font-weight: 600 !important;
+}
+
+.cm-live-table-delimiter {
+  color: var(--color-ink-faint) !important;
 }

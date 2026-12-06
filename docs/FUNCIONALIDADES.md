@@ -8,7 +8,19 @@ em links, código e destaque).
 - **Sem números de linha** — a coluna de texto começa a ~24px da sidebar.
 - **Matemática** — `$...$` inline e `$$...$$` em bloco, renderizados com KaTeX.
 - **Tabelas GFM** — renderizadas como tabela, com alinhamento por coluna.
+  Clicar numa célula abre um input sobre ela; a tabela continua renderizada.
+  `Tab`/`Shift-Tab` andam entre células, `Enter` desce e, no limite, criam linha.
+  Esc cancela; clicar fora confirma.
 - **Código** — blocos e inline em JetBrains Mono, com a linguagem respeitada.
+- **Task lists** — `- [ ]` / `- [x]` viram checkbox clicável; o clique atualiza
+  o documento.
+- **Frontmatter** — `---` no topo vira bloco de metadados, não título.
+- **Símbolos extras** — `<https://...>` e URL solta em estilo de link; `~sub~`,
+  `^sup^` e `==destaque==` formatados.
+- **Listas** — itens não ordenados usam `•`, `◦`, `▪` por nível; ordenados têm
+  números tabulares. No modo marcação, a linha do cursor revela o `-`/`*`/`+`
+  cru para edição; nas demais, o bullet continua visual. Task lists continuam
+  cruas no modo marcação (`- [ ]` / `1. [ ]`), sem bullet ou número estilizado.
 
 ### O olho: renderizado ↔ marcação
 
@@ -20,8 +32,29 @@ O botão da toolbar alterna a nota inteira:
 | marcação | o markdown cru, símbolo por símbolo |
 
 O editor continua **editável** nos dois estados; o olho não é modo leitura. No
-modo renderizado, tocar numa fórmula ou tabela revela o markdown daquele bloco
-para edição (padrão Obsidian).
+modo renderizado, tocar numa fórmula revela o markdown dela; clicar numa célula
+de tabela abre o editor da célula sem desmontar a tabela.
+
+### Tabela por célula
+
+- O clique abre a célula com o markdown cru (`**x**`, `[[Nota]]`) num input
+  sobreposto; o resto da tabela continua formatado.
+- `Enter` confirma e desce; `Tab`/`Shift-Tab` confirmam e andam para os lados.
+  Na última célula/linha, uma linha nova é criada.
+- `Esc` cancela; clicar fora confirma.
+- Pipe digitado dentro da célula vira `\|` para não quebrar a tabela. Para
+  separador, alinhamento e colunas, use o olho e edite o markdown cru.
+- Cursor de texto entrando na tabela pelo teclado ainda revela o cru; o clique
+  de célula mantém a tabela renderizada.
+
+### Auto-fechamento
+
+- Digitar ` ``` ` no início da linha cria o bloco já com a cerca de fechamento;
+  o cursor fica após a abertura para digitar a linguagem.
+- Enter numa cerca aberta insere o fechamento.
+- `**`, `~~`, `==` e `[[` fecham sozinhos; digitar o fechamento de novo apenas
+  atravessa o par, e Backspace entre o par vazio remove os dois.
+- Cercas em listas e citações preservam o prefixo (`> `, indentação).
 
 ## Autosave
 
@@ -48,7 +81,9 @@ gravidade.
 
 - **Nós arrastáveis**: `fx/fy` com reaquecimento; ao soltar, a simulação esfria
   animada, com inércia do gesto.
-- **Círculos de pasta**: tracejado por pasta, aninhado quando há subpastas.
+- **Círculos de pasta**: tracejado por pasta; só pastas aninhadas se contêm.
+  Pastas independentes são separadas pela física e por um passe final, sem
+  sobreposição.
 - **Filtro por pasta** (chips) quando há 2+ pastas.
 - **Zoom** (85% / ajustar / 145%) e pan.
 - **Clique** abre a nota; nós fora do filtro não respondem.
