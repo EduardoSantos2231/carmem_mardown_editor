@@ -3,6 +3,7 @@ package services
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -199,5 +200,33 @@ func TestGraphDataTruncatesHugeVault(t *testing.T) {
 	}
 	if len(data.Edges) != maxGraphEdges || data.TotalEdges != totalEdges {
 		t.Fatalf("arestas: %d/%d", len(data.Edges), data.TotalEdges)
+	}
+}
+
+func TestIndexRecognizesVaultInsideCarmemHome(t *testing.T) {
+	root := filepath.Join(t.TempDir(), ".carmem", "documents")
+	writeVaultFile(t, root, "Nota.md", "# Nota")
+
+	idx := NewVaultIndex(NewFileService(root))
+	graph := idx.GraphData()
+	if len(graph.Nodes) != 1 {
+		t.Fatalf("cofre dentro de ~/.carmem deve ser reconhecido: %+v", graph.Nodes)
+	}
+	if stats := idx.Stats(); stats.Notes != 1 {
+		t.Fatalf("stats: %+v", stats)
+	}
+}
+
+func TestIndexIgnoresInternalCarmemInsideVault(t *testing.T) {
+	idx, root := newIndex(t)
+	writeVaultFile(t, root, "Nota.md", "# Nota")
+	writeVaultFile(t, root, ".carmem/internal.md", "# interno")
+
+	if err := idx.Rebuild(); err != nil {
+		t.Fatal(err)
+	}
+	graph := idx.GraphData()
+	if len(graph.Nodes) != 1 || !strings.HasSuffix(graph.Nodes[0].Path, "Nota.md") {
+		t.Fatalf("só a nota real deve aparecer: %+v", graph.Nodes)
 	}
 }

@@ -99,7 +99,7 @@ func (idx *VaultIndex) Rebuild() error {
 	if err != nil {
 		return err
 	}
-	paths := collectNotePaths(tree)
+	paths := collectNotePaths(tree, idx.root)
 	sort.Strings(paths)
 
 	notes := make(map[string]*IndexedNote, len(paths))
@@ -134,7 +134,7 @@ func (idx *VaultIndex) UpdateFile(p string) error {
 		idx.mu.Unlock()
 		return nil
 	}
-	if !strings.HasSuffix(strings.ToLower(p), ".md") || isIgnoredPath(p) {
+	if !strings.HasSuffix(strings.ToLower(p), ".md") || isIgnoredPath(p, idx.root) {
 		return nil
 	}
 
@@ -293,7 +293,7 @@ func sortNodes(nodes []GraphNode) {
 func (idx *VaultIndex) recomputeLocked() {
 	idx.byBase = make(map[string][]string, len(idx.notes))
 	for p, n := range idx.notes {
-		if isIgnoredPath(p) {
+		if isIgnoredPath(p, idx.root) {
 			continue
 		}
 		idx.byBase[strings.ToLower(n.Name)] = append(idx.byBase[strings.ToLower(n.Name)], p)
@@ -401,26 +401,33 @@ func candidateScore(sourceDir, candidate string) int {
 	return n
 }
 
-func collectNotePaths(nodes []FileNode) []string {
+func collectNotePaths(nodes []FileNode, root string) []string {
 	var out []string
 	for _, n := range nodes {
 		if n.IsDir {
-			out = append(out, collectNotePaths(n.Children)...)
+			out = append(out, collectNotePaths(n.Children, root)...)
 			continue
 		}
-		if strings.HasSuffix(strings.ToLower(n.Name), ".md") && !isIgnoredPath(n.Path) {
+		if strings.HasSuffix(strings.ToLower(n.Name), ".md") && !isIgnoredPath(n.Path, root) {
 			out = append(out, n.Path)
 		}
 	}
 	return out
 }
 
-func isIgnoredPath(p string) bool {
-	clean := "/" + strings.TrimPrefix(p, "/")
-	return strings.Contains(clean, "/.git/") ||
-		strings.Contains(clean, "/node_modules/") ||
-		strings.Contains(clean, "/.carmem/") ||
-		strings.HasSuffix(clean, "/.carmem")
+func isIgnoredPath(p, root string) bool {
+	rel := strings.TrimPrefix(
+		filepath.ToSlash(p),
+		strings.TrimSuffix(filepath.ToSlash(root), "/")+"/",
+	)
+	// Fora da raiz não é problema do índice; não ignorar por causa de um
+	// ancestral chamado .carmem/.git.
+	if rel == filepath.ToSlash(p) {
+		return false
+	}
+	return rel == ".git" || strings.HasPrefix(rel, ".git/") ||
+		rel == "node_modules" || strings.HasPrefix(rel, "node_modules/") ||
+		rel == ".carmem" || strings.HasPrefix(rel, ".carmem/")
 }
 
 func parseNote(p, content string) *IndexedNote {
