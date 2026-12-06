@@ -618,6 +618,80 @@ button {
   cursor: pointer;
 }
 
+/* ── Abas ────────────────────────────────────────────────────── */
+.tabbar {
+  height: 41px;
+  flex: 0 0 41px;
+  display: flex;
+  align-items: stretch;
+  border-bottom: var(--hairline) solid var(--color-hairline);
+  background: var(--color-ground);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-scroll) transparent;
+}
+.tab-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+  max-width: 15rem;
+  height: 40px;
+  padding: 0 0.5rem 0 0.75rem;
+  border-right: var(--hairline) solid var(--color-hairline);
+  color: var(--color-ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+.tab-item:hover { color: var(--color-ink); }
+.tab-item[data-active="true"] {
+  color: var(--color-ink);
+  background: var(--color-surface);
+  font-weight: var(--font-weight-medium);
+}
+.tab-item[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0;
+  height: 2px;
+  background: var(--color-accent);
+  border-radius: var(--radius-full);
+}
+.tab-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: var(--radius-full);
+  background: var(--color-warning);
+}
+.tab-dot[data-error="true"] { background: var(--color-danger); }
+.tab-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tab-close {
+  border: 0;
+  background: transparent;
+  color: var(--color-ink-faint);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1;
+  padding: 2px 0.25rem;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+.tab-close:hover {
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+
 /* ── Grafo ────────────────────────────────────────────────────── */
 .graph-wrap {
   position: relative;

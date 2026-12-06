@@ -65,6 +65,23 @@ Grava 2s depois da última tecla, com as escritas **serializadas** em cadeia.
   descartar o buffer.
 - Status na barra inferior: Salvo / Salvando… / Não salvo.
 
+## Abas
+
+A partir de duas notas abertas, uma tab bar aparece acima do editor.
+
+- **Uma `EditorView`** e um `EditorState` por aba: trocar preserva texto, cursor,
+  seleção e undo.
+- **Aba ativa** tem sublinhado esmeralda; **suja** tem ponto âmbar; **falha de
+  save** tem ponto vermelho.
+- O `×` fecha a aba salvando antes. Se o disco recusar, a aba continua aberta
+  com o texto e o erro.
+- Abrir pela sidebar, busca, wikilink ou grafo **ativa ou cria** a aba; nunca
+  destrói a nota atual.
+- Renomear/mover atualiza o path e o nome das abas; excluir fecha as abas do
+  path removido; trocar de cofre e fechar a janela salvam todas.
+- A tab bar some no grafo; abrir um nó volta ao editor com a aba ativa.
+- Atalhos: `Ctrl+Tab`, `Ctrl+Shift+Tab`, `Ctrl+W`, `Ctrl+1..9`, `Ctrl+S`.
+
 ## Wikilinks
 
 `[[Nota]]`, `[[Nota|apelido]]` e `[[Nota#Seção]]` resolvem para o arquivo
@@ -190,7 +207,7 @@ Escolher um arquivo desbloqueia.
 ## Limitações
 
 1. Sem imagens em Markdown.
-2. Um arquivo aberto por vez (sem abas).
+2. Abas não são restauradas ao reiniciar e ainda não há reorder por drag.
 3. Sem sincronização em nuvem nem plugins.
 4. Canvas (>800 nós) sem arraste de nó.
 5. Grafo truncado em 5.000 nós / 20.000 arestas; ainda sem overview agregado.
@@ -200,7 +217,8 @@ Escolher um arquivo desbloqueia.
 ## Roadmap
 
 - Temas além de claro/escuro (o sistema de tokens já suporta).
-- Imagens inline, abas, sync, plugins.
+- Restaurar abas ao reabrir, reorder por drag e abrir link externo em aba.
+- Imagens inline, sync, plugins.
 - Overview agregado do grafo, grafo local e setas em LOD (G1b).
 - Arraste no canvas e filtro por subpasta.
 

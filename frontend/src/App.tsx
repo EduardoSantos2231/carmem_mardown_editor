@@ -5,6 +5,7 @@ import { initAutosaveStatus, initCloseGuard } from "@/hooks/useAutosave";
 import { setupKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import Sidebar, { loadFileTree, initSidebar } from "@/components/Sidebar";
 import Toolbar, { initContextPanel } from "@/components/Toolbar";
+import TabBar from "@/components/TabBar";
 import EditorContainer from "@/components/EditorContainer";
 import GraphView from "@/components/GraphView";
 import ContextPanel from "@/components/ContextPanel";
@@ -36,7 +37,8 @@ export default function App() {
         <Sidebar />
         <div id="main" className="main-col">
           <Toolbar />
-          <div style={{ display: showGraph ? "none" : "flex" }} className="flex-1 min-h-0">
+          <div style={{ display: showGraph ? "none" : "flex" }} className="flex-1 min-h-0 flex-col">
+            <TabBar />
             <EditorContainer />
           </div>
           <div style={{ display: showGraph ? "flex" : "none" }} className="flex-1 min-h-0">

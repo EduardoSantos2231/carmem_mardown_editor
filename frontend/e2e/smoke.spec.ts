@@ -117,3 +117,140 @@ test("grafo mostra direção das arestas e legenda no hover", async ({ page }) =
   await expect(page.locator(".graph-hover")).toContainText("Bem-vindo");
   await expect(page.locator(".graph-hover")).toContainText("entrada");
 });
+
+test("abre duas notas, preserva conteúdo e undo ao alternar", async ({ page }) => {
+  await openWelcome(page);
+  const editor = page.locator(".cm-content");
+  await editor.click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("\n\nABA A");
+
+  await page.locator(".tree-row", { hasText: "Projetos.md" }).click();
+  await expect(page.locator(".tabbar")).toBeVisible();
+  await expect(page.locator(".tab-item")).toHaveCount(2);
+  await expect(editor).toContainText("Projetos");
+
+  await page.locator('[data-tab-path="/vault/Bem-vindo.md"]').click();
+  await expect(editor).toContainText("ABA A");
+
+  await editor.click();
+  await page.keyboard.press("Control+z");
+  await expect(editor).not.toContainText("ABA A");
+});
+
+test("wikilink atualiza a seleção da sidebar", async ({ page }) => {
+  await openWelcome(page);
+  await page.locator(".cm-wikilink", { hasText: "Projetos" }).click();
+
+  await expect(page.locator(".crumbs")).toContainText("Projetos.md");
+  await expect(page.locator('.tree-row[data-active="true"]')).toContainText(
+    "Projetos.md"
+  );
+});
+
+test("renomear nota aberta atualiza a aba", async ({ page }) => {
+  await openWelcome(page);
+  await page.locator(".tree-row", { hasText: "Projetos.md" }).click();
+  await page.locator(".tree-row", { hasText: "Bem-vindo.md" }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Renomear" }).click();
+  const input = page.locator(".modal-input");
+  await input.fill("Bem-vindo 2.md");
+  await page.getByRole("button", { name: "OK" }).click();
+
+  await expect(
+    page.locator('[data-tab-path="/vault/Bem-vindo 2.md"]')
+  ).toBeVisible();
+});
+
+test("excluir nota aberta fecha a aba e ativa a vizinha", async ({ page }) => {
+  await openWelcome(page);
+  await page.locator(".tree-row", { hasText: "Projetos.md" }).click();
+  await page.locator(".tree-row", { hasText: "Projetos.md" }).click({ button: "right" });
+  await page.getByText("Excluir nota").click();
+  await page.getByRole("button", { name: "Confirmar" }).click();
+
+  await expect(
+    page.locator('[data-tab-path="/vault/Projetos.md"]')
+  ).toHaveCount(0);
+  await expect(page.locator(".crumbs")).toContainText("Bem-vindo.md");
+  await expect(page.locator('.tree-row[data-active="true"]')).toContainText(
+    "Bem-vindo.md"
+  );
+});
+
+test("Ctrl+W fecha a aba ativa", async ({ page }) => {
+  await openWelcome(page);
+  await page.locator(".tree-row", { hasText: "Projetos.md" }).click();
+  await expect(page.locator(".tab-item")).toHaveCount(2);
+
+  await page.keyboard.press("Control+w");
+
+  await expect(page.locator(".tabbar")).toHaveCount(0);
+  await expect(page.locator(".crumbs")).toContainText("Bem-vindo.md");
+});
+
+test("fechar aba suja com falha de save mantém a aba", async ({ page }) => {  await openWelcome(page);
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("\n\nNÃO PODE PERDER");
+
+  await page.locator(".tree-row", { hasText: "Projetos.md" }).click();
+  await page.locator('[data-tab-path="/vault/Bem-vindo.md"]').click();
+  await page.evaluate(() => {
+    if (window.__carmemTest) {
+      window.__carmemTest.vault.failWriteError = new Error("disco cheio");
+    }
+  });
+  await page.locator('[data-tab-path="/vault/Bem-vindo.md"] .tab-close').click();
+
+  await expect(page.getByText("Não foi possível salvar")).toBeVisible();
+  await expect(page.locator('[data-tab-path="/vault/Bem-vindo.md"]')).toBeVisible();
+  await expect(page.locator(".cm-content")).toContainText("NÃO PODE PERDER");
+});
+
+test("autosave grava cada aba no seu arquivo", async ({ page }) => {
+  await openWelcome(page);
+  const editor = page.locator(".cm-content");
+  await editor.click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("\n\nTEXTO A");
+
+  await page.locator(".tree-row", { hasText: "Projetos.md" }).click();
+  await editor.click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("\n\nTEXTO B");
+
+  await expect
+    .poll(async () => {
+      const writes = await page.evaluate(
+        () => window.__carmemTest?.vault.writes ?? []
+      );
+      return (
+        writes.some((write) => write.content.includes("TEXTO A")) &&
+        writes.some((write) => write.content.includes("TEXTO B"))
+      );
+    })
+    .toBe(true);
+});
+
+test("Ctrl+Tab alterna entre abas", async ({ page }) => {
+  await openWelcome(page);
+  await page.locator(".tree-row", { hasText: "Projetos.md" }).click();
+  await expect(page.locator(".crumbs")).toContainText("Projetos.md");
+
+  await page.keyboard.press("Control+Tab");
+  await expect(page.locator(".crumbs")).toContainText("Bem-vindo.md");
+
+  await page.keyboard.press("Control+Shift+Tab");
+  await expect(page.locator(".crumbs")).toContainText("Projetos.md");
+});
+
+test("fechar a última aba bloqueia o editor", async ({ page }) => {
+  await openWelcome(page);
+  await page.keyboard.press("Control+w");
+
+  await expect(page.locator(".tab-item")).toHaveCount(0);
+  await expect(
+    page.getByText("Selecione ou crie uma nota na barra lateral")
+  ).toBeVisible();
+});
