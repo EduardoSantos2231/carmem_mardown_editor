@@ -5,8 +5,17 @@ import { useAppStore } from "@/store/useAppStore";
 import { showModal, showConfirm, showAlert } from "@/components/ui/Modal";
 import * as go from "@/lib/api";
 import type { FileNode } from "@/types";
-import { clearAutosaveStatus, ensureSaved, cancelPendingSave, rememberLinkSignature } from "@/hooks/useAutosave";
-import { initCodeMirror } from "@/components/CodeMirrorEditor";
+import { clearAutosaveStatus, ensureSaved, cancelTabSavesUnder, rememberLinkSignature } from "@/hooks/useAutosave";
+import {
+  closeAllTabs,
+  closeTabsUnder,
+  getTabContent,
+  getTabPaths,
+  openTab,
+  reloadTab,
+  renameTabsUnder,
+  tabExists,
+} from "@/lib/editor-tabs";
 
 const SIDEBAR_STORAGE_KEY = "carmem-sidebar-visible";
 
@@ -137,6 +146,8 @@ function relativeHint(path: string) {
 /** Renomear/mover atualiza o caminho aberto em vez de fechar o editor. */
 function remapPaths(oldPath: string, newPath: string) {
   const store = useAppStore.getState();
+  renameTabsUnder(oldPath, newPath);
+
   const map = (p: string | null) =>
     !p
       ? p
@@ -146,24 +157,13 @@ function remapPaths(oldPath: string, newPath: string) {
           ? newPath + p.slice(oldPath.length)
           : p;
 
-  const cur = store.currentFilePath;
-  const next = map(cur);
-  if (cur && next && next !== cur) {
-    store.setCurrentFile(next, next.split("/").pop() || "");
-  }
-
   const sel = store.selectedPath;
   const nextSel = map(sel);
   if (sel && nextSel && nextSel !== sel) store.setSelectedPath(nextSel);
 }
 
 function resetEditorIf(path: string) {
-  const store = useAppStore.getState();
-  if (store.currentFilePath === path || store.currentFilePath?.startsWith(path + "/")) {
-    store.clearCurrentFile();
-    store.setEditorLocked(true);
-    clearAutosaveStatus();
-  }
+  closeTabsUnder(path);
 }
 
 export async function chooseVault() {
@@ -184,8 +184,8 @@ export async function chooseVault() {
       theme: config.theme as "dark" | "light",
       documents: config.documents,
     });
+    closeAllTabs();
     store.clearCurrentFile();
-    store.setEditor(null);
     store.setEditorLocked(true);
     store.setSelectedPath(null);
     store.setShowGraph(false);
@@ -197,14 +197,18 @@ export async function chooseVault() {
   }
 }
 
-function createNote(parent: FileNode | null) {  const target = parent ? parent.path : selectionParent();
+function createNote(parent: FileNode | null) {
+  const target = parent ? parent.path : selectionParent();
   showModal(
     "Nova nota",
     "nome-da-nota.md",
     async (name) => {
       try {
-        await go.CreateFile(name, target);
+        const fileName = `${name.replace(/\.md$/i, "")}.md`;
+        await go.CreateFile(fileName, target);
         await loadFileTree();
+        const path = target ? `${target}/${fileName}` : fileName;
+        await openNode({ name: fileName, path, isDir: false });
       } catch (err) {
         showAlert("Não foi possível criar a nota", String(err));
       }
@@ -253,7 +257,7 @@ function renameNode(node: FileNode) {
         }
         await go.Rename(node.path, name);
         remapPaths(node.path, `${parentOf(node.path)}/${name}`);
-        await reloadIfBufferStale();
+        await reloadOpenTabsFromDisk();
         await loadFileTree();
       } catch (err) {
         showAlert("Não foi possível renomear", String(err));
@@ -281,14 +285,12 @@ function deleteNode(node: FileNode) {
     "Confirmar exclusão",
     `Tem certeza que deseja excluir "${node.name}"?`,
     async () => {
-      // só mexe no autosave quando a exclusão atinge a nota aberta
-      const cur = useAppStore.getState().currentFilePath;
-      if (cur && (cur === node.path || cur.startsWith(node.path + "/"))) {
-        await cancelPendingSave();
-      }
+      await cancelTabSavesUnder(node.path);
       await go.Delete(node.path);
       resetEditorIf(node.path);
-      useAppStore.getState().setSelectedPath(null);
+      if (!useAppStore.getState().currentFilePath) {
+        useAppStore.getState().setSelectedPath(null);
+      }
       await loadFileTree();
     },
     null,
@@ -434,7 +436,7 @@ function FileTreeItem({
       const name = draggedPath.split("/").pop() || "";
       await go.MoveFile(draggedPath, node.path);
       remapPaths(draggedPath, `${node.path}/${name}`);
-      await reloadIfBufferStale();
+      await reloadOpenTabsFromDisk();
       await loadFileTree();
     } catch (err) {
       console.error("Error moving file:", err);
@@ -548,20 +550,18 @@ async function handleClick(node: FileNode, isSelected: boolean) {
   await openNode(node);
 }
 
-/** UpdateReferences reescreve links no disco: se a nota aberta mudou, recarrega. */
-async function reloadIfBufferStale() {
-  const store = useAppStore.getState();
-  const path = store.currentFilePath;
-  if (!path) return;
-  try {
-    const disk = await go.ReadFile(path);
-    const buffer = store.editor?.state.doc.toString() ?? "";
-    if (disk !== buffer) {
-      rememberLinkSignature(path, disk);
-      initCodeMirror(disk);
+/** UpdateReferences reescreve links no disco: abas abertas podem ficar velhas. */
+async function reloadOpenTabsFromDisk() {
+  for (const path of getTabPaths()) {
+    try {
+      const disk = await go.ReadFile(path);
+      if (disk !== getTabContent(path)) {
+        rememberLinkSignature(path, disk);
+        reloadTab(path, disk);
+      }
+    } catch {
+      // arquivo pode ter sido renomeado/movido: o remap já resolveu o caminho
     }
-  } catch {
-    // arquivo pode ter sido renomeado/movido: o remap já resolveu o caminho
   }
 }
 
@@ -573,20 +573,18 @@ export async function openPath(path: string) {
 export async function openNode(node: FileNode) {
   if (node.isDir || !node.name.endsWith(".md")) return;
   try {
-    if (!(await ensureSaved())) {
-      showAlert("Não foi possível salvar", "A nota atual não foi gravada. A troca foi cancelada.");
-      return;
-    }
-    const content = await go.ReadFile(node.path);
-    rememberLinkSignature(node.path, content);
     const store = useAppStore.getState();
     store.setSelectedPath(node.path);
-    store.setCurrentFile(node.path, node.name);
     store.setShowGraph(false);
-    clearAutosaveStatus();
-    store.setSaveStatus("saved");
-    store.setEditorLocked(false);
-    initCodeMirror(content);
+
+    if (!tabExists(node.path)) {
+      const content = await go.ReadFile(node.path);
+      rememberLinkSignature(node.path, content);
+      openTab(node.path, node.name, content);
+    } else {
+      openTab(node.path, node.name, "");
+    }
+    await loadFileTree();
   } catch (err) {
     console.error("Error reading file:", err);
   }

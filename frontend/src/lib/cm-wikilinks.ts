@@ -2,8 +2,8 @@ import { EditorView, Decoration, DecorationSet, ViewPlugin, ViewUpdate } from "@
 import { syntaxTree } from "@codemirror/language";
 import { useAppStore } from "@/store/useAppStore";
 import { showConfirm, showAlert } from "@/components/ui/Modal";
-import { initCodeMirror } from "@/components/CodeMirrorEditor";
-import { saveNow, clearAutosaveStatus, rememberLinkSignature } from "@/hooks/useAutosave";
+import { openTab } from "@/lib/editor-tabs";
+import { rememberLinkSignature } from "@/hooks/useAutosave";
 import { loadFileTree } from "@/components/Sidebar";
 import * as go from "@/lib/api";
 import "./wikilink.css";
@@ -73,18 +73,11 @@ async function handleWikiClick(view: EditorView, pos: number) {
 
       const resolved = await go.ResolveLink(linkName, currentPath);
       if (resolved) {
-        await saveNow();
         const content = await go.ReadFile(resolved);
         rememberLinkSignature(resolved, content);
         const name = resolved.split("/").pop() || linkName;
-        store.setCurrentFile(resolved, name);
-        clearAutosaveStatus();
-        store.setSaveStatus("saved");
-        store.setEditorLocked(false);
-            initCodeMirror(content);
+        openTab(resolved, name, content);
         await loadFileTree();
-        // a view antiga foi destruída por initCodeMirror
-        useAppStore.getState().editor?.focus();
       } else {
         const parentDir = currentPath ? currentPath.substring(0, currentPath.lastIndexOf("/")) : store.config?.documents || "";
         const fileName = linkName.endsWith(".md") ? linkName : linkName + ".md";
@@ -93,7 +86,6 @@ async function handleWikiClick(view: EditorView, pos: number) {
           `Deseja criar "${fileName}"?`,
           async () => {
             try {
-              await saveNow();
               await go.CreateFile(fileName, parentDir);
             } catch (err) {
               showAlert("Não foi possível criar a nota", String(err));
@@ -101,11 +93,7 @@ async function handleWikiClick(view: EditorView, pos: number) {
             }
             const createdPath = parentDir ? parentDir + "/" + fileName : fileName;
             rememberLinkSignature(createdPath, "");
-            store.setCurrentFile(createdPath, fileName);
-            clearAutosaveStatus();
-            store.setSaveStatus("saved");
-            store.setEditorLocked(false);
-                    initCodeMirror("");
+            openTab(createdPath, fileName, "");
             await loadFileTree();
           }
         );

@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import * as api from "@/lib/api";
 import { useAppStore } from "@/store/useAppStore";
+import { openTab } from "@/lib/editor-tabs";
 import {
   initCloseGuard,
+  markTabDirty,
   markUnsaved,
   rememberLinkSignature,
   resetAutosaveForTests,
@@ -83,6 +85,21 @@ describe("useAutosave", () => {
     await saveNow();
 
     expect(useAppStore.getState().graphVersion).toBe(before + 1);
+  });
+
+  it("salva cada aba no seu próprio path", async () => {
+    vi.useFakeTimers();
+    resetAutosaveForTests();
+    openTab("/vault/A.md", "A.md", "conteúdo A");
+    openTab("/vault/B.md", "B.md", "conteúdo B");
+
+    markTabDirty("/vault/A.md");
+    markTabDirty("/vault/B.md");
+    await vi.advanceTimersByTimeAsync(2000);
+
+    expect(api.WriteFile).toHaveBeenCalledWith("/vault/A.md", "conteúdo A");
+    expect(api.WriteFile).toHaveBeenCalledWith("/vault/B.md", "conteúdo B");
+    expect(useAppStore.getState().tabs.every((tab) => !tab.dirty)).toBe(true);
   });
 
   it("saveBeforeClose devolve true só quando o disco aceitou", async () => {
