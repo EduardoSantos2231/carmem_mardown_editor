@@ -127,6 +127,14 @@ export function initCloseGuard() {
         "Não foi possível salvar",
         "A janela continua aberta para você não perder o texto. Verifique o disco e tente novamente."
       );
+    } catch (err) {
+      // Se o próprio handshake falhar, libera a janela para tentar de novo.
+      try {
+        await go.AbortClose();
+      } catch {
+        // sem muito a fazer aqui além de manter a janela aberta
+      }
+      showAlert("Não foi possível fechar", String(err));
     } finally {
       closeInFlight = false;
     }

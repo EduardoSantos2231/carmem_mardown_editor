@@ -116,4 +116,21 @@ describe("useAutosave", () => {
     expect(api.AbortClose).toHaveBeenCalledTimes(1);
     expect(useAppStore.getState().hasUnsavedChanges).toBe(true);
   });
+
+  it("close guard libera o handshake se o próprio ConfirmClose falhar", async () => {
+    let handler: (() => Promise<void>) | undefined;
+    vi.mocked(api.EventsOn).mockImplementation((event, callback) => {
+      if (event === "before-close") handler = callback as () => Promise<void>;
+      return () => {};
+    });
+    initCloseGuard();
+    resetAutosaveForTests();
+    openWith("texto salvo");
+    markUnsaved();
+    vi.mocked(api.ConfirmClose).mockRejectedValueOnce(new Error("falha ao sair"));
+
+    await handler?.();
+
+    expect(api.AbortClose).toHaveBeenCalledTimes(1);
+  });
 });
