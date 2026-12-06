@@ -28,10 +28,12 @@ posição/frame.
 Os chips filtram pela pasta de topo; subpasta não é filtrável. Os círculos já
 são aninhados.
 
-### 5. Links recíprocos em uma direção
+### 5. Grafo grande é truncado, não agregado
 
-O grafo deduplica A→B e B→A numa aresta só. O painel de contexto lê as arestas
-como direcionadas, então uma das notas mostra `Entrada 0` mesmo recebendo link.
+O índice limita o canvas a 5.000 nós e 20.000 arestas para não estourar o
+WebView; acima disso o grafo mostra um aviso e uma amostra truncada. O overview
+agregado por pasta/comunidade (G1b) ainda não existe, então um cofre com 100k+
+notas não tem uma visão global útil.
 
 ### 6. CodeMirror após mudança de zoom
 

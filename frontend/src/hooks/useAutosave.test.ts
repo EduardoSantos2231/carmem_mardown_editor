@@ -4,6 +4,7 @@ import { useAppStore } from "@/store/useAppStore";
 import {
   initCloseGuard,
   markUnsaved,
+  rememberLinkSignature,
   resetAutosaveForTests,
   saveBeforeClose,
   saveNow,
@@ -58,6 +59,30 @@ describe("useAutosave", () => {
     await saveNow();
 
     expect(useAppStore.getState().hasUnsavedChanges).toBe(true);
+  });
+
+  it("não recarrega o grafo quando o texto não mudou links", async () => {
+    resetAutosaveForTests();
+    openWith("texto sem links");
+    rememberLinkSignature("/vault/Bem-vindo.md", "texto sem links");
+    const before = useAppStore.getState().graphVersion;
+
+    markUnsaved();
+    await saveNow();
+
+    expect(useAppStore.getState().graphVersion).toBe(before);
+  });
+
+  it("recarrega o grafo quando um link muda", async () => {
+    resetAutosaveForTests();
+    openWith("[[Projetos]]");
+    rememberLinkSignature("/vault/Bem-vindo.md", "texto sem links");
+    const before = useAppStore.getState().graphVersion;
+
+    markUnsaved();
+    await saveNow();
+
+    expect(useAppStore.getState().graphVersion).toBe(before + 1);
   });
 
   it("saveBeforeClose devolve true só quando o disco aceitou", async () => {

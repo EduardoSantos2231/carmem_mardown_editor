@@ -1,6 +1,6 @@
 import { fakeVault } from "./fakeVault";
 import type { FileNode, UpdateInfo } from "@/types";
-import type { GraphData } from "@/lib/api";
+import type { GraphData, GraphStats, NoteConnections } from "@/lib/api";
 
 /**
  * Implementação browser/E2E do backend. O Vite troca `@/lib/api` por este
@@ -55,6 +55,13 @@ export const CheckUpdate = async (): Promise<UpdateInfo> => ({
 });
 
 export const GetGraphData = async (): Promise<GraphData> => fakeVault.getGraphData();
+
+export const GetGraphStats = async (): Promise<GraphStats> =>
+  fakeVault.getGraphStats();
+
+export const GetNoteConnections = async (
+  path: string
+): Promise<NoteConnections> => fakeVault.getNoteConnections(path);
 
 export const AbortClose = async () => {
   fakeVault.abortCalls += 1;

@@ -1,5 +1,5 @@
 import type { FileNode } from "@/types";
-import type { GraphData } from "@/lib/api";
+import type { GraphData, GraphNode } from "@/lib/api";
 
 const ROOT = "/vault";
 
@@ -278,26 +278,76 @@ export class FakeVault {
       name: base(path).replace(/\.md$/i, ""),
       path,
       linkCount: 0,
+      inbound: 0,
+      outbound: 0,
     }));
-    const degree = new Map<string, number>();
-    const seen = new Set<string>();
-    const edges: { source: string; target: string }[] = [];
+    const edges = new Map<string, { source: string; target: string; count: number }>();
+    const inbound = new Map<string, Set<string>>();
+    const outbound = new Map<string, Set<string>>();
 
     for (const [path, content] of this.files) {
       for (const match of content.matchAll(/\[\[([^\]]+)\]\]/g)) {
         const target = this.resolveLink(match[1], path);
         if (!target || target === path) continue;
-        const key = [path, target].sort().join("|||");
-        if (seen.has(key)) continue;
-        seen.add(key);
-        edges.push({ source: path, target });
-        degree.set(path, (degree.get(path) ?? 0) + 1);
-        degree.set(target, (degree.get(target) ?? 0) + 1);
+        const key = `${path}\u0000${target}`;
+        const edge = edges.get(key);
+        if (edge) edge.count += 1;
+        else edges.set(key, { source: path, target, count: 1 });
+
+        const inSet = inbound.get(target) ?? new Set<string>();
+        inSet.add(path);
+        inbound.set(target, inSet);
+        const outSet = outbound.get(path) ?? new Set<string>();
+        outSet.add(target);
+        outbound.set(path, outSet);
       }
     }
 
-    for (const node of nodes) node.linkCount = degree.get(node.path) ?? 0;
-    return { nodes, edges };
+    for (const node of nodes) {
+      node.inbound = inbound.get(node.path)?.size ?? 0;
+      node.outbound = outbound.get(node.path)?.size ?? 0;
+      node.linkCount = node.inbound + node.outbound;
+    }
+
+    return {
+      nodes,
+      edges: [...edges.values()].sort((a, b) =>
+        a.source === b.source
+          ? a.target.localeCompare(b.target)
+          : a.source.localeCompare(b.source)
+      ),
+      totalNodes: nodes.length,
+      totalEdges: edges.size,
+      truncated: false,
+    };
+  }
+
+  getGraphStats() {
+    const graph = this.getGraphData();
+    return {
+      notes: this.files.size,
+      edges: graph.edges.length,
+      unresolved: 0,
+    };
+  }
+
+  getNoteConnections(path: string) {
+    const graph = this.getGraphData();
+    const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+    const backlinks = graph.edges
+      .filter((edge) => edge.target === path)
+      .map((edge) => byId.get(edge.source))
+      .filter((node): node is GraphNode => Boolean(node));
+    const outbound = graph.edges
+      .filter((edge) => edge.source === path)
+      .map((edge) => byId.get(edge.target))
+      .filter((node): node is GraphNode => Boolean(node));
+    return {
+      backlinks,
+      outbound,
+      inbound: backlinks.length,
+      outboundCount: outbound.length,
+    };
   }
 
   eventsOn(eventName: string, callback: (...args: unknown[]) => void) {

@@ -19,6 +19,8 @@ export const FileExists = vi.fn(fake.FileExists);
 export const ResolveLink = vi.fn(fake.ResolveLink);
 export const CheckUpdate = vi.fn(fake.CheckUpdate);
 export const GetGraphData = vi.fn(fake.GetGraphData);
+export const GetGraphStats = vi.fn(fake.GetGraphStats);
+export const GetNoteConnections = vi.fn(fake.GetNoteConnections);
 export const AbortClose = vi.fn(fake.AbortClose);
 export const ConfirmClose = vi.fn(fake.ConfirmClose);
 export const EventsOn = vi.fn(fake.EventsOn);
@@ -39,6 +41,8 @@ const all = {
   ResolveLink,
   CheckUpdate,
   GetGraphData,
+  GetGraphStats,
+  GetNoteConnections,
   AbortClose,
   ConfirmClose,
   EventsOn,

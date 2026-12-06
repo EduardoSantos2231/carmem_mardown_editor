@@ -95,3 +95,19 @@ test("fecha com célula de tabela ativa sem perder o texto", async ({ page }) =>
     writes.some((write) => write.content.includes("célula commitada antes de fechar"))
   ).toBe(true);
 });
+
+test("grafo mostra direção das arestas e legenda no hover", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ver grafo" }).click();
+
+  const ab = page.locator('[data-edge="/vault/Bem-vindo.md->/vault/Projetos.md"]');
+  const ba = page.locator('[data-edge="/vault/Projetos.md->/vault/Bem-vindo.md"]');
+  await expect(ab).toBeVisible();
+  await expect(ba).toBeVisible();
+  await expect(page.locator("path[marker-end]").first()).toBeVisible();
+
+  await page.locator('[data-node="/vault/Bem-vindo.md"]').hover();
+  await expect(page.locator(".graph-hover")).toContainText("Bem-vindo");
+  await expect(page.locator(".graph-hover")).toContainText("entradas");
+  await expect(page.locator(".graph-legend")).toContainText("A → B = A menciona B");
+});

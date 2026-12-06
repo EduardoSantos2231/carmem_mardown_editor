@@ -17,16 +17,35 @@ export interface GraphNode {
   name: string;
   path: string;
   linkCount: number;
+  inbound?: number;
+  outbound?: number;
 }
 
 export interface GraphEdge {
   source: string;
   target: string;
+  count?: number;
 }
 
 export interface GraphData {
   nodes: GraphNode[];
   edges: GraphEdge[];
+  totalNodes?: number;
+  totalEdges?: number;
+  truncated?: boolean;
+}
+
+export interface GraphStats {
+  notes: number;
+  edges: number;
+  unresolved: number;
+}
+
+export interface NoteConnections {
+  backlinks: GraphNode[];
+  outbound: GraphNode[];
+  inbound: number;
+  outboundCount: number;
 }
 
 export const GetConfig = go.GetConfig;
@@ -43,6 +62,10 @@ export const FileExists = go.FileExists;
 export const ResolveLink = go.ResolveLink;
 export const CheckUpdate = go.CheckUpdate as () => Promise<UpdateInfo>;
 export const GetGraphData = go.GetGraphData as () => Promise<GraphData>;
+export const GetGraphStats = go.GetGraphStats as () => Promise<GraphStats>;
+export const GetNoteConnections = go.GetNoteConnections as (
+  path: string
+) => Promise<NoteConnections>;
 export const AbortClose = go.AbortClose;
 export const ConfirmClose = go.ConfirmClose;
 
