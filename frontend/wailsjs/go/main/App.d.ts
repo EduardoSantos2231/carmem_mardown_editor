@@ -6,6 +6,8 @@ export function AbortClose():Promise<void>;
 
 export function CheckUpdate():Promise<services.UpdateInfo>;
 
+export function ChooseDocumentsFolder():Promise<string>;
+
 export function ConfirmClose():Promise<void>;
 
 export function CreateFile(arg1:string,arg2:string):Promise<void>;
@@ -33,6 +35,8 @@ export function ReadFile(arg1:string):Promise<string>;
 export function Rename(arg1:string,arg2:string):Promise<void>;
 
 export function ResolveLink(arg1:string,arg2:string):Promise<string>;
+
+export function SetDocumentsFolder(arg1:string):Promise<void>;
 
 export function SetTheme(arg1:string):Promise<void>;
 

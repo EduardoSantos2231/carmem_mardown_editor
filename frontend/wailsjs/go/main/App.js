@@ -10,6 +10,10 @@ export function CheckUpdate() {
   return window['go']['main']['App']['CheckUpdate']();
 }
 
+export function ChooseDocumentsFolder() {
+  return window['go']['main']['App']['ChooseDocumentsFolder']();
+}
+
 export function ConfirmClose() {
   return window['go']['main']['App']['ConfirmClose']();
 }
@@ -64,6 +68,10 @@ export function Rename(arg1, arg2) {
 
 export function ResolveLink(arg1, arg2) {
   return window['go']['main']['App']['ResolveLink'](arg1, arg2);
+}
+
+export function SetDocumentsFolder(arg1) {
+  return window['go']['main']['App']['SetDocumentsFolder'](arg1);
 }
 
 export function SetTheme(arg1) {

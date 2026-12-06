@@ -2,7 +2,10 @@ package main
 
 import (
 	"context"
+	"errors"
+	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 
 	"carmem/services"
@@ -51,6 +54,61 @@ func (a *App) GetConfig() map[string]string {
 
 func (a *App) SetTheme(theme string) error {
 	return a.configSvc.SetTheme(theme)
+}
+
+func validateDocumentsPath(p string) (string, error) {
+	p = strings.TrimSpace(p)
+	if p == "" {
+		return "", errors.New("pasta vazia")
+	}
+	abs, err := filepath.Abs(p)
+	if err != nil {
+		return "", errors.New("caminho inválido")
+	}
+	info, err := os.Stat(abs)
+	if err != nil {
+		return "", errors.New("pasta não encontrada")
+	}
+	if !info.IsDir() {
+		return "", errors.New("o caminho não é uma pasta")
+	}
+	return abs, nil
+}
+
+// ChooseDocumentsFolder abre o seletor nativo. Não troca nada; quem decide é
+// o frontend, depois de salvar a nota atual.
+func (a *App) ChooseDocumentsFolder() (string, error) {
+	if a.ctx == nil || a.configSvc == nil {
+		return "", errors.New("app não iniciado")
+	}
+	defaultDir := a.configSvc.GetDocumentsPath()
+	if _, err := os.Stat(defaultDir); err != nil {
+		defaultDir = ""
+	}
+	return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{
+		Title:                "Escolher cofre",
+		DefaultDirectory:     defaultDir,
+		CanCreateDirectories: true,
+	})
+}
+
+// SetDocumentsFolder troca o cofre ativo e recria os serviços que dependem da
+// raiz. A chamada só deve acontecer depois de saveNow no frontend.
+func (a *App) SetDocumentsFolder(path string) error {
+	if a.configSvc == nil || a.fileSvc == nil {
+		return errors.New("app não iniciado")
+	}
+	abs, err := validateDocumentsPath(path)
+	if err != nil {
+		return err
+	}
+	if err := a.configSvc.SetDocumentsPath(abs); err != nil {
+		return err
+	}
+	a.fileSvc = services.NewFileService(abs)
+	a.linkSvc = services.NewLinkService(abs, a.fileSvc)
+	a.graphSvc = services.NewGraphService(a.fileSvc)
+	return nil
 }
 
 func (a *App) GetFileTree() ([]services.FileNode, error) {
