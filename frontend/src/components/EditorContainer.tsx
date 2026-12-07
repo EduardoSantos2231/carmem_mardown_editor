@@ -3,14 +3,9 @@ import { useAppStore } from "@/store/useAppStore";
 
 export default function EditorContainer() {
   const isLocked = useAppStore((s) => s.isEditorLocked);
-  const panelHidden = useAppStore((s) => !s.contextPanelVisible);
 
   return (
-    <div
-      id="editor-container"
-      className="editor-wrap"
-      data-panel-hidden={panelHidden ? "true" : undefined}
-    >
+    <div id="editor-container" className="editor-wrap">
       <div className="paper">
         <div className="flex flex-1 min-w-0">
           <CodeMirrorEditor />
