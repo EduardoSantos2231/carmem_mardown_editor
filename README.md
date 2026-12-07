@@ -1,7 +1,7 @@
 # Carmem
 
 Um editor de Markdown para desktop que mantém suas notas em arquivos comuns.
-Escreva em abas, conecte notas com `[[links]]` e veja seu cofre como um mapa.
+Escreva em abas, conecte notas com `[[Nota]]` e veja seu cofre como um mapa.
 Tudo fica no seu computador.
 
 ![Editor do Carmem no tema claro, com abas, uma nota aberta e o painel de contexto](docs/images/readme/editor-light.png)
