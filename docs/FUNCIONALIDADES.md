@@ -12,7 +12,8 @@ em links, código e destaque).
   Clicar numa célula abre um input sobre ela; a tabela continua renderizada.
   `Tab`/`Shift-Tab` andam entre células, `Enter` desce e, no limite, criam linha.
   Esc cancela; clicar fora confirma.
-- **Código** — blocos e inline em JetBrains Mono, com a linguagem respeitada.
+- **Código** — blocos e inline em JetBrains Mono quando instalada, com fallback
+  para a fonte mono do sistema; a linguagem é respeitada.
 - **Task lists** — `- [ ]` / `- [x]` viram checkbox clicável; o clique atualiza
   o documento.
 - **Frontmatter** — `---` no topo vira bloco de metadados, não título.
