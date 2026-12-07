@@ -1,4 +1,9 @@
-import { Compartment, EditorState } from "@codemirror/state";
+import {
+  Compartment,
+  EditorState,
+  StateEffect,
+  StateField,
+} from "@codemirror/state";
 import { EditorView, basicSetup } from "codemirror";
 import { autocompletion } from "@codemirror/autocomplete";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
@@ -15,9 +20,23 @@ import { katexPlugin } from "@/lib/cm-katex";
 import { tableKeymap, tablePreviewField } from "@/lib/cm-table";
 
 const themeCompartment = new Compartment();
+const tabPathEffect = StateEffect.define<string>();
+const tabPathField = StateField.define<string>({
+  create: () => "",
+  update(value, transaction) {
+    for (const effect of transaction.effects) {
+      if (effect.is(tabPathEffect)) return effect.value;
+    }
+    return value;
+  },
+});
 const tabStates = new Map<string, EditorState>();
 let editorView: EditorView | null = null;
 let docChangedHandler: (path: string) => void = () => {};
+
+function withTabPath(state: EditorState, path: string) {
+  return state.update({ effects: tabPathEffect.of(path) }).state;
+}
 
 export function setTabDocChangedHandler(handler: (path: string) => void) {
   docChangedHandler = handler;
@@ -32,7 +51,7 @@ export function getEditorView() {
   return editorView;
 }
 
-function baseExtensions(path: string, theme: "dark" | "light") {
+function baseExtensions(theme: "dark" | "light") {
   return [
     basicSetup,
     autocompletion({ override: [() => null] }),
@@ -49,14 +68,17 @@ function baseExtensions(path: string, theme: "dark" | "light") {
     tablePreviewField,
     tableKeymap,
     wikiLinkPlugin,
+    tabPathField,
     EditorView.updateListener.of((update) => {
-      if (update.docChanged && path) docChangedHandler(path);
+      if (!update.docChanged) return;
+      const path = update.state.field(tabPathField);
+      if (path) docChangedHandler(path);
     }),
   ];
 }
 
 export function createBlankState(theme: "dark" | "light") {
-  return EditorState.create({ doc: "", extensions: baseExtensions("", theme) });
+  return EditorState.create({ doc: "", extensions: baseExtensions(theme) });
 }
 
 function createTabState(
@@ -64,10 +86,11 @@ function createTabState(
   content: string,
   theme: "dark" | "light"
 ) {
-  return EditorState.create({
+  const state = EditorState.create({
     doc: content,
-    extensions: baseExtensions(path, theme),
+    extensions: baseExtensions(theme),
   });
+  return withTabPath(state, path);
 }
 
 function withCurrentTheme(state: EditorState) {
@@ -181,27 +204,7 @@ export function closeAllTabs() {
   }
 }
 
-export function renameTabPath(oldPath: string, newPath: string, name: string) {
-  const state = tabStates.get(oldPath);
-  if (!state) return;
-  tabStates.delete(oldPath);
-  tabStates.set(newPath, state);
-
-  const store = useAppStore.getState();
-  store.setTabs(
-    store.tabs.map((tab) =>
-      tab.path === oldPath ? { ...tab, path: newPath, name } : tab
-    )
-  );
-  if (store.currentFilePath === oldPath) {
-    store.setCurrentFile(newPath, name);
-  }
-  if (store.selectedPath === oldPath) {
-    store.setSelectedPath(newPath);
-  }
-}
-
-/** Renomeia/move todos os paths abaixo de um prefixo (pasta). */
+/** Renomeia/move todos os paths abaixo de um prefixo (nota ou pasta). */
 export function renameTabsUnder(oldPrefix: string, newPrefix: string) {
   syncActiveState();
   const store = useAppStore.getState();
@@ -213,7 +216,7 @@ export function renameTabsUnder(oldPrefix: string, newPrefix: string) {
     const state = tabStates.get(tab.path);
     if (state) {
       tabStates.delete(tab.path);
-      tabStates.set(path, state);
+      tabStates.set(path, withTabPath(state, path));
     }
     return { ...tab, path, name: path.split("/").pop() || tab.name };
   });
@@ -221,6 +224,8 @@ export function renameTabsUnder(oldPrefix: string, newPrefix: string) {
   const current = store.currentFilePath;
   if (current && (current === oldPrefix || current.startsWith(oldPrefix + "/"))) {
     const path = newPrefix + current.slice(oldPrefix.length);
+    const state = tabStates.get(path);
+    if (state && editorView) editorView.setState(state);
     store.setCurrentFile(path, path.split("/").pop() || "");
   }
   const selected = store.selectedPath;

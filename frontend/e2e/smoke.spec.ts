@@ -148,6 +148,27 @@ test("wikilink atualiza a seleção da sidebar", async ({ page }) => {
   );
 });
 
+test("trocar de aba não multiplica handlers de wikilink", async ({ page }) => {
+  await openWelcome(page);
+  await page.locator(".tree-row", { hasText: "Projetos.md" }).click();
+
+  for (let i = 0; i < 3; i++) {
+    await page.locator('[data-tab-path="/vault/Bem-vindo.md"]').click();
+    await page.locator('[data-tab-path="/vault/Projetos.md"]').click();
+  }
+  await page.locator('[data-tab-path="/vault/Bem-vindo.md"]').click();
+  await page.evaluate(() => {
+    const vault = window.__carmemTest?.vault;
+    if (vault) vault.reads.length = 0;
+  });
+
+  await page.locator(".cm-wikilink", { hasText: "Projetos" }).click();
+
+  await expect
+    .poll(() => page.evaluate(() => window.__carmemTest?.vault.reads.length))
+    .toBe(1);
+});
+
 test("renomear nota aberta atualiza a aba", async ({ page }) => {
   await openWelcome(page);
   await page.locator(".tree-row", { hasText: "Projetos.md" }).click();
@@ -160,6 +181,43 @@ test("renomear nota aberta atualiza a aba", async ({ page }) => {
   await expect(
     page.locator('[data-tab-path="/vault/Bem-vindo 2.md"]')
   ).toBeVisible();
+});
+
+test("edição depois de renomear grava no path novo", async ({ page }) => {
+  await openWelcome(page);
+  await page.locator(".tree-row", { hasText: "Projetos.md" }).click();
+  await page.locator(".tree-row", { hasText: "Bem-vindo.md" }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Renomear" }).click();
+  const input = page.locator(".modal-input");
+  await input.fill("Bem-vindo 2.md");
+  await page.getByRole("button", { name: "OK" }).click();
+
+  await expect(
+    page.locator('[data-tab-path="/vault/Bem-vindo 2.md"]')
+  ).toBeVisible();
+  await page.locator('[data-tab-path="/vault/Bem-vindo 2.md"]').click();
+  await expect(page.locator(".crumbs")).toContainText("Bem-vindo 2.md");
+  await expect(page.locator(".cm-content")).toContainText("Bem-vindo");
+
+  const editor = page.locator(".cm-content");
+  await editor.click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("\n\nDEPOIS DO RENAME");
+
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(
+          () => window.__carmemTest?.vault.writes ?? []
+        ),
+      { timeout: 5000 }
+    )
+    .toContainEqual(
+      expect.objectContaining({
+        path: "/vault/Bem-vindo 2.md",
+        content: expect.stringContaining("DEPOIS DO RENAME"),
+      })
+    );
 });
 
 test("excluir nota aberta fecha a aba e ativa a vizinha", async ({ page }) => {

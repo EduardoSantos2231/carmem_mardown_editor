@@ -131,20 +131,6 @@ export function markTabDirty(path: string) {
   scheduleSave(path);
 }
 
-/** Compatibilidade com chamadas antigas; usa a aba ativa. */
-export function markUnsaved() {
-  const store = useAppStore.getState();
-  const path = store.currentFilePath;
-  if (!path) return;
-  if (tabFor(path)) {
-    markTabDirty(path);
-    return;
-  }
-  store.setHasUnsavedChanges(true);
-  store.setSaveStatus("unsaved");
-  scheduleSave(path);
-}
-
 /** Grava agora e resolve quando o disco estiver em dia. */
 export function saveNow(): Promise<void> {
   for (const path of [...timers.keys()]) clearTimer(path);

@@ -58,6 +58,7 @@ export class FakeVault {
   files = new Map<string, string>();
   dirs = new Set<string>([ROOT]);
   writes: FakeWrite[] = [];
+  reads: string[] = [];
   quitCalls = 0;
   abortCalls = 0;
 
@@ -73,6 +74,7 @@ export class FakeVault {
     this.files = new Map(Object.entries(seed));
     this.dirs = new Set([ROOT]);
     this.writes = [];
+    this.reads = [];
     this.quitCalls = 0;
     this.abortCalls = 0;
     this.failWriteError = null;
@@ -155,6 +157,7 @@ export class FakeVault {
   }
 
   readFile(path: string) {
+    this.reads.push(path);
     if (this.failReadError) throw this.failReadError;
     const content = this.files.get(path);
     if (content === undefined) throw new Error("arquivo não encontrado");

@@ -5,7 +5,6 @@ import {
   closeTabState,
   getTabContent,
   openTab,
-  renameTabPath,
   renameTabsUnder,
 } from "@/lib/editor-tabs";
 
@@ -40,7 +39,7 @@ describe("editor-tabs", () => {
 
   it("remap de nota e de pasta acompanha as abas", () => {
     openTab("/vault/A.md", "A.md", "A");
-    renameTabPath("/vault/A.md", "/vault/A2.md", "A2.md");
+    renameTabsUnder("/vault/A.md", "/vault/A2.md");
     expect(useAppStore.getState().currentFilePath).toBe("/vault/A2.md");
     expect(getTabContent("/vault/A2.md")).toBe("A");
 
