@@ -5,7 +5,8 @@ import { showConfirm, showAlert } from "@/components/ui/Modal";
 import { useAppStore } from "@/store/useAppStore";
 import { loadFileTree, chooseVault } from "@/components/Sidebar";
 import { togglePreview } from "@/lib/cm-live-preview";
-import { clearAutosaveStatus, cancelPendingSave } from "@/hooks/useAutosave";
+import { cancelTabSavesUnder } from "@/hooks/useAutosave";
+import { closeTabsUnder } from "@/lib/editor-tabs";
 import { THEMES, type ThemeId } from "@/lib/themes";
 import * as go from "@/lib/api";
 
@@ -52,13 +53,9 @@ export default function Toolbar() {
       async () => {
         try {
           // um save em voo recriaria o arquivo depois do delete
-          await cancelPendingSave();
+          await cancelTabSavesUnder(currentFilePath);
           await go.Delete(currentFilePath);
-          const store = useAppStore.getState();
-          store.clearCurrentFile();
-          store.setEditorLocked(true);
-          store.setSelectedPath(null);
-          clearAutosaveStatus();
+          closeTabsUnder(currentFilePath);
           await loadFileTree();
         } catch (err) {
           showAlert("Não foi possível excluir", String(err));
