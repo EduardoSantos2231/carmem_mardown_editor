@@ -1,33 +1,47 @@
 # Carmem
 
-Um editor de Markdown desktop multiplataforma construído com Wails v2, React,
-TypeScript e Tailwind CSS. Identidade esmeralda sóbria — Obsidian para as
-conexões, Notion para o silêncio da interface.
+Um editor de Markdown para desktop que mantém suas notas em arquivos comuns.
+Escreva em abas, conecte notas com `[[links]]` e veja seu cofre como um mapa.
+Tudo fica no seu computador.
 
-## Destaques
+![Editor do Carmem no tema claro, com abas, uma nota aberta e o painel de contexto](docs/images/readme/editor-light.png)
 
-- **Live preview inline** — markdown renderizado dentro do editor, linha a linha
-- **Abas de notas** — várias notas abertas, com cursor/undo próprios e autosave por aba
-- **`[[wikilinks]]`** — conecte notas entre si, navegue com um clique
-- **Canvas / Grafo** — visualize conexões entre suas notas em um grafo interativo
-- **Painel de contexto** — outline da nota, backlinks e conexões, colapsável
-- **Busca** (`Ctrl K`) — por nome e caminho, com navegação por teclado
-- **Sidebar em trilho** — 260px ↔ 56px, menus de contexto por clique direito
-- **Identidade esmeralda** — hairline de 1px, verde como acento, Bricolage Grotesque
-- **Update checker** — notificação in-app de novas versões via GitHub Releases
-- **Offline-first** — o editor não depende de rede; a Bricolage vem empacotada
+## O que você pode fazer
+
+- Escrever com o Markdown renderizado enquanto digita, incluindo tabelas,
+  tarefas e fórmulas.
+- Manter várias notas abertas em abas, cada uma com seu histórico de desfazer
+  e salvamento automático.
+- Ligar notas com `[[wikilinks]]` e navegar de uma para outra.
+- Ver o cofre como um mapa de conexões entre as notas.
+- Encontrar uma nota pelo nome ou caminho com `Ctrl K`.
+- Alternar entre tema claro e escuro, ajustar o zoom e recolher a barra lateral
+  para ganhar espaço.
+- Trabalhar offline. Suas notas são arquivos `.md` na pasta que você escolher.
+
+Sem conta, sem nuvem e sem telemetria.
+
+## Um olhar
+
+### Escrever sem ruído
+
+![Editor no tema escuro, com a barra lateral recolhida e o conteúdo usando a largura da tela](docs/images/readme/editor-dark.png)
+
+### Um cofre que mostra suas conexões
+
+![Mapa de conexões do cofre de exemplo, com as notas agrupadas por pasta](docs/images/readme/graph-dark.png)
 
 ## Instalação
 
 ### Windows
 
-1. Baixe `carmem-vX.X.X-windows-amd64.zip` da página de [releases](https://github.com/EduardoSantos2231/carmem_mardown_editor/releases)
-2. Extraia o arquivo ZIP
-3. Execute `carmem.exe`
+1. Baixe `carmem-vX.X.X-windows-amd64.zip` da página de [releases](https://github.com/EduardoSantos2231/carmem_mardown_editor/releases).
+2. Extraia o arquivo ZIP.
+3. Execute `carmem.exe`.
 
 ### Linux
 
-1. Baixe `carmem-vX.X.X-linux-amd64.tar.gz` da página de [releases](https://github.com/EduardoSantos2231/carmem_mardown_editor/releases)
+1. Baixe `carmem-vX.X.X-linux-amd64.tar.gz` da página de [releases](https://github.com/EduardoSantos2231/carmem_mardown_editor/releases).
 2. Extraia o arquivo:
    ```bash
    tar -xzf carmem-vX.X.X-linux-amd64.tar.gz
@@ -36,7 +50,8 @@ conexões, Notion para o silêncio da interface.
    ```bash
    ./carmem
    ```
-4. (Opcional) Para ícone no lançador, copie `carmem.desktop` para `~/.local/share/applications/`.
+4. (Opcional) Para o ícone no launcher, copie `carmem.desktop` para
+   `~/.local/share/applications/`.
 
 ## Requisitos
 
@@ -49,27 +64,30 @@ conexões, Notion para o silêncio da interface.
 | Arch | `webkit2gtk-4.1 gtk3` |
 
 ### Windows
+
 - Windows 10/11
-- WebView2 Runtime (geralmente já instalado no Windows 10/11)
+- WebView2 Runtime (normalmente já vem no Windows 10/11)
 
 ## Desenvolvimento
 
-```bash
-# Requisitos: Go 1.26+, Node.js 20+, Wails CLI v2.17.1
+Requisitos: Go 1.26+, Node.js 20+ e Wails CLI v2.17.1.
 
+```bash
 # Instalar Wails CLI
 go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
 
-# Clonar
+# Clonar e entrar no projeto
 git clone https://github.com/EduardoSantos2231/carmem_mardown_editor
 cd carmem_mardown_editor
 
-# Desenvolvimento (hot reload)
+# Desenvolvimento com hot reload
 wails dev -tags webkit2_41
 
 # Build
 wails build -tags webkit2_41
 ```
+
+O app é feito com Wails, React, TypeScript, CodeMirror e Tailwind CSS.
 
 ### Testes
 
@@ -80,7 +98,8 @@ go test ./...
 # Frontend
 cd frontend
 npm test
-npm run test:e2e   # Chromium; CI cobre Chromium + WebKit
+npm run test:e2e   # Chromium; CI roda Chromium + WebKit
 ```
 
-Detalhes, cofre falso e como escrever testes: [frontend/TESTING.md](frontend/TESTING.md).
+Detalhes sobre o cofre falso e como escrever testes:
+[frontend/TESTING.md](frontend/TESTING.md).
