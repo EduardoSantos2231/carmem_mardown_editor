@@ -7,6 +7,7 @@ conexões, Notion para o silêncio da interface.
 ## Destaques
 
 - **Live preview inline** — markdown renderizado dentro do editor, linha a linha
+- **Abas de notas** — várias notas abertas, com cursor/undo próprios e autosave por aba
 - **`[[wikilinks]]`** — conecte notas entre si, navegue com um clique
 - **Canvas / Grafo** — visualize conexões entre suas notas em um grafo interativo
 - **Painel de contexto** — outline da nota, backlinks e conexões, colapsável

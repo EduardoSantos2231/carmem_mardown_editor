@@ -232,3 +232,52 @@ func TestSafePathFailsWhenRootMissing(t *testing.T) {
 		t.Fatal("raiz inexistente deveria gerar erro")
 	}
 }
+
+func TestFileTreeIgnoresVaultNoise(t *testing.T) {
+	svc, root := newTestService(t)
+
+	if err := os.WriteFile(filepath.Join(root, "Nota.md"), []byte("# Nota"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	for _, rel := range []string{
+		".git/hidden.md",
+		"node_modules/pkg/README.md",
+		".carmem/cache.md",
+	} {
+		full := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(full), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte("# ruído"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	tree, err := svc.GetFileTree()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(tree) != 1 || tree[0].Name != "Nota.md" {
+		t.Fatalf("árvore deveria conter só Nota.md: %+v", tree)
+	}
+}
+
+func TestCreateFileValidatesRelativePath(t *testing.T) {
+	svc, root := newTestService(t)
+
+	for _, name := range []string{"", ".", "..", "../fora.md", "sub/../fora.md", "sub//nota.md", "sub/", "/abs.md"} {
+		if err := svc.CreateFile(name, root); err == nil {
+			t.Fatalf("CreateFile aceitou nome inválido %q", name)
+		}
+	}
+
+	if err := os.MkdirAll(filepath.Join(root, "sub"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.CreateFile("sub/nota.md", root); err != nil {
+		t.Fatalf("caminho relativo válido recusado: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "sub", "nota.md")); err != nil {
+		t.Fatal("nota não foi criada no subdiretório")
+	}
+}

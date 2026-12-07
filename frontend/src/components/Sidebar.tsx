@@ -5,8 +5,18 @@ import { useAppStore } from "@/store/useAppStore";
 import { showModal, showConfirm, showAlert } from "@/components/ui/Modal";
 import * as go from "@/lib/api";
 import type { FileNode } from "@/types";
-import { clearAutosaveStatus, ensureSaved, cancelPendingSave, rememberLinkSignature } from "@/hooks/useAutosave";
-import { initCodeMirror } from "@/components/CodeMirrorEditor";
+import { noteFileName } from "@/lib/note-name";
+import { clearAutosaveStatus, ensureSaved, cancelTabSavesUnder, rememberLinkSignature } from "@/hooks/useAutosave";
+import {
+  closeAllTabs,
+  closeTabsUnder,
+  getTabContent,
+  getTabPaths,
+  openTab,
+  reloadTab,
+  renameTabsUnder,
+  tabExists,
+} from "@/lib/editor-tabs";
 
 const SIDEBAR_STORAGE_KEY = "carmem-sidebar-visible";
 
@@ -137,6 +147,8 @@ function relativeHint(path: string) {
 /** Renomear/mover atualiza o caminho aberto em vez de fechar o editor. */
 function remapPaths(oldPath: string, newPath: string) {
   const store = useAppStore.getState();
+  renameTabsUnder(oldPath, newPath);
+
   const map = (p: string | null) =>
     !p
       ? p
@@ -146,24 +158,13 @@ function remapPaths(oldPath: string, newPath: string) {
           ? newPath + p.slice(oldPath.length)
           : p;
 
-  const cur = store.currentFilePath;
-  const next = map(cur);
-  if (cur && next && next !== cur) {
-    store.setCurrentFile(next, next.split("/").pop() || "");
-  }
-
   const sel = store.selectedPath;
   const nextSel = map(sel);
   if (sel && nextSel && nextSel !== sel) store.setSelectedPath(nextSel);
 }
 
 function resetEditorIf(path: string) {
-  const store = useAppStore.getState();
-  if (store.currentFilePath === path || store.currentFilePath?.startsWith(path + "/")) {
-    store.clearCurrentFile();
-    store.setEditorLocked(true);
-    clearAutosaveStatus();
-  }
+  closeTabsUnder(path);
 }
 
 export async function chooseVault() {
@@ -184,8 +185,8 @@ export async function chooseVault() {
       theme: config.theme as "dark" | "light",
       documents: config.documents,
     });
+    closeAllTabs();
     store.clearCurrentFile();
-    store.setEditor(null);
     store.setEditorLocked(true);
     store.setSelectedPath(null);
     store.setShowGraph(false);
@@ -197,14 +198,18 @@ export async function chooseVault() {
   }
 }
 
-function createNote(parent: FileNode | null) {  const target = parent ? parent.path : selectionParent();
+function createNote(parent: FileNode | null) {
+  const target = parent ? parent.path : selectionParent();
   showModal(
     "Nova nota",
     "nome-da-nota.md",
     async (name) => {
       try {
-        await go.CreateFile(name, target);
+        const fileName = noteFileName(name);
+        await go.CreateFile(fileName, target);
         await loadFileTree();
+        const path = target ? `${target}/${fileName}` : fileName;
+        await openNode({ name: fileName, path, isDir: false });
       } catch (err) {
         showAlert("Não foi possível criar a nota", String(err));
       }
@@ -245,16 +250,24 @@ function renameNode(node: FileNode) {
     "Renomear",
     node.name,
     async (name) => {
-      if (name === node.name) return;
+      const nextName = node.isDir ? name : noteFileName(name);
+      if (nextName === node.name) return;
       try {
         if (!(await ensureSaved())) {
           showAlert("Não foi possível salvar", "A nota atual tem alterações que não foram gravadas. Nada foi renomeado.");
           return;
         }
-        await go.Rename(node.path, name);
-        remapPaths(node.path, `${parentOf(node.path)}/${name}`);
-        await reloadIfBufferStale();
+        const result = await go.Rename(node.path, nextName);
+        remapPaths(node.path, `${parentOf(node.path)}/${nextName}`);
+        await reloadOpenTabsFromDisk();
         await loadFileTree();
+        if (!result.referencesUpdated) {
+          showAlert(
+            "Nota renomeada, referências incompletas",
+            result.warning ||
+              "O arquivo foi renomeado, mas algumas referências não puderam ser atualizadas."
+          );
+        }
       } catch (err) {
         showAlert("Não foi possível renomear", String(err));
       }
@@ -265,15 +278,19 @@ function renameNode(node: FileNode) {
 
 async function duplicateNode(node: FileNode) {
   if (node.isDir) return;
-  const content = await go.ReadFile(node.path);
-  const base = node.name.replace(/\.md$/i, "");
-  let target = `${parentOf(node.path)}/${base} (cópia).md`;
-  let i = 2;
-  while (await go.FileExists(target)) {
-    target = `${parentOf(node.path)}/${base} (cópia ${i++}).md`;
+  try {
+    const content = await go.ReadFile(node.path);
+    const base = node.name.replace(/\.md$/i, "");
+    let target = `${parentOf(node.path)}/${base} (cópia).md`;
+    let i = 2;
+    while (await go.FileExists(target)) {
+      target = `${parentOf(node.path)}/${base} (cópia ${i++}).md`;
+    }
+    await go.WriteFile(target, content);
+    await loadFileTree();
+  } catch (err) {
+    showAlert("Não foi possível duplicar a nota", String(err));
   }
-  await go.WriteFile(target, content);
-  await loadFileTree();
 }
 
 function deleteNode(node: FileNode) {
@@ -281,15 +298,17 @@ function deleteNode(node: FileNode) {
     "Confirmar exclusão",
     `Tem certeza que deseja excluir "${node.name}"?`,
     async () => {
-      // só mexe no autosave quando a exclusão atinge a nota aberta
-      const cur = useAppStore.getState().currentFilePath;
-      if (cur && (cur === node.path || cur.startsWith(node.path + "/"))) {
-        await cancelPendingSave();
+      try {
+        await cancelTabSavesUnder(node.path);
+        await go.Delete(node.path);
+        resetEditorIf(node.path);
+        if (!useAppStore.getState().currentFilePath) {
+          useAppStore.getState().setSelectedPath(null);
+        }
+        await loadFileTree();
+      } catch (err) {
+        showAlert("Não foi possível excluir", String(err));
       }
-      await go.Delete(node.path);
-      resetEditorIf(node.path);
-      useAppStore.getState().setSelectedPath(null);
-      await loadFileTree();
     },
     null,
     true
@@ -358,6 +377,7 @@ export async function loadFileTree() {
     }
   } catch (err) {
     console.error("Error loading file tree:", err);
+    showAlert("Não foi possível carregar o cofre", String(err));
   }
 }
 
@@ -434,7 +454,7 @@ function FileTreeItem({
       const name = draggedPath.split("/").pop() || "";
       await go.MoveFile(draggedPath, node.path);
       remapPaths(draggedPath, `${node.path}/${name}`);
-      await reloadIfBufferStale();
+      await reloadOpenTabsFromDisk();
       await loadFileTree();
     } catch (err) {
       console.error("Error moving file:", err);
@@ -548,20 +568,18 @@ async function handleClick(node: FileNode, isSelected: boolean) {
   await openNode(node);
 }
 
-/** UpdateReferences reescreve links no disco: se a nota aberta mudou, recarrega. */
-async function reloadIfBufferStale() {
-  const store = useAppStore.getState();
-  const path = store.currentFilePath;
-  if (!path) return;
-  try {
-    const disk = await go.ReadFile(path);
-    const buffer = store.editor?.state.doc.toString() ?? "";
-    if (disk !== buffer) {
-      rememberLinkSignature(path, disk);
-      initCodeMirror(disk);
+/** UpdateReferences reescreve links no disco: abas abertas podem ficar velhas. */
+async function reloadOpenTabsFromDisk() {
+  for (const path of getTabPaths()) {
+    try {
+      const disk = await go.ReadFile(path);
+      if (disk !== getTabContent(path)) {
+        rememberLinkSignature(path, disk);
+        reloadTab(path, disk);
+      }
+    } catch {
+      // arquivo pode ter sido renomeado/movido: o remap já resolveu o caminho
     }
-  } catch {
-    // arquivo pode ter sido renomeado/movido: o remap já resolveu o caminho
   }
 }
 
@@ -573,21 +591,19 @@ export async function openPath(path: string) {
 export async function openNode(node: FileNode) {
   if (node.isDir || !node.name.endsWith(".md")) return;
   try {
-    if (!(await ensureSaved())) {
-      showAlert("Não foi possível salvar", "A nota atual não foi gravada. A troca foi cancelada.");
-      return;
-    }
-    const content = await go.ReadFile(node.path);
-    rememberLinkSignature(node.path, content);
     const store = useAppStore.getState();
     store.setSelectedPath(node.path);
-    store.setCurrentFile(node.path, node.name);
     store.setShowGraph(false);
-    clearAutosaveStatus();
-    store.setSaveStatus("saved");
-    store.setEditorLocked(false);
-    initCodeMirror(content);
+
+    if (!tabExists(node.path)) {
+      const content = await go.ReadFile(node.path);
+      rememberLinkSignature(node.path, content);
+      openTab(node.path, node.name, content);
+    } else {
+      openTab(node.path, node.name, "");
+    }
   } catch (err) {
     console.error("Error reading file:", err);
+    showAlert("Não foi possível abrir a nota", String(err));
   }
 }

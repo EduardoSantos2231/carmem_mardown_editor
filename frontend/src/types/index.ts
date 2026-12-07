@@ -5,6 +5,13 @@ export interface FileNode {
   children?: FileNode[];
 }
 
+export interface TabMeta {
+  path: string;
+  name: string;
+  dirty: boolean;
+  saveError?: string;
+}
+
 export interface AppConfig {
   theme: "dark" | "light";
   documents: string;

@@ -58,6 +58,7 @@ type edgePair struct {
 
 type VaultIndex struct {
 	mu         sync.RWMutex
+	buildMu    sync.Mutex
 	fileSvc    *FileService
 	root       string
 	notes      map[string]*IndexedNote
@@ -81,16 +82,30 @@ func NewVaultIndex(fileSvc *FileService) *VaultIndex {
 }
 
 func (idx *VaultIndex) EnsureBuilt() error {
-	idx.mu.RLock()
-	ready := idx.built && !idx.dirty
-	idx.mu.RUnlock()
-	if ready {
+	if idx.ready() {
 		return nil
 	}
-	return idx.Rebuild()
+	idx.buildMu.Lock()
+	defer idx.buildMu.Unlock()
+	if idx.ready() {
+		return nil
+	}
+	return idx.rebuildLocked()
+}
+
+func (idx *VaultIndex) ready() bool {
+	idx.mu.RLock()
+	defer idx.mu.RUnlock()
+	return idx.built && !idx.dirty
 }
 
 func (idx *VaultIndex) Rebuild() error {
+	idx.buildMu.Lock()
+	defer idx.buildMu.Unlock()
+	return idx.rebuildLocked()
+}
+
+func (idx *VaultIndex) rebuildLocked() error {
 	idx.mu.RLock()
 	startVersion := idx.version
 	idx.mu.RUnlock()
@@ -413,21 +428,6 @@ func collectNotePaths(nodes []FileNode, root string) []string {
 		}
 	}
 	return out
-}
-
-func isIgnoredPath(p, root string) bool {
-	rel := strings.TrimPrefix(
-		filepath.ToSlash(p),
-		strings.TrimSuffix(filepath.ToSlash(root), "/")+"/",
-	)
-	// Fora da raiz não é problema do índice; não ignorar por causa de um
-	// ancestral chamado .carmem/.git.
-	if rel == filepath.ToSlash(p) {
-		return false
-	}
-	return rel == ".git" || strings.HasPrefix(rel, ".git/") ||
-		rel == "node_modules" || strings.HasPrefix(rel, "node_modules/") ||
-		rel == ".carmem" || strings.HasPrefix(rel, ".carmem/")
 }
 
 func parseNote(p, content string) *IndexedNote {

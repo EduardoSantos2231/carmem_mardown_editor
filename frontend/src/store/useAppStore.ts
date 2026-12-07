@@ -1,9 +1,10 @@
 import { create } from "zustand";
-import type { AppConfig, FileNode, SaveStatus, UpdateInfo } from "@/types";
+import type { AppConfig, FileNode, SaveStatus, TabMeta, UpdateInfo } from "@/types";
 import { EditorView } from "@codemirror/view";
 
 interface AppState {
   editor: EditorView | null;
+  tabs: TabMeta[];
   currentFilePath: string | null;
   currentFileName: string | null;
   isEditorLocked: boolean;
@@ -25,6 +26,10 @@ interface AppState {
   graphVersion: number;
 
   setEditor: (editor: EditorView | null) => void;
+  setTabs: (tabs: TabMeta[]) => void;
+  upsertTab: (tab: TabMeta) => void;
+  updateTab: (path: string, patch: Partial<TabMeta>) => void;
+  removeTab: (path: string) => void;
   setCurrentFile: (path: string | null, name: string | null) => void;
   clearCurrentFile: () => void;
   setTheme: (theme: "dark" | "light") => void;
@@ -47,8 +52,14 @@ interface AppState {
 
 }
 
+const dirtyState = (tabs: TabMeta[]) => ({
+  tabs,
+  hasUnsavedChanges: tabs.some((tab) => tab.dirty),
+});
+
 export const initialAppState = {
   editor: null,
+  tabs: [],
   currentFilePath: null,
   currentFileName: null,
   isEditorLocked: true,
@@ -74,6 +85,27 @@ export const useAppStore = create<AppState>((set) => ({
   ...initialAppState,
 
   setEditor: (editor) => set({ editor }),
+  setTabs: (tabs) => set(dirtyState(tabs)),
+  upsertTab: (tab) =>
+    set((state) => {
+      const exists = state.tabs.some((current) => current.path === tab.path);
+      const tabs = exists
+        ? state.tabs.map((current) => (current.path === tab.path ? { ...current, ...tab } : current))
+        : [...state.tabs, tab];
+      return dirtyState(tabs);
+    }),
+  updateTab: (path, patch) =>
+    set((state) => {
+      const tabs = state.tabs.map((tab) =>
+        tab.path === path ? { ...tab, ...patch } : tab
+      );
+      return dirtyState(tabs);
+    }),
+  removeTab: (path) =>
+    set((state) => {
+      const tabs = state.tabs.filter((tab) => tab.path !== path);
+      return dirtyState(tabs);
+    }),
   setCurrentFile: (path, name) =>
     set({ currentFilePath: path, currentFileName: name }),
   clearCurrentFile: () =>

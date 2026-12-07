@@ -46,8 +46,9 @@ carmem/
 │   │   ├── components/
 │   │   │   ├── Sidebar.tsx        # Sidebar + FileTree + SidebarActions
 │   │   │   ├── Toolbar.tsx        # Breadcrumb, busca, olho, tema, painel, menu
+│   │   │   ├── TabBar.tsx         # Abas abertas (ativa, dirty, erro, fechar)
 │   │   │   ├── EditorContainer.tsx # Container editor (papel com placeholder)
-│   │   │   ├── CodeMirrorEditor.tsx # Editor CodeMirror + plugins
+│   │   │   ├── CodeMirrorEditor.tsx # View única do CodeMirror + tema
 │   │   │   ├── GraphView.tsx       # Canvas/grafo de conexões (SVG + Canvas 2D)
 │   │   │   ├── UpdateAlert.tsx     # Modal de update disponível
 │   │   │   ├── ContextPanel.tsx   # Painel direito (outline, backlinks, conexões)
@@ -64,6 +65,7 @@ carmem/
 │   │   ├── styles/tokens.css        # Paleta + semântica + escala em rem
 │   │   ├── lib/
 │   │   │   ├── cm-theme.ts           # Temas CodeMirror (lê os tokens em runtime)
+│   │   │   ├── editor-tabs.ts        # EditorState por aba + troca de view
 │   │   │   ├── cm-live-preview.ts    # ViewPlugin de live preview inline
 │   │   │   ├── live-preview.css      # CSS do live preview
 │   │   │   ├── cm-wikilinks.ts       # ViewPlugin de wikilinks [[link]]
@@ -252,6 +254,19 @@ expõe `lineAt`/`lineCount`. O parser registra `MathBlock` por regex de linha, e
 
 O widget só existe no modo renderizado. No modo fonte a matemática aparece crua,
 e no modo limpo tocar na fórmula revela o `$...$` para edição.
+
+### 14. Abas com `EditorState` por path
+
+Uma única `EditorView` é criada em `CodeMirrorEditor.tsx`. Cada aba guarda seu
+`EditorState` em `editor-tabs.ts` — doc, seleção e undo history. Trocar de aba
+é `view.setState(state)`, não destruir/recriar a view.
+
+- Antes de trocar/fechar, a célula de tabela ativa é commitada.
+- O tema é reaplicado no estado ao ativar a aba.
+- Autosave é por path: timers e dirty por aba, fila global serializada.
+- `saveNow()` salva todas as abas sujas; fechar aba suja salva só aquela aba.
+- Renomear/mover/deletar e trocar cofre remapeiam/fecham as abas.
+- A tab bar só aparece com 2+ abas e some no grafo.
 
 ## Limitações Conhecidas
 

@@ -4,7 +4,10 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
+
+	"carmem/services"
 )
 
 func withCloseFakes(t *testing.T) (*int, *int) {
@@ -22,7 +25,7 @@ func withCloseFakes(t *testing.T) (*int, *int) {
 	return &emits, &quits
 }
 
-func TestUserCloseCancelsAndDispatchesOnlyOnce(t *testing.T) {
+func TestUserCloseRetriesHandshake(t *testing.T) {
 	emits, quits := withCloseFakes(t)
 	app := NewApp()
 
@@ -33,8 +36,8 @@ func TestUserCloseCancelsAndDispatchesOnlyOnce(t *testing.T) {
 		t.Fatal("segundo clique do usuário também deveria cancelar")
 	}
 
-	if *emits != 1 {
-		t.Fatalf("evento emitido %d vezes, esperava 1", *emits)
+	if *emits != 2 {
+		t.Fatalf("evento emitido %d vezes, esperava 2", *emits)
 	}
 	if *quits != 0 {
 		t.Fatal("usuário não pode matar a janela durante o save")
@@ -91,4 +94,57 @@ func TestValidateDocumentsPath(t *testing.T) {
 	if _, err := validateDocumentsPath(filepath.Join(dir, "nao-existe")); err == nil {
 		t.Fatal("pasta inexistente não pode ser cofre")
 	}
+}
+
+func TestRenameUpdatesReferencesAndReturnsResult(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "A.md"), []byte("[[Nota]]"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "Nota.md"), []byte("# Nota"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	fileSvc := services.NewFileService(root)
+	app := &App{
+		fileSvc:  fileSvc,
+		linkSvc:  services.NewLinkService(root, fileSvc),
+		graphSvc: services.NewGraphService(fileSvc),
+	}
+	result, err := app.Rename(filepath.Join(root, "Nota.md"), "Nova.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.ReferencesUpdated {
+		t.Fatalf("referencesUpdated: %+v", result)
+	}
+
+	got, err := os.ReadFile(filepath.Join(root, "A.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "[[Nova]]" {
+		t.Fatalf("link não atualizado: %q", string(got))
+	}
+}
+
+func TestConcurrentVaultSwitchAndRead(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	app := NewApp()
+	app.startup(context.Background())
+	newRoot := t.TempDir()
+
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		for i := 0; i < 10; i++ {
+			_, _ = app.GetFileTree()
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		_ = app.SetDocumentsFolder(newRoot)
+	}()
+	wg.Wait()
 }

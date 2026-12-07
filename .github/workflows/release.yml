@@ -36,14 +36,15 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.24'
+          go-version-file: go.mod
+          cache: true
 
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
 
       - name: Install Wails
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.12.0
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
 
       - name: Install frontend dependencies
         run: npm ci
@@ -53,13 +54,18 @@ jobs:
         run: npm run build
         working-directory: ./frontend
 
+      - name: Set product version
+        run: |
+          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('wails.json'));p.info.productVersion=process.env.GITHUB_REF_NAME.replace(/^v/,'');fs.writeFileSync('wails.json',JSON.stringify(p,null,2)+'\n')"
+
       - name: Build with Wails
         shell: bash
         run: |
+          VERSION="${GITHUB_REF_NAME#v}"
           if [ "${{ matrix.platform }}" == "linux/amd64" ]; then
-            wails build -platform linux/amd64 -tags webkit2_41 -o carmem
+            wails build -platform linux/amd64 -tags webkit2_41 -o carmem -ldflags "-X main.version=$VERSION"
           else
-            wails build -platform windows/amd64 -o carmem.exe
+            wails build -platform windows/amd64 -o carmem.exe -ldflags "-X main.version=$VERSION"
           fi
         env:
           CGO_ENABLED: 1

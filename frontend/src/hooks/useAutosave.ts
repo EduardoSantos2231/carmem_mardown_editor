@@ -3,10 +3,14 @@ import * as go from "@/lib/api";
 import { EventsOn } from "@/lib/api";
 import { showAlert } from "@/components/ui/Modal";
 import { commitActiveTableCell } from "@/lib/cm-table";
+import { closeTabState, getTabContent } from "@/lib/editor-tabs";
+import type { TabMeta } from "@/types";
 
 const AUTOSAVE_DELAY = 2000;
-let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
-/** Serializa as escritas: nunca dois WriteFile do mesmo arquivo em paralelo. */
+const OUTLINE_DELAY = 150;
+const timers = new Map<string, ReturnType<typeof setTimeout>>();
+let docVersionTimer: ReturnType<typeof setTimeout> | null = null;
+/** Serializa as escritas: nunca dois WriteFile em paralelo. */
 let chain: Promise<void> = Promise.resolve();
 let closeInFlight = false;
 /** Só links mudam o grafo; texto sem [[...]] não precisa recarregar. */
@@ -20,102 +24,193 @@ export function rememberLinkSignature(path: string, content: string) {
   savedLinkSignatures.set(path, linkSignature(content));
 }
 
-async function performSave() {
-  const store = useAppStore.getState();
-  const path = store.currentFilePath;
-  if (!path) return;
+function tabFor(path: string): TabMeta | undefined {
+  return useAppStore.getState().tabs.find((tab) => tab.path === path);
+}
 
-  const content = store.editor?.state.doc.toString() || "";
+function contentFor(path: string): string | null {
+  const tabContent = getTabContent(path);
+  if (tabContent !== null) return tabContent;
+  const store = useAppStore.getState();
+  // compatibilidade com o caminho antigo de uma nota só (testes e migração)
+  return store.currentFilePath === path
+    ? store.editor?.state.doc.toString() ?? ""
+    : null;
+}
+
+function scheduleDocVersion() {
+  if (docVersionTimer) clearTimeout(docVersionTimer);
+  docVersionTimer = setTimeout(() => {
+    docVersionTimer = null;
+    useAppStore.getState().bumpDocVersion();
+  }, OUTLINE_DELAY);
+}
+
+function clearDocVersionTimer() {
+  if (docVersionTimer) clearTimeout(docVersionTimer);
+  docVersionTimer = null;
+}
+
+function clearTimer(path: string) {
+  const timer = timers.get(path);
+  if (timer) clearTimeout(timer);
+  timers.delete(path);
+}
+
+function scheduleSave(path: string) {
+  clearTimer(path);
+  timers.set(
+    path,
+    setTimeout(() => {
+      timers.delete(path);
+      void enqueueSave(path);
+    }, AUTOSAVE_DELAY)
+  );
+}
+
+async function performSave(path: string) {
+  const content = contentFor(path);
+  if (content === null) return;
+
+  const store = useAppStore.getState();
+  const tab = tabFor(path);
+  const isActive = store.currentFilePath === path;
   const signature = linkSignature(content);
   const linksChanged = savedLinkSignatures.get(path) !== signature;
 
-  store.setIsSaving(true);
-  store.setSaveStatus("saving");
-  // Limpo já: o que for digitado durante a escrita re-suja e agenda outro save.
-  store.setHasUnsavedChanges(false);
+  if (tab) store.updateTab(path, { dirty: true, saveError: undefined });
+  if (isActive) {
+    store.setIsSaving(true);
+    store.setSaveStatus("saving");
+  }
+  // legado: o caminho único ainda usa o flag global
+  if (!tab) store.setHasUnsavedChanges(false);
 
   try {
     await go.WriteFile(path, content);
     savedLinkSignatures.set(path, signature);
-    // só recarrega grafo/backlinks quando a estrutura de links mudou
-    if (linksChanged) {
-      useAppStore.getState().bumpGraphVersion();
+    if (linksChanged) useAppStore.getState().bumpGraphVersion();
+
+    if (tab) {
+      const latest = contentFor(path);
+      if (latest === content) {
+        useAppStore.getState().updateTab(path, { dirty: false, saveError: undefined });
+      } else {
+        useAppStore.getState().updateTab(path, { dirty: true });
+        scheduleSave(path);
+      }
     }
-    if (!useAppStore.getState().hasUnsavedChanges) {
-      useAppStore.getState().setSaveStatus("saved");
+    if (!useAppStore.getState().tabs.some((item) => item.dirty)) {
+      useAppStore.getState().setHasUnsavedChanges(false);
+    }
+    if (isActive) {
+      const active = useAppStore.getState().tabs.find((item) => item.path === path);
+      useAppStore.getState().setSaveStatus(active?.dirty ? "unsaved" : "saved");
     }
   } catch (err) {
     console.error("Error saving file:", err);
-    const s = useAppStore.getState();
-    s.setHasUnsavedChanges(true);
-    s.setSaveStatus("unsaved");
+    if (tab) {
+      useAppStore.getState().updateTab(path, {
+        dirty: true,
+        saveError: String(err),
+      });
+    } else {
+      useAppStore.getState().setHasUnsavedChanges(true);
+    }
+    if (isActive) useAppStore.getState().setSaveStatus("unsaved");
   } finally {
-    useAppStore.getState().setIsSaving(false);
+    if (isActive) useAppStore.getState().setIsSaving(false);
   }
 }
 
-function enqueueSave(): Promise<void> {
-  chain = chain.then(performSave, performSave);
+function enqueueSave(path: string): Promise<void> {
+  chain = chain.then(
+    () => performSave(path),
+    () => performSave(path)
+  );
   return chain;
 }
 
-function debouncedSave() {
-  if (autosaveTimer) clearTimeout(autosaveTimer);
-  autosaveTimer = setTimeout(() => {
-    autosaveTimer = null;
-    void enqueueSave();
-  }, AUTOSAVE_DELAY);
+export async function saveTab(path: string): Promise<void> {
+  clearTimer(path);
+  await enqueueSave(path);
 }
 
-export function markUnsaved() {
+export function markTabDirty(path: string) {
+  scheduleDocVersion();
   const store = useAppStore.getState();
-  if (!store.currentFilePath) return;
-  store.setHasUnsavedChanges(true);
-  store.setSaveStatus("unsaved");
-  debouncedSave();
+  if (!tabFor(path)) return;
+  store.updateTab(path, { dirty: true, saveError: undefined });
+  if (store.currentFilePath === path) {
+    store.setSaveStatus("unsaved");
+  }
+  scheduleSave(path);
 }
 
 /** Grava agora e resolve quando o disco estiver em dia. */
 export function saveNow(): Promise<void> {
-  if (autosaveTimer) {
-    clearTimeout(autosaveTimer);
-    autosaveTimer = null;
+  for (const path of [...timers.keys()]) clearTimer(path);
+
+  const store = useAppStore.getState();
+  const paths = store.tabs.filter((tab) => tab.dirty).map((tab) => tab.path);
+  if (!paths.length) {
+    if (store.hasUnsavedChanges && store.currentFilePath) {
+      chain = chain.then(
+        () => performSave(store.currentFilePath as string),
+        () => performSave(store.currentFilePath as string)
+      );
+    }
+    return chain;
   }
-  if (!useAppStore.getState().hasUnsavedChanges) return chain;
-  return enqueueSave();
+
+  for (const path of paths) {
+    chain = chain.then(
+      () => performSave(path),
+      () => performSave(path)
+    );
+  }
+  return chain;
 }
 
-/** Salva e confirma: false quando o disco recusou (sem perder o buffer). */
-export async function ensureSaved(): Promise<boolean> {
+/** Salva tudo, incluindo a célula de tabela ativa, e confirma. */
+export async function saveAll(): Promise<boolean> {
+  commitActiveTableCell();
   await saveNow();
   return !useAppStore.getState().hasUnsavedChanges;
 }
 
-/** Cancela o save pendente e espera o que já está em voo. */
+/** Salva e confirma: false quando alguma aba ainda está suja. */
+export async function ensureSaved(): Promise<boolean> {
+  return saveAll();
+}
+
+/** Cancela os saves pendentes e espera o que já está em voo. */
 export function cancelPendingSave(): Promise<void> {
-  if (autosaveTimer) {
-    clearTimeout(autosaveTimer);
-    autosaveTimer = null;
+  for (const path of [...timers.keys()]) clearTimer(path);
+  return chain;
+}
+
+/** Cancela apenas saves de uma nota/pasta que vai ser deletada. */
+export function cancelTabSavesUnder(prefix: string): Promise<void> {
+  for (const tab of useAppStore.getState().tabs) {
+    if (tab.path === prefix || tab.path.startsWith(prefix + "/")) {
+      clearTimer(tab.path);
+    }
   }
   return chain;
 }
 
 export function clearAutosaveStatus() {
-  if (autosaveTimer) {
-    clearTimeout(autosaveTimer);
-    autosaveTimer = null;
-  }
-  useAppStore.getState().setHasUnsavedChanges(false);
+  clearDocVersionTimer();
+  for (const path of [...timers.keys()]) clearTimer(path);
   useAppStore.getState().setIsSaving(false);
   useAppStore.getState().setSaveStatus("hidden");
 }
 
-/** Só para testes: zera timer e cadeia de escrita entre casos. */
+/** Só para testes: zera timers e cadeia entre casos. */
 export function resetAutosaveForTests() {
-  if (autosaveTimer) {
-    clearTimeout(autosaveTimer);
-    autosaveTimer = null;
-  }
+  clearDocVersionTimer();
+  for (const path of [...timers.keys()]) clearTimer(path);
   chain = Promise.resolve();
   closeInFlight = false;
   savedLinkSignatures.clear();
@@ -123,12 +218,36 @@ export function resetAutosaveForTests() {
 
 /** Salva o que estiver pendente e confirma se o disco aceitou. */
 export async function saveBeforeClose(): Promise<boolean> {
-  commitActiveTableCell();
-  await saveNow();
-  return !useAppStore.getState().hasUnsavedChanges;
+  return saveAll();
 }
 
-/** Fechar a janela salva o pendente; se o save falhar, não sai. */
+/** Fecha uma aba salvando antes; falha mantém a aba aberta. */
+export async function closeTabSafely(path: string): Promise<boolean> {
+  let tab = tabFor(path);
+  if (!tab) {
+    closeTabState(path);
+    return true;
+  }
+  if (useAppStore.getState().currentFilePath === path) {
+    commitActiveTableCell();
+    tab = tabFor(path);
+  }
+  if (tab?.dirty) {
+    await saveTab(path);
+    const after = tabFor(path);
+    if (after?.dirty) {
+      showAlert(
+        "Não foi possível salvar",
+        "A aba continua aberta para você não perder o texto. Verifique o disco e tente novamente."
+      );
+      return false;
+    }
+  }
+  closeTabState(path);
+  return true;
+}
+
+/** Fechar a janela salva todas as abas; se alguma falhar, não sai. */
 export function initCloseGuard() {
   EventsOn("before-close", async () => {
     if (closeInFlight) return;
@@ -139,12 +258,18 @@ export function initCloseGuard() {
         return;
       }
       await go.AbortClose();
+      const failed = useAppStore
+        .getState()
+        .tabs.filter((tab) => tab.dirty)
+        .map((tab) => tab.name)
+        .join(", ");
       showAlert(
         "Não foi possível salvar",
-        "A janela continua aberta para você não perder o texto. Verifique o disco e tente novamente."
+        failed
+          ? `As abas continuam abertas para você não perder o texto: ${failed}.`
+          : "A janela continua aberta para você não perder o texto."
       );
     } catch (err) {
-      // Se o próprio handshake falhar, libera a janela para tentar de novo.
       try {
         await go.AbortClose();
       } catch {

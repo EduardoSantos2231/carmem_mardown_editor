@@ -70,7 +70,7 @@ Para testar o workflow, use tags temporárias:
 
 ### Arquivo: `.github/workflows/release.yml`
 
-O workflow atual usa build manual com Wails CLI, executando builds em paralelo para Linux e Windows.
+O workflow atual usa build manual com Wails CLI, executando builds em paralelo para Linux e Windows. A versão do binário (`main.version`) e o `productVersion` do `wails.json` vêm da tag.
 
 **Versões:**
 | Ferramenta | Versão |

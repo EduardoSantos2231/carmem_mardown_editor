@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sync"
 )
 
 type Config struct {
@@ -12,6 +13,7 @@ type Config struct {
 }
 
 type ConfigService struct {
+	mu         sync.RWMutex
 	configPath string
 	config     Config
 }
@@ -30,6 +32,9 @@ func NewConfigService() *ConfigService {
 }
 
 func (s *ConfigService) Load() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	homeDir, _ := os.UserHomeDir()
 	appDir := filepath.Join(homeDir, ".carmem")
 
@@ -42,7 +47,7 @@ func (s *ConfigService) Load() error {
 	}
 
 	if _, err := os.Stat(s.configPath); os.IsNotExist(err) {
-		return s.Save()
+		return s.saveLocked()
 	}
 
 	data, err := os.ReadFile(s.configPath)
@@ -54,6 +59,13 @@ func (s *ConfigService) Load() error {
 }
 
 func (s *ConfigService) Save() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.saveLocked()
+}
+
+// saveLocked exige s.mu.
+func (s *ConfigService) saveLocked() error {
 	data, err := json.MarshalIndent(s.config, "", "  ")
 	if err != nil {
 		return err
@@ -63,24 +75,37 @@ func (s *ConfigService) Save() error {
 }
 
 func (s *ConfigService) GetTheme() string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
 	return s.config.Theme
 }
 
 func (s *ConfigService) SetTheme(theme string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	old := s.config.Theme
 	s.config.Theme = theme
-	return s.Save()
+	if err := s.saveLocked(); err != nil {
+		s.config.Theme = old
+		return err
+	}
+	return nil
 }
 
 func (s *ConfigService) GetDocumentsPath() string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
 	return s.config.Documents
 }
 
 // SetDocumentsPath troca o cofre ativo. Se a gravação falhar, o valor antigo
 // volta para não deixar memória e disco divergentes.
 func (s *ConfigService) SetDocumentsPath(path string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	old := s.config.Documents
 	s.config.Documents = path
-	if err := s.Save(); err != nil {
+	if err := s.saveLocked(); err != nil {
 		s.config.Documents = old
 		return err
 	}

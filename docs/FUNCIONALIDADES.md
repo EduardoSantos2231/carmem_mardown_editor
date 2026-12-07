@@ -5,13 +5,15 @@
 CodeMirror 6 com Markdown, live preview e syntax highlight neutro (esmeralda só
 em links, código e destaque).
 
-- **Sem números de linha** — a coluna de texto começa a ~24px da sidebar.
+- **Sem números de linha** — o texto começa a 24px da borda do papel e ocupa a
+  largura disponível; não há coluna de leitura fixa.
 - **Matemática** — `$...$` inline e `$$...$$` em bloco, renderizados com KaTeX.
 - **Tabelas GFM** — renderizadas como tabela, com alinhamento por coluna.
   Clicar numa célula abre um input sobre ela; a tabela continua renderizada.
   `Tab`/`Shift-Tab` andam entre células, `Enter` desce e, no limite, criam linha.
   Esc cancela; clicar fora confirma.
-- **Código** — blocos e inline em JetBrains Mono, com a linguagem respeitada.
+- **Código** — blocos e inline em JetBrains Mono quando instalada, com fallback
+  para a fonte mono do sistema; a linguagem é respeitada.
 - **Task lists** — `- [ ]` / `- [x]` viram checkbox clicável; o clique atualiza
   o documento.
 - **Frontmatter** — `---` no topo vira bloco de metadados, não título.
@@ -65,13 +67,31 @@ Grava 2s depois da última tecla, com as escritas **serializadas** em cadeia.
   descartar o buffer.
 - Status na barra inferior: Salvo / Salvando… / Não salvo.
 
+## Abas
+
+A partir de duas notas abertas, uma tab bar aparece acima do editor.
+
+- **Uma `EditorView`** e um `EditorState` por aba: trocar preserva texto, cursor,
+  seleção e undo.
+- **Aba ativa** tem sublinhado esmeralda; **suja** tem ponto âmbar; **falha de
+  save** tem ponto vermelho.
+- O `×` fecha a aba salvando antes. Se o disco recusar, a aba continua aberta
+  com o texto e o erro.
+- Abrir pela sidebar, busca, wikilink ou grafo **ativa ou cria** a aba; nunca
+  destrói a nota atual.
+- Renomear/mover atualiza o path e o nome das abas; excluir fecha as abas do
+  path removido; trocar de cofre e fechar a janela salvam todas.
+- A tab bar some no grafo; abrir um nó volta ao editor com a aba ativa.
+- Atalhos: `Ctrl+Tab`, `Ctrl+Shift+Tab`, `Ctrl+W`, `Ctrl+1..9`, `Ctrl+S`.
+
 ## Wikilinks
 
 `[[Nota]]`, `[[Nota|apelido]]` e `[[Nota#Seção]]` resolvem para o arquivo
 correspondente (busca no diretório, nos pais e na árvore).
 
 - Clique abre a nota; se não existir, oferece criar.
-- Renomear uma nota reescreve as referências nas outras notas.
+- Renomear atualiza só o alvo dos wikilinks; âncoras, aliases, `.md` e caminho
+  são preservados. Código e frontmatter não são reescritos.
 - Código (inline ou bloco) não é link: `[[x]]` ali é texto literal.
 
 ## Grafo
@@ -105,7 +125,8 @@ Busca no conteúdo está marcada como “em breve”.
 
 ## Sidebar
 
-- **260px ↔ trilho de 56px**, com os rótulos sumindo e o botão girando.
+- **260px ↔ trilho de 56px**: minimizada, só o botão de toggle aparece —
+  sem árvore, busca, marca ou rodapé.
 - Clique na linha seleciona; clicar de novo desmarca; o caret expande sem mexer
   na seleção; Esc e clique no vazio também desmarcam.
 - **Clique direito** abre Ações: Abrir, Duplicar, Renomear, Mover… (em breve),
@@ -116,7 +137,8 @@ Busca no conteúdo está marcada como “em breve”.
 
 ## Painel direito
 
-Colapsável pelo botão da toolbar. Mostra:
+Colapsável pelo botão da toolbar; oculto, devolve a largura ao papel e ao
+conteúdo. Mostra:
 
 - **Nesta nota** — outline dos títulos, clicável.
 - **Backlinks** — notas que apontam para a atual, clicáveis.
@@ -128,7 +150,7 @@ Colapsável pelo botão da toolbar. Mostra:
 ┌──────────┬────────────────────────────┬────────────┐
 │ Carmem   │ breadcrumb        ações    │ Nesta nota │
 │ buscar   ├────────────────────────────┤ backlinks  │
-│ árvore   │ papel (coluna de leitura)  │ conexões   │
+│ árvore   │ papel (conteúdo fluido)    │ conexões   │
 │          │                            │            │
 ├──────────┴────────────────────────────┴────────────┤
 │ Salvo                  notas · conexões  100%  modo │
@@ -190,7 +212,7 @@ Escolher um arquivo desbloqueia.
 ## Limitações
 
 1. Sem imagens em Markdown.
-2. Um arquivo aberto por vez (sem abas).
+2. Abas não são restauradas ao reiniciar e ainda não há reorder por drag.
 3. Sem sincronização em nuvem nem plugins.
 4. Canvas (>800 nós) sem arraste de nó.
 5. Grafo truncado em 5.000 nós / 20.000 arestas; ainda sem overview agregado.
@@ -200,7 +222,8 @@ Escolher um arquivo desbloqueia.
 ## Roadmap
 
 - Temas além de claro/escuro (o sistema de tokens já suporta).
-- Imagens inline, abas, sync, plugins.
+- Restaurar abas ao reabrir, reorder por drag e abrir link externo em aba.
+- Imagens inline, sync, plugins.
 - Overview agregado do grafo, grafo local e setas em LOD (G1b).
 - Arraste no canvas e filtro por subpasta.
 
