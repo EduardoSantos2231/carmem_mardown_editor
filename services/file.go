@@ -42,7 +42,7 @@ func (s *FileService) readDir(path string) ([]FileNode, error) {
 			continue
 		}
 		// temporários da escrita atômica nunca são notas
-		if strings.HasPrefix(name, ".carmem-tmp-") {
+		if strings.HasPrefix(name, ".carmem-tmp-") || isIgnoredName(name) {
 			continue
 		}
 
