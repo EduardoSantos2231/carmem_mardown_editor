@@ -236,6 +236,24 @@ test("excluir nota aberta fecha a aba e ativa a vizinha", async ({ page }) => {
   );
 });
 
+test("excluir pela toolbar fecha a aba e ativa a vizinha", async ({ page }) => {
+  await openWelcome(page);
+  await page.locator(".tree-row", { hasText: "Projetos.md" }).click();
+  await page.locator('[data-tab-path="/vault/Bem-vindo.md"]').click();
+
+  await page.getByRole("button", { name: "Mais ações" }).click();
+  await page.getByRole("button", { name: "Excluir nota" }).click();
+  await page.getByRole("button", { name: "Confirmar" }).click();
+
+  await expect(
+    page.locator('[data-tab-path="/vault/Bem-vindo.md"]')
+  ).toHaveCount(0);
+  await expect(page.locator(".crumbs")).toContainText("Projetos.md");
+  await expect(
+    page.locator(".tree-row", { hasText: "Bem-vindo.md" })
+  ).toHaveCount(0);
+});
+
 test("Ctrl+W fecha a aba ativa", async ({ page }) => {
   await openWelcome(page);
   await page.locator(".tree-row", { hasText: "Projetos.md" }).click();
