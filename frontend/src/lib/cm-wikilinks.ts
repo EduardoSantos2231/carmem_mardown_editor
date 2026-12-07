@@ -107,10 +107,12 @@ export const wikiLinkPlugin = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet;
     private mousedownHandler: (e: MouseEvent) => void;
+    private dom: HTMLElement;
     private preview = useAppStore.getState().isPreviewVisible;
 
     constructor(view: EditorView) {
       this.decorations = buildDecorations(view);
+      this.dom = view.dom;
 
       this.mousedownHandler = (e: MouseEvent) => {
         const target = e.target as HTMLElement;
@@ -124,7 +126,7 @@ export const wikiLinkPlugin = ViewPlugin.fromClass(
         }
       };
 
-      view.dom.addEventListener("mousedown", this.mousedownHandler);
+      this.dom.addEventListener("mousedown", this.mousedownHandler);
     }
 
     update(update: ViewUpdate) {
@@ -138,7 +140,7 @@ export const wikiLinkPlugin = ViewPlugin.fromClass(
     }
 
     destroy() {
-      // ponytail: cleanup on editor destroy
+      this.dom.removeEventListener("mousedown", this.mousedownHandler);
     }
   },
   { decorations: (v) => v.decorations, eventHandlers: {} }

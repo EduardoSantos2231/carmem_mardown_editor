@@ -5,7 +5,6 @@ import { openTab } from "@/lib/editor-tabs";
 import {
   initCloseGuard,
   markTabDirty,
-  markUnsaved,
   rememberLinkSignature,
   resetAutosaveForTests,
   saveBeforeClose,
@@ -13,11 +12,7 @@ import {
 } from "@/hooks/useAutosave";
 
 function openWith(content: string) {
-  const store = useAppStore.getState();
-  store.setCurrentFile("/vault/Bem-vindo.md", "Bem-vindo.md");
-  store.setEditor({
-    state: { doc: { toString: () => content } },
-  } as never);
+  openTab("/vault/Bem-vindo.md", "Bem-vindo.md", content);
 }
 
 describe("useAutosave", () => {
@@ -26,7 +21,7 @@ describe("useAutosave", () => {
     resetAutosaveForTests();
     openWith("conteúdo novo");
 
-    markUnsaved();
+    markTabDirty("/vault/Bem-vindo.md");
     expect(api.WriteFile).not.toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(2000);
@@ -45,7 +40,7 @@ describe("useAutosave", () => {
     openWith("conteúdo que não pode ser perdido");
     vi.mocked(api.WriteFile).mockRejectedValueOnce(new Error("disco cheio"));
 
-    markUnsaved();
+    markTabDirty("/vault/Bem-vindo.md");
     await vi.advanceTimersByTimeAsync(2000);
 
     expect(useAppStore.getState().hasUnsavedChanges).toBe(true);
@@ -57,7 +52,7 @@ describe("useAutosave", () => {
     openWith("x");
     vi.mocked(api.WriteFile).mockRejectedValueOnce(new Error("permissão negada"));
 
-    markUnsaved();
+    markTabDirty("/vault/Bem-vindo.md");
     await saveNow();
 
     expect(useAppStore.getState().hasUnsavedChanges).toBe(true);
@@ -69,7 +64,7 @@ describe("useAutosave", () => {
     rememberLinkSignature("/vault/Bem-vindo.md", "texto sem links");
     const before = useAppStore.getState().graphVersion;
 
-    markUnsaved();
+    markTabDirty("/vault/Bem-vindo.md");
     await saveNow();
 
     expect(useAppStore.getState().graphVersion).toBe(before);
@@ -81,7 +76,7 @@ describe("useAutosave", () => {
     rememberLinkSignature("/vault/Bem-vindo.md", "texto sem links");
     const before = useAppStore.getState().graphVersion;
 
-    markUnsaved();
+    markTabDirty("/vault/Bem-vindo.md");
     await saveNow();
 
     expect(useAppStore.getState().graphVersion).toBe(before + 1);
@@ -105,7 +100,7 @@ describe("useAutosave", () => {
   it("saveBeforeClose devolve true só quando o disco aceitou", async () => {
     resetAutosaveForTests();
     openWith("texto");
-    markUnsaved();
+    markTabDirty("/vault/Bem-vindo.md");
 
     await expect(saveBeforeClose()).resolves.toBe(true);
     expect(api.WriteFile).toHaveBeenCalledWith("/vault/Bem-vindo.md", "texto");
@@ -115,7 +110,7 @@ describe("useAutosave", () => {
     resetAutosaveForTests();
     openWith("texto");
     vi.mocked(api.WriteFile).mockRejectedValueOnce(new Error("disco cheio"));
-    markUnsaved();
+    markTabDirty("/vault/Bem-vindo.md");
 
     await expect(saveBeforeClose()).resolves.toBe(false);
     expect(useAppStore.getState().hasUnsavedChanges).toBe(true);
@@ -130,7 +125,7 @@ describe("useAutosave", () => {
     initCloseGuard();
     resetAutosaveForTests();
     openWith("texto");
-    markUnsaved();
+    markTabDirty("/vault/Bem-vindo.md");
 
     await handler?.();
 
@@ -149,7 +144,7 @@ describe("useAutosave", () => {
     resetAutosaveForTests();
     openWith("texto que não pode ser perdido");
     vi.mocked(api.WriteFile).mockRejectedValueOnce(new Error("disco cheio"));
-    markUnsaved();
+    markTabDirty("/vault/Bem-vindo.md");
 
     await handler?.();
 
@@ -168,7 +163,7 @@ describe("useAutosave", () => {
     initCloseGuard();
     resetAutosaveForTests();
     openWith("texto salvo");
-    markUnsaved();
+    markTabDirty("/vault/Bem-vindo.md");
     vi.mocked(api.ConfirmClose).mockRejectedValueOnce(new Error("falha ao sair"));
 
     await handler?.();
