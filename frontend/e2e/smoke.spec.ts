@@ -449,7 +449,7 @@ test("falha ao abrir mostra alerta", async ({ page }) => {
   await expect(page.getByText("Não foi possível abrir a nota")).toBeVisible();
 });
 
-test("falha ao carregar a árvore mostra alerta", async ({ page }) => {
+test("falha ao carregar a árvore mostra banner", async ({ page }) => {
   await openWelcome(page);
   await page.evaluate(() => {
     const vault = window.__carmemTest?.vault;
@@ -459,7 +459,9 @@ test("falha ao carregar a árvore mostra alerta", async ({ page }) => {
   await page.locator(".modal-input").fill("Nova");
   await page.getByRole("button", { name: "OK" }).click();
 
-  await expect(page.getByText("Não foi possível carregar o cofre")).toBeVisible();
+  await expect(
+    page.locator(".error-banner").getByText("Não foi possível carregar o cofre")
+  ).toBeVisible();
 });
 
 test("sidebar minimizada mostra apenas o toggle", async ({ page }) => {

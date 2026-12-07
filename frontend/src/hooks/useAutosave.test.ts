@@ -48,6 +48,20 @@ describe("useAutosave", () => {
     expect(useAppStore.getState().hasUnsavedChanges).toBe(true);
     expect(useAppStore.getState().saveStatus).toBe("unsaved");
     expect(useErrorStore.getState().notices[0]?.title).toBe("Falha ao salvar");
+    expect(api.LogError).toHaveBeenCalledWith("save", "disco cheio");
+  });
+
+  it("limpa o banner quando o save seguinte funciona", async () => {
+    resetAutosaveForTests();
+    openWith("texto");
+    vi.mocked(api.WriteFile).mockRejectedValueOnce(new Error("disco cheio"));
+    markTabDirty("/vault/Bem-vindo.md");
+    await saveNow();
+    expect(useErrorStore.getState().notices).toHaveLength(1);
+
+    markTabDirty("/vault/Bem-vindo.md");
+    await saveNow();
+    expect(useErrorStore.getState().notices).toHaveLength(0);
   });
 
   it("saveNow espera a cadeia e falha quando o disco recusou", async () => {
@@ -117,6 +131,7 @@ describe("useAutosave", () => {
 
     await expect(saveBeforeClose()).resolves.toBe(false);
     expect(useAppStore.getState().hasUnsavedChanges).toBe(true);
+    expect(useErrorStore.getState().notices).toHaveLength(0);
   });
 
   it("close guard só dá Quit depois de salvar", async () => {
@@ -172,6 +187,7 @@ describe("useAutosave", () => {
     expect(api.ConfirmClose).not.toHaveBeenCalled();
     expect(api.AbortClose).toHaveBeenCalledTimes(1);
     expect(useAppStore.getState().hasUnsavedChanges).toBe(true);
+    expect(useErrorStore.getState().notices).toHaveLength(0);
   });
 
   it("close guard libera o handshake se o próprio ConfirmClose falhar", async () => {

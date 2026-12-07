@@ -12,7 +12,7 @@ import (
 
 const (
 	defaultLogMaxBytes = 1 << 20
-	maxLogFieldBytes   = 4 << 10
+	maxLogFieldRunes   = 4 << 10
 )
 
 type Logger struct {
@@ -22,9 +22,12 @@ type Logger struct {
 	now      func() time.Time
 }
 
-func DefaultLogPath() string {
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".carmem", "carmem.log")
+func DefaultLogPath() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil || strings.TrimSpace(home) == "" {
+		return "", errors.New("home do usuário não encontrada")
+	}
+	return filepath.Join(home, ".carmem", "carmem.log"), nil
 }
 
 func NewLogger(path string) (*Logger, error) {
@@ -62,6 +65,10 @@ func (l *Logger) Log(level, source, message string) error {
 	if err != nil {
 		return err
 	}
+	if err := file.Chmod(0600); err != nil {
+		_ = file.Close()
+		return err
+	}
 	if _, err := file.WriteString(line); err != nil {
 		_ = file.Close()
 		return err
@@ -78,7 +85,7 @@ func (l *Logger) formatLine(level, source, message string) string {
 	if source == "" {
 		source = "app"
 	}
-	message = cleanLogField(message, maxLogFieldBytes)
+	message = cleanLogField(message, maxLogFieldRunes)
 	if message == "" {
 		message = "(sem mensagem)"
 	}
@@ -87,9 +94,15 @@ func (l *Logger) formatLine(level, source, message string) string {
 
 func cleanLogField(value string, limit int) string {
 	value = strings.TrimSpace(value)
-	value = strings.NewReplacer("\r", " ", "\n", " ").Replace(value)
-	if len(value) > limit {
-		value = value[:limit] + "…"
+	value = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return ' '
+		}
+		return r
+	}, value)
+	runes := []rune(value)
+	if len(runes) > limit {
+		value = string(runes[:limit]) + "…"
 	}
 	return value
 }

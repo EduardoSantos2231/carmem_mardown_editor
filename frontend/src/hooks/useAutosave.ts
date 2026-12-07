@@ -9,6 +9,7 @@ import type { TabMeta } from "@/types";
 
 const AUTOSAVE_DELAY = 2000;
 const OUTLINE_DELAY = 150;
+type SaveOptions = { banner?: boolean };
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 let docVersionTimer: ReturnType<typeof setTimeout> | null = null;
 /** Serializa as escritas: nunca dois WriteFile em paralelo. */
@@ -69,7 +70,7 @@ function scheduleSave(path: string) {
   );
 }
 
-async function performSave(path: string) {
+async function performSave(path: string, options: SaveOptions = {}) {
   const content = contentFor(path);
   if (content === null) return;
 
@@ -110,10 +111,15 @@ async function performSave(path: string) {
       useAppStore.getState().setSaveStatus(active?.dirty ? "unsaved" : "saved");
     }
   } catch (err) {
-    reportError("save", err, {
-      title: "Falha ao salvar",
-      key: `save:${path}`,
-    });
+    if (options.banner === false) {
+      clearError(`save:${path}`);
+      logError("save", err);
+    } else {
+      reportError("save", err, {
+        title: "Falha ao salvar",
+        key: `save:${path}`,
+      });
+    }
     if (tab) {
       useAppStore.getState().updateTab(path, {
         dirty: true,
@@ -128,17 +134,17 @@ async function performSave(path: string) {
   }
 }
 
-function enqueueSave(path: string): Promise<void> {
+function enqueueSave(path: string, options: SaveOptions = {}): Promise<void> {
   chain = chain.then(
-    () => performSave(path),
-    () => performSave(path)
+    () => performSave(path, options),
+    () => performSave(path, options)
   );
   return chain;
 }
 
-export async function saveTab(path: string): Promise<void> {
+export async function saveTab(path: string, options: SaveOptions = {}): Promise<void> {
   clearTimer(path);
-  await enqueueSave(path);
+  await enqueueSave(path, options);
 }
 
 export function markTabDirty(path: string) {
@@ -153,7 +159,7 @@ export function markTabDirty(path: string) {
 }
 
 /** Grava agora e resolve quando o disco estiver em dia. */
-export function saveNow(): Promise<void> {
+export function saveNow(options: SaveOptions = {}): Promise<void> {
   for (const path of [...timers.keys()]) clearTimer(path);
 
   const store = useAppStore.getState();
@@ -161,8 +167,8 @@ export function saveNow(): Promise<void> {
   if (!paths.length) {
     if (store.hasUnsavedChanges && store.currentFilePath) {
       chain = chain.then(
-        () => performSave(store.currentFilePath as string),
-        () => performSave(store.currentFilePath as string)
+        () => performSave(store.currentFilePath as string, options),
+        () => performSave(store.currentFilePath as string, options)
       );
     }
     return chain;
@@ -170,23 +176,23 @@ export function saveNow(): Promise<void> {
 
   for (const path of paths) {
     chain = chain.then(
-      () => performSave(path),
-      () => performSave(path)
+      () => performSave(path, options),
+      () => performSave(path, options)
     );
   }
   return chain;
 }
 
 /** Salva tudo, incluindo a célula de tabela ativa, e confirma. */
-export async function saveAll(): Promise<boolean> {
+export async function saveAll(options: SaveOptions = {}): Promise<boolean> {
   commitActiveTableCell();
-  await saveNow();
+  await saveNow(options);
   return !useAppStore.getState().hasUnsavedChanges;
 }
 
 /** Salva e confirma: false quando alguma aba ainda está suja. */
 export async function ensureSaved(): Promise<boolean> {
-  return saveAll();
+  return saveAll({ banner: false });
 }
 
 /** Cancela os saves pendentes e espera o que já está em voo. */
@@ -223,7 +229,7 @@ export function resetAutosaveForTests() {
 
 /** Salva o que estiver pendente e confirma se o disco aceitou. */
 export async function saveBeforeClose(): Promise<boolean> {
-  return saveAll();
+  return saveAll({ banner: false });
 }
 
 /** Fecha uma aba salvando antes; falha mantém a aba aberta. */
@@ -238,7 +244,7 @@ export async function closeTabSafely(path: string): Promise<boolean> {
     tab = tabFor(path);
   }
   if (tab?.dirty) {
-    await saveTab(path);
+    await saveTab(path, { banner: false });
     const after = tabFor(path);
     if (after?.dirty) {
       showAlert(

@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -46,8 +47,12 @@ func TestLoggerRotatesAtLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := os.Stat(path + ".1"); err != nil {
+	backup, err := os.ReadFile(path + ".1")
+	if err != nil {
 		t.Fatalf("backup de rotação ausente: %v", err)
+	}
+	if !strings.Contains(string(backup), "first primeiro") {
+		t.Fatalf("backup não tem a linha antiga: %q", backup)
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -76,6 +81,34 @@ func TestLoggerFileUsesOwnerOnlyPermissions(t *testing.T) {
 	}
 	if got := info.Mode().Perm(); got != 0600 {
 		t.Fatalf("permissão do log: %o", got)
+	}
+}
+
+func TestLoggerConcurrentWrites(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "carmem.log")
+	logger, err := NewLogger(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var wg sync.WaitGroup
+	for i := 0; i < 20; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := logger.Log("ERROR", "concurrent", "falha"); err != nil {
+				t.Errorf("Log: %v", err)
+			}
+		}()
+	}
+	wg.Wait()
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Count(string(data), "\n"); got != 20 {
+		t.Fatalf("linhas no log: %d", got)
 	}
 }
 

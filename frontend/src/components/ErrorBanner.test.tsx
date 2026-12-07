@@ -9,8 +9,7 @@ describe("ErrorBanner", () => {
     render(<ErrorBanner />);
     act(() => {
       useErrorStore.getState().push({
-        source: "save",
-        title: "Falha ao salvar",
+                title: "Falha ao salvar",
         message: "disco cheio",
         key: "save:A",
       });
@@ -27,8 +26,8 @@ describe("ErrorBanner", () => {
     render(<ErrorBanner />);
     act(() => {
       const store = useErrorStore.getState();
-      store.push({ source: "save", title: "Falha", message: "um", key: "save:A" });
-      store.push({ source: "tree", title: "Falha", message: "dois", key: "tree" });
+      store.push({ title: "Falha", message: "um", key: "save:A" });
+      store.push({ title: "Falha", message: "dois", key: "tree" });
     });
 
     expect(screen.getByText("+1")).toBeInTheDocument();

@@ -820,6 +820,12 @@ button {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.graph-retry {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 3.75rem;
+  z-index: 3;
+}
 .graph-warning {
   position: absolute;
   top: 0.75rem;

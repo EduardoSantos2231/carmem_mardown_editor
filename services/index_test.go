@@ -26,6 +26,33 @@ func newIndex(t *testing.T) (*VaultIndex, string) {
 	return NewVaultIndex(NewFileService(root)), root
 }
 
+func mustGraphData(t *testing.T, idx *VaultIndex) GraphData {
+	t.Helper()
+	data, err := idx.GraphData()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func mustStats(t *testing.T, idx *VaultIndex) IndexStats {
+	t.Helper()
+	stats, err := idx.Stats()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return stats
+}
+
+func mustConnections(t *testing.T, idx *VaultIndex, path string) NoteConnections {
+	t.Helper()
+	conn, err := idx.Connections(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return conn
+}
+
 func findEdge(edges []GraphEdge, source, target string) (GraphEdge, bool) {
 	for _, edge := range edges {
 		if edge.Source == source && edge.Target == target {
@@ -44,7 +71,7 @@ func TestIndexBuildsDirectedEdges(t *testing.T) {
 	if err := idx.Rebuild(); err != nil {
 		t.Fatal(err)
 	}
-	graph := idx.GraphData()
+	graph := mustGraphData(t, idx)
 	if len(graph.Nodes) != 3 {
 		t.Fatalf("nós: %d", len(graph.Nodes))
 	}
@@ -89,7 +116,7 @@ func TestIndexSkipsCodeFrontmatterAndIgnoredDirs(t *testing.T) {
 	if err := idx.Rebuild(); err != nil {
 		t.Fatal(err)
 	}
-	graph := idx.GraphData()
+	graph := mustGraphData(t, idx)
 	if len(graph.Nodes) != 2 {
 		t.Fatalf("nós: %d", len(graph.Nodes))
 	}
@@ -99,7 +126,7 @@ func TestIndexSkipsCodeFrontmatterAndIgnoredDirs(t *testing.T) {
 	if len(graph.Edges) != 1 {
 		t.Fatalf("arestas: %+v", graph.Edges)
 	}
-	if stats := idx.Stats(); stats.Unresolved != 0 {
+	if stats := mustStats(t, idx); stats.Unresolved != 0 {
 		t.Fatalf("links dentro de código/frontmatter não podem contar: %+v", stats)
 	}
 }
@@ -113,7 +140,7 @@ func TestIndexChoosesNearestDuplicate(t *testing.T) {
 	if err := idx.Rebuild(); err != nil {
 		t.Fatal(err)
 	}
-	graph := idx.GraphData()
+	graph := mustGraphData(t, idx)
 	if edge, ok := findEdge(graph.Edges, a, near); !ok || edge.Target == far {
 		t.Fatalf("deveria escolher o B da mesma pasta: %+v", graph.Edges)
 	}
@@ -132,16 +159,16 @@ func TestIndexUpdateFileAndConnections(t *testing.T) {
 	if err := idx.UpdateFile(a); err != nil {
 		t.Fatal(err)
 	}
-	graph := idx.GraphData()
+	graph := mustGraphData(t, idx)
 	if _, ok := findEdge(graph.Edges, a, c); !ok {
 		t.Fatalf("update não trouxe A->C: %+v", graph.Edges)
 	}
 
-	conn := idx.Connections(b)
+	conn := mustConnections(t, idx, b)
 	if conn.Inbound != 1 || len(conn.Backlinks) != 1 || conn.Backlinks[0].Path != a {
 		t.Fatalf("backlinks de B: %+v", conn)
 	}
-	conn = idx.Connections(a)
+	conn = mustConnections(t, idx, a)
 	if conn.OutboundN != 2 || len(conn.Outbound) != 2 {
 		t.Fatalf("saídas de A: %+v", conn)
 	}
@@ -153,10 +180,10 @@ func TestIndexUnresolved(t *testing.T) {
 	if err := idx.Rebuild(); err != nil {
 		t.Fatal(err)
 	}
-	if stats := idx.Stats(); stats.Unresolved != 1 {
+	if stats := mustStats(t, idx); stats.Unresolved != 1 {
 		t.Fatalf("unresolved: %+v", stats)
 	}
-	graph := idx.GraphData()
+	graph := mustGraphData(t, idx)
 	if len(graph.Edges) != 0 {
 		t.Fatalf("link quebrado não vira aresta: %+v", graph.Edges)
 	}
@@ -171,7 +198,7 @@ func TestIndexInvalidateRebuilds(t *testing.T) {
 	}
 	writeVaultFile(t, root, "C.md", "# C")
 	idx.Invalidate()
-	if stats := idx.Stats(); stats.Notes != 3 {
+	if stats := mustStats(t, idx); stats.Notes != 3 {
 		t.Fatalf("stats após invalidate: %+v", stats)
 	}
 }
@@ -192,7 +219,7 @@ func TestGraphDataTruncatesHugeVault(t *testing.T) {
 		idx.edges[edgePair{source: "a", target: string(rune(i))}] = 1
 	}
 
-	data := idx.GraphData()
+	data := mustGraphData(t, idx)
 	if !data.Truncated {
 		t.Fatal("esperava truncated")
 	}
@@ -209,11 +236,11 @@ func TestIndexRecognizesVaultInsideCarmemHome(t *testing.T) {
 	writeVaultFile(t, root, "Nota.md", "# Nota")
 
 	idx := NewVaultIndex(NewFileService(root))
-	graph := idx.GraphData()
+	graph := mustGraphData(t, idx)
 	if len(graph.Nodes) != 1 {
 		t.Fatalf("cofre dentro de ~/.carmem deve ser reconhecido: %+v", graph.Nodes)
 	}
-	if stats := idx.Stats(); stats.Notes != 1 {
+	if stats := mustStats(t, idx); stats.Notes != 1 {
 		t.Fatalf("stats: %+v", stats)
 	}
 }
@@ -226,7 +253,7 @@ func TestIndexIgnoresInternalCarmemInsideVault(t *testing.T) {
 	if err := idx.Rebuild(); err != nil {
 		t.Fatal(err)
 	}
-	graph := idx.GraphData()
+	graph := mustGraphData(t, idx)
 	if len(graph.Nodes) != 1 || !strings.HasSuffix(graph.Nodes[0].Path, "Nota.md") {
 		t.Fatalf("só a nota real deve aparecer: %+v", graph.Nodes)
 	}
@@ -245,13 +272,27 @@ func TestIndexConcurrentEnsureBuilt(t *testing.T) {
 			if err := idx.EnsureBuilt(); err != nil {
 				t.Errorf("EnsureBuilt: %v", err)
 			}
-			_ = idx.Stats()
-			_ = idx.GraphData()
+			_, _ = idx.Stats()
+			_, _ = idx.GraphData()
 		}()
 	}
 	wg.Wait()
 
-	if stats := idx.Stats(); stats.Notes != 2 || stats.Edges != 1 {
+	if stats := mustStats(t, idx); stats.Notes != 2 || stats.Edges != 1 {
 		t.Fatalf("índice inconsistente: %+v", stats)
+	}
+}
+
+func TestIndexReturnsErrorWhenRootMissing(t *testing.T) {
+	idx := NewVaultIndex(NewFileService(filepath.Join(t.TempDir(), "missing")))
+
+	if _, err := idx.GraphData(); err == nil {
+		t.Fatal("GraphData deveria propagar erro da raiz")
+	}
+	if _, err := idx.Stats(); err == nil {
+		t.Fatal("Stats deveria propagar erro da raiz")
+	}
+	if _, err := idx.Connections("/vault/A.md"); err == nil {
+		t.Fatal("Connections deveria propagar erro da raiz")
 	}
 }

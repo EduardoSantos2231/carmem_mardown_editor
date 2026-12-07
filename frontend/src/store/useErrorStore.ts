@@ -2,7 +2,6 @@ import { create } from "zustand";
 
 export interface ErrorNotice {
   id: number;
-  source: string;
   title: string;
   message: string;
   key?: string;
@@ -22,10 +21,15 @@ export const useErrorStore = create<ErrorState>((set) => ({
   notices: [],
   push: (notice) =>
     set((state) => {
-      const notices = state.notices.filter(
-        (current) => !notice.key || current.key !== notice.key
-      );
-      notices.push({ ...notice, id: nextId++ });
+      const notices = [...state.notices];
+      const index = notice.key
+        ? notices.findIndex((current) => current.key === notice.key)
+        : -1;
+      if (index >= 0) {
+        notices[index] = { ...notice, id: notices[index].id };
+      } else {
+        notices.push({ ...notice, id: nextId++ });
+      }
       return { notices: notices.slice(-10) };
     }),
   dismiss: (id) =>

@@ -26,7 +26,7 @@ export default class ErrorBoundary extends React.Component<Props, State> {
   render() {
     if (this.state.failed) {
       return (
-        <div className="app-shell error-fallback">
+        <div className="app-shell error-fallback" role="alert">
           <h1>Carmem encontrou um erro</h1>
           <p>
             O erro foi registrado em <code>~/.carmem/carmem.log</code>. Recarregue

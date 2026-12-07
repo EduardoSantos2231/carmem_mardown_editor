@@ -57,6 +57,7 @@ export default function ContextPanel() {
   useEffect(() => {
     let alive = true;
     if (!currentFilePath) {
+      clearError("connections");
       setConnections(null);
       return;
     }

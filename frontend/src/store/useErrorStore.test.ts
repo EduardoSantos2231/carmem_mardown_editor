@@ -6,8 +6,8 @@ describe("useErrorStore", () => {
 
   it("substitui aviso de mesma key", () => {
     const store = useErrorStore.getState();
-    store.push({ source: "save", title: "Falha", message: "um", key: "save:A" });
-    store.push({ source: "save", title: "Falha", message: "dois", key: "save:A" });
+    store.push({ title: "Falha", message: "um", key: "save:A" });
+    store.push({ title: "Falha", message: "dois", key: "save:A" });
 
     const notices = useErrorStore.getState().notices;
     expect(notices).toHaveLength(1);
@@ -16,8 +16,8 @@ describe("useErrorStore", () => {
 
   it("fecha um aviso e limpa por key", () => {
     const store = useErrorStore.getState();
-    store.push({ source: "tree", title: "Falha", message: "árvore", key: "tree" });
-    store.push({ source: "save", title: "Falha", message: "save", key: "save:A" });
+    store.push({ title: "Falha", message: "árvore", key: "tree" });
+    store.push({ title: "Falha", message: "save", key: "save:A" });
 
     const first = useErrorStore.getState().notices[0];
     store.dismiss(first.id);

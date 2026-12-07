@@ -7,7 +7,7 @@ interface ReportOptions {
   banner?: boolean;
 }
 
-export function errorMessage(error: unknown): string {
+function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
   return String(error);
 }
@@ -15,9 +15,13 @@ export function errorMessage(error: unknown): string {
 function write(source: string, error: unknown) {
   const message = errorMessage(error);
   console.error(`[${source}]`, error);
-  void go.LogError(source, message).catch(() => {
-    // O log não pode virar uma nova fonte de erro recursivo.
-  });
+  try {
+    void Promise.resolve(go.LogError(source, message)).catch(() => {
+      // O log não pode virar uma nova fonte de erro recursivo.
+    });
+  } catch {
+    // Um binding quebrado não pode impedir o banner.
+  }
 }
 
 /** Grava o erro no log sem criar um banner. */
@@ -27,14 +31,14 @@ export function logError(source: string, error: unknown) {
 
 /** Grava e mostra o erro no banner persistente. */
 export function reportError(source: string, error: unknown, options: ReportOptions = {}) {
+  if (options.banner !== false) {
+    useErrorStore.getState().push({
+      title: options.title ?? "Algo deu errado",
+      message: errorMessage(error),
+      key: options.key,
+    });
+  }
   write(source, error);
-  if (options.banner === false) return;
-  useErrorStore.getState().push({
-    source,
-    title: options.title ?? "Algo deu errado",
-    message: errorMessage(error),
-    key: options.key,
-  });
 }
 
 export function clearError(key: string) {

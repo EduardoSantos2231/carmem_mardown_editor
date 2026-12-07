@@ -13,7 +13,12 @@ export default function ErrorBanner() {
         <span>{notice.message}</span>
       </div>
       {notices.length > 1 && (
-        <span className="error-banner-count">+{notices.length - 1}</span>
+        <span
+          className="error-banner-count"
+          aria-label={`Mais ${notices.length - 1} avisos`}
+        >
+          +{notices.length - 1}
+        </span>
       )}
       <button
         type="button"
