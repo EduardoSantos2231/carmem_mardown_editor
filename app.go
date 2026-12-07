@@ -21,6 +21,7 @@ type App struct {
 	updateSvc   *services.UpdateService
 	linkSvc     *services.LinkService
 	graphSvc    *services.GraphService
+	logger      *services.Logger
 	readyToQuit atomic.Bool
 }
 
@@ -44,8 +45,18 @@ func (a *App) startup(ctx context.Context) {
 	defer a.mu.Unlock()
 	a.ctx = ctx
 
+	logger, err := services.NewLogger(services.DefaultLogPath())
+	if err != nil {
+		println("Error creating logger:", err.Error())
+	} else {
+		a.logger = logger
+	}
+
 	a.configSvc = services.NewConfigService()
 	if err := a.configSvc.Load(); err != nil {
+		if a.logger != nil {
+			_ = a.logger.Log("ERROR", "startup", err.Error())
+		}
 		println("Error loading config:", err.Error())
 	}
 
@@ -234,6 +245,16 @@ func (a *App) ConfirmClose() {
 // de um save que falhou.
 func (a *App) AbortClose() {
 	a.readyToQuit.Store(false)
+}
+
+func (a *App) LogError(source, message string) error {
+	a.mu.RLock()
+	logger := a.logger
+	a.mu.RUnlock()
+	if logger == nil {
+		return errors.New("log local não iniciado")
+	}
+	return logger.Log("ERROR", source, message)
 }
 
 func (a *App) CheckUpdate() services.UpdateInfo {

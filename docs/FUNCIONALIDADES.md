@@ -204,6 +204,13 @@ A pasta de documentos é criada na primeira execução. Ela pode ser um symlink.
 - A pasta padrão fica dentro de `~/.carmem`, mas o índice agora ignora
   `.carmem` somente quando ele está **dentro** do cofre.
 
+## Log local
+
+Erros de inicialização, save, árvore e grafo são gravados em
+`~/.carmem/carmem.log`, com uma linha por evento. O arquivo rotaciona em 1 MB
+para `carmem.log.1`. O log guarda mensagens e origem, nunca o conteúdo das
+notas.
+
 ## Estado inicial
 
 O editor abre bloqueado, com “Selecione ou crie uma nota na barra lateral”.

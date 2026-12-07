@@ -54,6 +54,10 @@ export function GetNoteConnections(arg1) {
   return window['go']['main']['App']['GetNoteConnections'](arg1);
 }
 
+export function LogError(arg1, arg2) {
+  return window['go']['main']['App']['LogError'](arg1, arg2);
+}
+
 export function MoveFile(arg1, arg2) {
   return window['go']['main']['App']['MoveFile'](arg1, arg2);
 }

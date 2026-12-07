@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 
@@ -147,4 +148,23 @@ func TestConcurrentVaultSwitchAndRead(t *testing.T) {
 		_ = app.SetDocumentsFolder(newRoot)
 	}()
 	wg.Wait()
+}
+
+func TestLogErrorWritesLocalFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "carmem.log")
+	logger, err := services.NewLogger(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := &App{logger: logger}
+	if err := app.LogError("ui", "algo falhou"); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "ERROR ui algo falhou") {
+		t.Fatalf("log inesperado: %q", data)
+	}
 }
