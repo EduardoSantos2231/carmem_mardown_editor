@@ -68,6 +68,5 @@ próximo `graphVersion` (save ou mudança de árvore).
 ## Fora do escopo por ora
 
 - Imagens em Markdown
-- Abas / múltiplos arquivos
 - Sync em nuvem
 - Plugins

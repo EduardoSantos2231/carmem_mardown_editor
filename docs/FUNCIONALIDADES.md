@@ -5,7 +5,8 @@
 CodeMirror 6 com Markdown, live preview e syntax highlight neutro (esmeralda só
 em links, código e destaque).
 
-- **Sem números de linha** — a coluna de texto começa a ~24px da sidebar.
+- **Sem números de linha** — o texto começa a 24px da borda do papel e ocupa a
+  largura disponível; não há coluna de leitura fixa.
 - **Matemática** — `$...$` inline e `$$...$$` em bloco, renderizados com KaTeX.
 - **Tabelas GFM** — renderizadas como tabela, com alinhamento por coluna.
   Clicar numa célula abre um input sobre ela; a tabela continua renderizada.
@@ -134,7 +135,8 @@ Busca no conteúdo está marcada como “em breve”.
 
 ## Painel direito
 
-Colapsável pelo botão da toolbar. Mostra:
+Colapsável pelo botão da toolbar; oculto, devolve a largura ao papel e ao
+conteúdo. Mostra:
 
 - **Nesta nota** — outline dos títulos, clicável.
 - **Backlinks** — notas que apontam para a atual, clicáveis.
@@ -146,7 +148,7 @@ Colapsável pelo botão da toolbar. Mostra:
 ┌──────────┬────────────────────────────┬────────────┐
 │ Carmem   │ breadcrumb        ações    │ Nesta nota │
 │ buscar   ├────────────────────────────┤ backlinks  │
-│ árvore   │ papel (coluna de leitura)  │ conexões   │
+│ árvore   │ papel (conteúdo fluido)    │ conexões   │
 │          │                            │            │
 ├──────────┴────────────────────────────┴────────────┤
 │ Salvo                  notas · conexões  100%  modo │
