@@ -89,7 +89,8 @@ A partir de duas notas abertas, uma tab bar aparece acima do editor.
 correspondente (busca no diretório, nos pais e na árvore).
 
 - Clique abre a nota; se não existir, oferece criar.
-- Renomear uma nota reescreve as referências nas outras notas.
+- Renomear atualiza só o alvo dos wikilinks; âncoras, aliases, `.md` e caminho
+  são preservados. Código e frontmatter não são reescritos.
 - Código (inline ou bloco) não é link: `[[x]]` ali é texto literal.
 
 ## Grafo

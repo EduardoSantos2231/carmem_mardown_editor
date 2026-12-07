@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"carmem/services"
 )
 
 func withCloseFakes(t *testing.T) (*int, *int) {
@@ -90,5 +92,37 @@ func TestValidateDocumentsPath(t *testing.T) {
 	}
 	if _, err := validateDocumentsPath(filepath.Join(dir, "nao-existe")); err == nil {
 		t.Fatal("pasta inexistente não pode ser cofre")
+	}
+}
+
+func TestRenameUpdatesReferencesAndReturnsResult(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "A.md"), []byte("[[Nota]]"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "Nota.md"), []byte("# Nota"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	fileSvc := services.NewFileService(root)
+	app := &App{
+		fileSvc:  fileSvc,
+		linkSvc:  services.NewLinkService(root, fileSvc),
+		graphSvc: services.NewGraphService(fileSvc),
+	}
+	result, err := app.Rename(filepath.Join(root, "Nota.md"), "Nova.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.ReferencesUpdated {
+		t.Fatalf("referencesUpdated: %+v", result)
+	}
+
+	got, err := os.ReadFile(filepath.Join(root, "A.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "[[Nova]]" {
+		t.Fatalf("link não atualizado: %q", string(got))
 	}
 }

@@ -255,10 +255,17 @@ function renameNode(node: FileNode) {
           showAlert("Não foi possível salvar", "A nota atual tem alterações que não foram gravadas. Nada foi renomeado.");
           return;
         }
-        await go.Rename(node.path, name);
+        const result = await go.Rename(node.path, name);
         remapPaths(node.path, `${parentOf(node.path)}/${name}`);
         await reloadOpenTabsFromDisk();
         await loadFileTree();
+        if (!result.referencesUpdated) {
+          showAlert(
+            "Nota renomeada, referências incompletas",
+            result.warning ||
+              "O arquivo foi renomeado, mas algumas referências não puderam ser atualizadas."
+          );
+        }
       } catch (err) {
         showAlert("Não foi possível renomear", String(err));
       }

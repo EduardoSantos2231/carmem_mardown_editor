@@ -1,3 +1,22 @@
+export namespace main {
+	
+	export class RenameResult {
+	    referencesUpdated: boolean;
+	    warning?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new RenameResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.referencesUpdated = source["referencesUpdated"];
+	        this.warning = source["warning"];
+	    }
+	}
+
+}
+
 export namespace services {
 	
 	export class FileNode {

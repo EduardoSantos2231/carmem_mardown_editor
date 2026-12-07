@@ -23,6 +23,13 @@ type App struct {
 	readyToQuit atomic.Bool
 }
 
+// RenameResult separa o rename do arquivo da atualização das referências.
+// O arquivo pode ter sido renomeado mesmo quando uma referência falha.
+type RenameResult struct {
+	ReferencesUpdated bool   `json:"referencesUpdated"`
+	Warning           string `json:"warning,omitempty"`
+}
+
 // Injetados nos testes para observar o handshake sem Wails.
 var emitEvent = runtime.EventsEmit
 var quitApp = runtime.Quit
@@ -145,15 +152,20 @@ func (a *App) Delete(path string) error {
 	return a.fileSvc.Delete(path)
 }
 
-func (a *App) Rename(oldPath, newName string) error {
+func (a *App) Rename(oldPath, newName string) (RenameResult, error) {
 	a.graphSvc.Invalidate()
-	err := a.fileSvc.Rename(oldPath, newName)
-	if err != nil {
-		return err
+	if err := a.fileSvc.Rename(oldPath, newName); err != nil {
+		return RenameResult{}, err
 	}
 	oldName := filepath.Base(oldPath)
-	a.linkSvc.UpdateReferences(oldName, newName)
-	return nil
+	referencesUpdated, refsErr := a.linkSvc.UpdateReferences(oldName, newName)
+	if refsErr != nil {
+		return RenameResult{
+			ReferencesUpdated: false,
+			Warning:           refsErr.Error(),
+		}, nil
+	}
+	return RenameResult{ReferencesUpdated: referencesUpdated}, nil
 }
 
 func (a *App) MoveFile(oldPath, newParentPath string) error {

@@ -39,6 +39,7 @@ export const Delete = async (path: string) => {
 
 export const Rename = async (oldPath: string, newName: string) => {
   fakeVault.rename(oldPath, newName);
+  return { referencesUpdated: true, warning: "" };
 };
 
 export const MoveFile = async (oldPath: string, newParentPath: string) => {
