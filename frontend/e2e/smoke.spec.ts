@@ -117,3 +117,29 @@ test("grafo mostra direção das arestas e legenda no hover", async ({ page }) =
   await expect(page.locator(".graph-hover")).toContainText("Bem-vindo");
   await expect(page.locator(".graph-hover")).toContainText("entrada");
 });
+
+test("sem painel direito o papel preenche a largura e a coluna centraliza", async ({
+  page,
+}) => {
+  await openWelcome(page);
+  await page.getByRole("button", { name: "Alternar tema" }).click();
+  await page.getByRole("button", { name: "Alternar painel de contexto" }).click();
+  await page.waitForTimeout(350);
+
+  const metrics = await page.evaluate(() => {
+    const paper = document.querySelector(".paper")!.getBoundingClientRect();
+    const content = document.querySelector(".cm-content")!.getBoundingClientRect();
+    const main = document.querySelector("#main")!.getBoundingClientRect();
+    return {
+      paperWidth: paper.width,
+      mainWidth: main.width,
+      leftGap: content.left - paper.left,
+      rightGap: paper.right - content.right,
+      paperBg: getComputedStyle(document.querySelector(".paper")!).backgroundColor,
+    };
+  });
+
+  expect(metrics.paperWidth).toBeCloseTo(metrics.mainWidth, 0);
+  expect(Math.abs(metrics.leftGap - metrics.rightGap)).toBeLessThan(4);
+  expect(metrics.paperBg).toBe("rgb(255, 255, 255)");
+});
