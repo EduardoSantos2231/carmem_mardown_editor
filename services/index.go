@@ -415,21 +415,6 @@ func collectNotePaths(nodes []FileNode, root string) []string {
 	return out
 }
 
-func isIgnoredPath(p, root string) bool {
-	rel := strings.TrimPrefix(
-		filepath.ToSlash(p),
-		strings.TrimSuffix(filepath.ToSlash(root), "/")+"/",
-	)
-	// Fora da raiz não é problema do índice; não ignorar por causa de um
-	// ancestral chamado .carmem/.git.
-	if rel == filepath.ToSlash(p) {
-		return false
-	}
-	return rel == ".git" || strings.HasPrefix(rel, ".git/") ||
-		rel == "node_modules" || strings.HasPrefix(rel, "node_modules/") ||
-		rel == ".carmem" || strings.HasPrefix(rel, ".carmem/")
-}
-
 func parseNote(p, content string) *IndexedNote {
 	name := path.Base(p)
 	name = strings.TrimSuffix(name, path.Ext(name))

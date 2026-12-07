@@ -232,3 +232,32 @@ func TestSafePathFailsWhenRootMissing(t *testing.T) {
 		t.Fatal("raiz inexistente deveria gerar erro")
 	}
 }
+
+func TestFileTreeIgnoresVaultNoise(t *testing.T) {
+	svc, root := newTestService(t)
+
+	if err := os.WriteFile(filepath.Join(root, "Nota.md"), []byte("# Nota"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	for _, rel := range []string{
+		".git/hidden.md",
+		"node_modules/pkg/README.md",
+		".carmem/cache.md",
+	} {
+		full := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(full), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte("# ruído"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	tree, err := svc.GetFileTree()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(tree) != 1 || tree[0].Name != "Nota.md" {
+		t.Fatalf("árvore deveria conter só Nota.md: %+v", tree)
+	}
+}
