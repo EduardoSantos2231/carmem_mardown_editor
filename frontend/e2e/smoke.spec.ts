@@ -348,6 +348,54 @@ test("fechar a última aba bloqueia o editor", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("falha ao excluir mostra alerta", async ({ page }) => {
+  await openWelcome(page);
+  await page.evaluate(() => {
+    const vault = window.__carmemTest?.vault;
+    if (vault) vault.failDeleteError = new Error("permissão negada");
+  });
+  await page.locator(".tree-row", { hasText: "Projetos.md" }).click({ button: "right" });
+  await page.getByText("Excluir nota").click();
+  await page.getByRole("button", { name: "Confirmar" }).click();
+
+  await expect(page.getByText("Não foi possível excluir")).toBeVisible();
+});
+
+test("falha ao duplicar mostra alerta", async ({ page }) => {
+  await openWelcome(page);
+  await page.evaluate(() => {
+    const vault = window.__carmemTest?.vault;
+    if (vault) vault.failWriteError = new Error("disco cheio");
+  });
+  await page.locator(".tree-row", { hasText: "Projetos.md" }).click({ button: "right" });
+  await page.getByText("Duplicar").click();
+
+  await expect(page.getByText("Não foi possível duplicar a nota")).toBeVisible();
+});
+
+test("falha ao abrir mostra alerta", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".tree-row", { hasText: "Bem-vindo.md" })).toBeVisible();
+  await page.evaluate(() => {
+    const vault = window.__carmemTest?.vault;
+    if (vault) vault.failReadError = new Error("sem permissão");
+  });
+  await page.locator(".tree-row", { hasText: "Bem-vindo.md" }).click();
+
+  await expect(page.getByText("Não foi possível abrir a nota")).toBeVisible();
+});
+
+test("falha ao carregar a árvore mostra alerta", async ({ page }) => {
+  await openWelcome(page);
+  await page.evaluate(() => {
+    const vault = window.__carmemTest?.vault;
+    if (vault) vault.failTreeError = new Error("cofre indisponível");
+  });
+  await page.locator(".tree-row", { hasText: "Projetos.md" }).click();
+
+  await expect(page.getByText("Não foi possível carregar o cofre")).toBeVisible();
+});
+
 test("sidebar minimizada mostra apenas o toggle", async ({ page }) => {
   await page.goto("/");
 

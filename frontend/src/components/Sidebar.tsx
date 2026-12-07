@@ -278,15 +278,19 @@ function renameNode(node: FileNode) {
 
 async function duplicateNode(node: FileNode) {
   if (node.isDir) return;
-  const content = await go.ReadFile(node.path);
-  const base = node.name.replace(/\.md$/i, "");
-  let target = `${parentOf(node.path)}/${base} (cópia).md`;
-  let i = 2;
-  while (await go.FileExists(target)) {
-    target = `${parentOf(node.path)}/${base} (cópia ${i++}).md`;
+  try {
+    const content = await go.ReadFile(node.path);
+    const base = node.name.replace(/\.md$/i, "");
+    let target = `${parentOf(node.path)}/${base} (cópia).md`;
+    let i = 2;
+    while (await go.FileExists(target)) {
+      target = `${parentOf(node.path)}/${base} (cópia ${i++}).md`;
+    }
+    await go.WriteFile(target, content);
+    await loadFileTree();
+  } catch (err) {
+    showAlert("Não foi possível duplicar a nota", String(err));
   }
-  await go.WriteFile(target, content);
-  await loadFileTree();
 }
 
 function deleteNode(node: FileNode) {
@@ -294,13 +298,17 @@ function deleteNode(node: FileNode) {
     "Confirmar exclusão",
     `Tem certeza que deseja excluir "${node.name}"?`,
     async () => {
-      await cancelTabSavesUnder(node.path);
-      await go.Delete(node.path);
-      resetEditorIf(node.path);
-      if (!useAppStore.getState().currentFilePath) {
-        useAppStore.getState().setSelectedPath(null);
+      try {
+        await cancelTabSavesUnder(node.path);
+        await go.Delete(node.path);
+        resetEditorIf(node.path);
+        if (!useAppStore.getState().currentFilePath) {
+          useAppStore.getState().setSelectedPath(null);
+        }
+        await loadFileTree();
+      } catch (err) {
+        showAlert("Não foi possível excluir", String(err));
       }
-      await loadFileTree();
     },
     null,
     true
@@ -369,6 +377,7 @@ export async function loadFileTree() {
     }
   } catch (err) {
     console.error("Error loading file tree:", err);
+    showAlert("Não foi possível carregar o cofre", String(err));
   }
 }
 
@@ -596,5 +605,6 @@ export async function openNode(node: FileNode) {
     await loadFileTree();
   } catch (err) {
     console.error("Error reading file:", err);
+    showAlert("Não foi possível abrir a nota", String(err));
   }
 }
