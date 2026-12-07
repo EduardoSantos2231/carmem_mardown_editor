@@ -59,6 +59,7 @@ export class FakeVault {
   dirs = new Set<string>([ROOT]);
   writes: FakeWrite[] = [];
   reads: string[] = [];
+  treeReads = 0;
   quitCalls = 0;
   abortCalls = 0;
 
@@ -76,6 +77,7 @@ export class FakeVault {
     this.dirs = new Set([ROOT]);
     this.writes = [];
     this.reads = [];
+    this.treeReads = 0;
     this.quitCalls = 0;
     this.abortCalls = 0;
     this.failWriteError = null;
@@ -100,6 +102,7 @@ export class FakeVault {
   }
 
   getFileTree(): FileNode[] {
+    this.treeReads += 1;
     if (this.failTreeError) throw this.failTreeError;
     return this.childrenOf(ROOT);
   }

@@ -78,7 +78,6 @@ async function handleWikiClick(view: EditorView, pos: number) {
         rememberLinkSignature(resolved, content);
         const name = resolved.split("/").pop() || linkName;
         openTab(resolved, name, content);
-        await loadFileTree();
       } else {
         const parentDir = currentPath ? currentPath.substring(0, currentPath.lastIndexOf("/")) : store.config?.documents || "";
         const createName = linkName.split("#")[0].trim();

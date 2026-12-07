@@ -602,7 +602,6 @@ export async function openNode(node: FileNode) {
     } else {
       openTab(node.path, node.name, "");
     }
-    await loadFileTree();
   } catch (err) {
     console.error("Error reading file:", err);
     showAlert("Não foi possível abrir a nota", String(err));
