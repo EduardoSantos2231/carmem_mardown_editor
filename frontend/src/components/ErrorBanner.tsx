@@ -15,7 +15,9 @@ export default function ErrorBanner() {
       {notices.length > 1 && (
         <span
           className="error-banner-count"
-          aria-label={`Mais ${notices.length - 1} avisos`}
+          aria-label={`Mais ${notices.length - 1} ${
+            notices.length - 1 === 1 ? "aviso" : "avisos"
+          }`}
         >
           +{notices.length - 1}
         </span>

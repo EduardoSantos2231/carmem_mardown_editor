@@ -48,7 +48,10 @@ describe("useAutosave", () => {
     expect(useAppStore.getState().hasUnsavedChanges).toBe(true);
     expect(useAppStore.getState().saveStatus).toBe("unsaved");
     expect(useErrorStore.getState().notices[0]?.title).toBe("Falha ao salvar");
-    expect(api.LogError).toHaveBeenCalledWith("save", "disco cheio");
+    expect(api.LogError).toHaveBeenCalledWith(
+      "save:/vault/Bem-vindo.md",
+      "disco cheio"
+    );
   });
 
   it("limpa o banner quando o save seguinte funciona", async () => {

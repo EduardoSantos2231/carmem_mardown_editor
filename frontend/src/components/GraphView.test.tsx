@@ -17,9 +17,33 @@ const graphData = {
 };
 
 describe("GraphView", () => {
+  it("mostra retry quando o grafo anterior estava vazio", async () => {
+    vi.mocked(api.GetGraphData)
+      .mockResolvedValueOnce({ nodes: [], edges: [] })
+      .mockRejectedValueOnce(new Error("cofre indisponível"));
+
+    act(() => {
+      const store = useAppStore.getState();
+      store.setConfig({ theme: "dark", documents: "/vault" });
+      store.setShowGraph(true);
+    });
+    render(<GraphView />);
+
+    expect(
+      await screen.findByText(/Crie sua primeira nota para começar/)
+    ).toBeInTheDocument();
+    act(() => useAppStore.getState().bumpGraphVersion());
+
+    expect(
+      await screen.findByRole("button", { name: "Tentar de novo" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Crie sua primeira nota para começar/)
+    ).not.toBeInTheDocument();
+  });
+
   it("ignora resposta antiga depois de uma falha atual", async () => {
     let resolveFirst: ((value: typeof graphData) => void) | undefined;
-    let rejectSecond: ((reason: Error) => void) | undefined;
 
     vi.mocked(api.GetGraphData)
       .mockImplementationOnce(
@@ -28,12 +52,7 @@ describe("GraphView", () => {
             resolveFirst = resolve as typeof resolveFirst;
           })
       )
-      .mockImplementationOnce(
-        () =>
-          new Promise((_resolve, reject) => {
-            rejectSecond = reject;
-          })
-      );
+      .mockRejectedValueOnce(new Error("falha atual"));
 
     act(() => {
       const store = useAppStore.getState();
@@ -46,10 +65,6 @@ describe("GraphView", () => {
     act(() => useAppStore.getState().bumpGraphVersion());
     await waitFor(() => expect(api.GetGraphData).toHaveBeenCalledTimes(2));
 
-    await act(async () => {
-      rejectSecond?.(new Error("falha atual"));
-      await Promise.resolve();
-    });
     expect(await screen.findByText("Não foi possível carregar o grafo")).toBeInTheDocument();
 
     await act(async () => {

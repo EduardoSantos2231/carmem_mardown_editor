@@ -20,6 +20,7 @@ export default class ErrorBoundary extends React.Component<Props, State> {
     reportError("ui", error, {
       title: "A interface encontrou um erro",
       key: "ui-boundary",
+      banner: false,
     });
   }
 

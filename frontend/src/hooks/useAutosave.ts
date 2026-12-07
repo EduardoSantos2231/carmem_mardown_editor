@@ -113,9 +113,9 @@ async function performSave(path: string, options: SaveOptions = {}) {
   } catch (err) {
     if (options.banner === false) {
       clearError(`save:${path}`);
-      logError("save", err);
+      logError(`save:${path}`, err);
     } else {
-      reportError("save", err, {
+      reportError(`save:${path}`, err, {
         title: "Falha ao salvar",
         key: `save:${path}`,
       });

@@ -32,6 +32,24 @@ func TestLoggerWritesSanitizedLine(t *testing.T) {
 	}
 }
 
+func TestLoggerKeepsUTF8AndStripsControlChars(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "carmem.log")
+	logger, err := NewLogger(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := logger.Log("ERROR", "ui", "ação\x01 falhou"); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "ação") || strings.ContainsRune(string(data), '\x01') {
+		t.Fatalf("UTF-8/controle inesperado: %q", data)
+	}
+}
+
 func TestLoggerRotatesAtLimit(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "carmem.log")
 	logger, err := NewLogger(path)
@@ -68,6 +86,9 @@ func TestLoggerFileUsesOwnerOnlyPermissions(t *testing.T) {
 		t.Skip("permissões POSIX não se aplicam")
 	}
 	path := filepath.Join(t.TempDir(), "carmem.log")
+	if err := os.WriteFile(path, []byte("antigo\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
 	logger, err := NewLogger(path)
 	if err != nil {
 		t.Fatal(err)

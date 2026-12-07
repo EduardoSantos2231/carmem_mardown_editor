@@ -273,7 +273,18 @@ export default function GraphView() {
 
     const version = graphVersion;
     const root = docsRoot;
-    const hadGraph = graphData !== null;
+    const rootChanged = builtRoot.current !== "" && builtRoot.current !== root;
+    if (rootChanged) {
+      simRef.current?.stop();
+      simRef.current = null;
+      simNodes.current = [];
+      simLinks.current = [];
+      folderIndexRef.current = null;
+      positions.current.clear();
+      isCanvas.current = false;
+      setGraphData(null);
+    }
+    const hadGraph = !rootChanged && graphData !== null;
     const request = ++graphRequest.current;
     const isCurrent = () => {
       const current = useAppStore.getState();
@@ -720,7 +731,7 @@ export default function GraphView() {
     useAppStore.getState().bumpGraphVersion();
   };
 
-  if (loadFailed && !graphData) {
+  if (loadFailed && (!graphData || graphData.nodes.length === 0)) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-4" style={{ backgroundColor: "var(--color-ground)" }}>
         <p className="text-lg font-bold" style={{ color: "var(--color-ink-muted)" }}>

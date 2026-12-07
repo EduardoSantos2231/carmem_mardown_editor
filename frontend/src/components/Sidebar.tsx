@@ -358,6 +358,7 @@ function ItemMenu({ x, y, align, node, onClose }: { x: number; y: number; align:
 /* ── tree ────────────────────────────────────────────────────── */
 
 let lastTreeSignature: string | null = null;
+let treeRequest = 0;
 
 function treeSignature(nodes: FileNode[], out: string[] = []): string {
   for (const n of nodes) {
@@ -368,8 +369,10 @@ function treeSignature(nodes: FileNode[], out: string[] = []): string {
 }
 
 export async function loadFileTree() {
+  const request = ++treeRequest;
   try {
     const tree = await go.GetFileTree();
+    if (request !== treeRequest) return;
     const store = useAppStore.getState();
     store.setFileTree(tree || []);
     clearError("tree");
@@ -384,6 +387,7 @@ export async function loadFileTree() {
       store.bumpGraphVersion();
     }
   } catch (err) {
+    if (request !== treeRequest) return;
     reportError("tree", err, {
       title: "Não foi possível carregar o cofre",
       key: "tree",
@@ -394,6 +398,7 @@ export async function loadFileTree() {
 /** Só para testes: a próxima carga volta a ser tratada como primeira. */
 export function resetSidebarForTests() {
   lastTreeSignature = null;
+  treeRequest = 0;
 }
 
 function countNotes(nodes: FileNode[]): number {
