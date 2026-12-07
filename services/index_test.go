@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -228,5 +229,29 @@ func TestIndexIgnoresInternalCarmemInsideVault(t *testing.T) {
 	graph := idx.GraphData()
 	if len(graph.Nodes) != 1 || !strings.HasSuffix(graph.Nodes[0].Path, "Nota.md") {
 		t.Fatalf("só a nota real deve aparecer: %+v", graph.Nodes)
+	}
+}
+
+func TestIndexConcurrentEnsureBuilt(t *testing.T) {
+	idx, root := newIndex(t)
+	writeVaultFile(t, root, "A.md", "[[B]]")
+	writeVaultFile(t, root, "B.md", "# B")
+
+	var wg sync.WaitGroup
+	for i := 0; i < 20; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := idx.EnsureBuilt(); err != nil {
+				t.Errorf("EnsureBuilt: %v", err)
+			}
+			_ = idx.Stats()
+			_ = idx.GraphData()
+		}()
+	}
+	wg.Wait()
+
+	if stats := idx.Stats(); stats.Notes != 2 || stats.Edges != 1 {
+		t.Fatalf("índice inconsistente: %+v", stats)
 	}
 }
