@@ -12,8 +12,10 @@ import ContextPanel from "@/components/ContextPanel";
 import SearchPalette from "@/components/SearchPalette";
 import UpdateAlert from "@/components/UpdateAlert";
 import StatusBar from "@/components/StatusBar";
+import ErrorBanner from "@/components/ErrorBanner";
 import Modal from "@/components/ui/Modal";
 import * as go from "@/lib/api";
+import { reportError } from "@/lib/report-error";
 
 let initialized = false;
 
@@ -33,6 +35,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      <ErrorBanner />
       <div className="app-body">
         <Sidebar />
         <div id="main" className="main-col">
@@ -82,6 +85,9 @@ async function init() {
       store.setUpdateInfo(updateInfo);
     }
   } catch (err) {
-    console.error("Init error:", err);
+    reportError("init", err, {
+      title: "Não foi possível iniciar o Carmem",
+      key: "init",
+    });
   }
 }

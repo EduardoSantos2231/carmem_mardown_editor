@@ -35,6 +35,75 @@ button {
   overflow: hidden;
   background: var(--color-ground);
 }
+.error-banner {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: var(--hairline) solid color-mix(in srgb, var(--color-danger) 35%, var(--color-hairline));
+  background: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface));
+  color: var(--color-ink);
+}
+.error-banner-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+.error-banner-text b {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.error-banner-text span {
+  color: var(--color-ink-muted);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  max-height: 3rem;
+  overflow-y: auto;
+}
+.error-banner-count {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--color-danger);
+}
+.error-banner-close {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink-faint);
+  font-size: 1.125rem;
+  line-height: 1;
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+.error-banner-close:hover {
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+.error-fallback {
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2rem;
+  text-align: center;
+}
+.error-fallback h1 {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+.error-fallback p {
+  max-width: 32rem;
+  color: var(--color-ink-muted);
+  line-height: 1.6;
+}
+.error-fallback code {
+  font-family: var(--font-mono);
+  color: var(--color-ink);
+}
+
 .app-body {
   display: flex;
   flex: 1;

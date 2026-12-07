@@ -7,6 +7,7 @@ import { rememberLinkSignature } from "@/hooks/useAutosave";
 import { loadFileTree } from "@/components/Sidebar";
 import * as go from "@/lib/api";
 import { noteFileName } from "@/lib/note-name";
+import { logError } from "@/lib/report-error";
 import "./wikilink.css";
 
 const wikiRegex = /\[\[([^\]]+)\]\]/g;
@@ -56,52 +57,60 @@ function buildDecorations(view: EditorView): DecorationSet {
 }
 
 async function handleWikiClick(view: EditorView, pos: number) {
-  const doc = view.state.doc;
-  const line = doc.lineAt(pos);
-  const lineText = line.text;
+  try {
+    const doc = view.state.doc;
+    const line = doc.lineAt(pos);
+    const lineText = line.text;
 
-  wikiRegex.lastIndex = 0;
-  let match: RegExpExecArray | null;
-  while ((match = wikiRegex.exec(lineText)) !== null) {
-    const start = line.from + match.index;
-    const end = start + match[0].length;
-    if (pos >= start && pos < end) {
-      const raw = match[1];
-      const parts = raw.split("|");
-      const linkName = parts[0].trim();
-      const store = useAppStore.getState();
-      const currentPath = store.currentFilePath || store.config?.documents || "";
+    wikiRegex.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = wikiRegex.exec(lineText)) !== null) {
+      const start = line.from + match.index;
+      const end = start + match[0].length;
+      if (pos >= start && pos < end) {
+        const raw = match[1];
+        const parts = raw.split("|");
+        const linkName = parts[0].trim();
+        const store = useAppStore.getState();
+        const currentPath = store.currentFilePath || store.config?.documents || "";
 
-      const resolved = await go.ResolveLink(linkName, currentPath);
-      if (resolved) {
-        const content = await go.ReadFile(resolved);
-        rememberLinkSignature(resolved, content);
-        const name = resolved.split("/").pop() || linkName;
-        openTab(resolved, name, content);
-      } else {
-        const parentDir = currentPath ? currentPath.substring(0, currentPath.lastIndexOf("/")) : store.config?.documents || "";
-        const createName = linkName.split("#")[0].trim();
-        if (!createName) return;
-        const fileName = noteFileName(createName);
-        showConfirm(
-          "Criar nota",
-          `Deseja criar "${fileName}"?`,
-          async () => {
-            try {
-              await go.CreateFile(fileName, parentDir);
-            } catch (err) {
-              showAlert("Não foi possível criar a nota", String(err));
-              return;
+        const resolved = await go.ResolveLink(linkName, currentPath);
+        if (resolved) {
+          const content = await go.ReadFile(resolved);
+          rememberLinkSignature(resolved, content);
+          const name = resolved.split("/").pop() || linkName;
+          openTab(resolved, name, content);
+        } else {
+          const parentDir = currentPath
+            ? currentPath.substring(0, currentPath.lastIndexOf("/"))
+            : store.config?.documents || "";
+          const createName = linkName.split("#")[0].trim();
+          if (!createName) return;
+          const fileName = noteFileName(createName);
+          showConfirm(
+            "Criar nota",
+            `Deseja criar "${fileName}"?`,
+            async () => {
+              try {
+                await go.CreateFile(fileName, parentDir);
+              } catch (err) {
+                logError("wikilink-create", err);
+                showAlert("Não foi possível criar a nota", String(err));
+                return;
+              }
+              const createdPath = parentDir ? parentDir + "/" + fileName : fileName;
+              rememberLinkSignature(createdPath, "");
+              openTab(createdPath, fileName, "");
+              await loadFileTree();
             }
-            const createdPath = parentDir ? parentDir + "/" + fileName : fileName;
-            rememberLinkSignature(createdPath, "");
-            openTab(createdPath, fileName, "");
-            await loadFileTree();
-          }
-        );
+          );
+        }
+        break;
       }
-      break;
     }
+  } catch (err) {
+    logError("wikilink", err);
+    showAlert("Não foi possível abrir o link", String(err));
   }
 }
 

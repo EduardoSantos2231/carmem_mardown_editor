@@ -8,6 +8,7 @@ import { togglePreview } from "@/lib/cm-live-preview";
 import { cancelTabSavesUnder } from "@/hooks/useAutosave";
 import { closeTabsUnder } from "@/lib/editor-tabs";
 import { THEMES, type ThemeId } from "@/lib/themes";
+import { logError } from "@/lib/report-error";
 import * as go from "@/lib/api";
 
 const PANEL_STORAGE_KEY = "carmem-context-panel-visible";
@@ -33,10 +34,19 @@ export default function Toolbar() {
   const parts = relative.split("/").filter(Boolean);
 
   const setTheme = async (next: ThemeId) => {
+    const previous = useAppStore.getState().theme;
     document.documentElement.dataset.theme = next;
     localStorage.setItem("carmem-theme", next);
     useAppStore.getState().setTheme(next);
-    await go.SetTheme(next);
+    try {
+      await go.SetTheme(next);
+    } catch (err) {
+      document.documentElement.dataset.theme = previous;
+      localStorage.setItem("carmem-theme", previous);
+      useAppStore.getState().setTheme(previous);
+      logError("theme", err);
+      showAlert("Não foi possível salvar o tema", String(err));
+    }
   };
 
   const togglePanel = () => {
@@ -58,6 +68,7 @@ export default function Toolbar() {
           closeTabsUnder(currentFilePath);
           await loadFileTree();
         } catch (err) {
+          logError("delete", err);
           showAlert("Não foi possível excluir", String(err));
         }
       },

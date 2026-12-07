@@ -15,6 +15,7 @@ import { useAppStore } from "@/store/useAppStore";
 import { loadFileTree, openPath } from "@/components/Sidebar";
 import { showModal, showAlert } from "@/components/ui/Modal";
 import { noteFileName } from "@/lib/note-name";
+import { clearError, logError, reportError } from "@/lib/report-error";
 import { edgeGeometry, reciprocalOffset } from "@/lib/graph-edges";
 import {
   computeHulls,
@@ -135,6 +136,7 @@ export default function GraphView() {
     truncated?: boolean;
   } | null>(null);
   const [hover, setHover] = useState<HoverInfo | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const simNodes = useRef<SimNode[]>([]);
   const simLinks = useRef<SimLink[]>([]);
@@ -270,10 +272,21 @@ export default function GraphView() {
 
     const version = graphVersion;
     const root = docsRoot;
+    const hadGraph = graphData !== null;
+    setLoadError(null);
     go.GetGraphData()
-      .catch(() => null)
+      .catch((err) => {
+        reportError("graph", err, {
+          title: "Não foi possível carregar o grafo",
+          key: "graph",
+          banner: hadGraph,
+        });
+        setLoadError(String(err));
+        return null;
+      })
       .then((data) => {
         if (!data) return;
+        clearError("graph");
         // resposta de versão/root antigos não pode sobrescrever a atual
         const current = useAppStore.getState();
         if (
@@ -699,6 +712,25 @@ export default function GraphView() {
     [repaint]
   );
 
+  if (loadError && !graphData) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center gap-4" style={{ backgroundColor: "var(--color-ground)" }}>
+        <p className="text-lg font-bold" style={{ color: "var(--color-ink-muted)" }}>
+          Não foi possível carregar o grafo
+        </p>
+        <button
+          className="btn-primary"
+          onClick={() => {
+            setLoadError(null);
+            useAppStore.getState().bumpGraphVersion();
+          }}
+        >
+          Tentar de novo
+        </button>
+      </div>
+    );
+  }
+
   if (!graphData) {
     return <div className="flex-1 flex items-center justify-center" style={{ backgroundColor: "var(--color-ground)" }}>
       <p style={{ color: "var(--color-ink-muted)" }}>Carregando grafo...</p>
@@ -721,6 +753,7 @@ export default function GraphView() {
               await go.CreateFile(noteFileName(name), parentPath);
               await loadFileTree();
             } catch (err) {
+              logError("create-note", err);
               showAlert("Não foi possível criar a nota", String(err));
             }
           });

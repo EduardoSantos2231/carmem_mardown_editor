@@ -275,6 +275,10 @@ Uma única `EditorView` é criada em `CodeMirrorEditor.tsx`. Cada aba guarda seu
 permissão `0600` e rotação simples em 1 MB para `.1`. O conteúdo das notas não
 entra no log.
 
+No frontend, `lib/report-error.ts` centraliza `console.error`, `LogError` e o
+banner (`useErrorStore`). Erros de ação usam `banner: false` quando já existe um
+modal, para não duplicar a mensagem.
+
 ## Limitações Conhecidas
 
 ### Ícone no Linux

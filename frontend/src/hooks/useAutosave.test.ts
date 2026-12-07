@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import * as api from "@/lib/api";
 import { useAppStore } from "@/store/useAppStore";
+import { useErrorStore } from "@/store/useErrorStore";
 import { openTab } from "@/lib/editor-tabs";
 import {
   initCloseGuard,
@@ -32,6 +33,7 @@ describe("useAutosave", () => {
     );
     expect(useAppStore.getState().saveStatus).toBe("saved");
     expect(useAppStore.getState().hasUnsavedChanges).toBe(false);
+    expect(useErrorStore.getState().notices).toHaveLength(0);
   });
 
   it("mantém o buffer sujo quando o disco recusa a gravação", async () => {
@@ -45,6 +47,7 @@ describe("useAutosave", () => {
 
     expect(useAppStore.getState().hasUnsavedChanges).toBe(true);
     expect(useAppStore.getState().saveStatus).toBe("unsaved");
+    expect(useErrorStore.getState().notices[0]?.title).toBe("Falha ao salvar");
   });
 
   it("saveNow espera a cadeia e falha quando o disco recusou", async () => {

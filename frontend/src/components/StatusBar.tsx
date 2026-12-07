@@ -3,6 +3,7 @@ import Icon from "@/components/ui/Icon";
 import { useAppStore } from "@/store/useAppStore";
 import { zoomIn, zoomOut, resetZoom } from "@/hooks/useZoom";
 import * as go from "@/lib/api";
+import { clearError, reportError } from "@/lib/report-error";
 
 export default function StatusBar() {
   const saveStatus = useAppStore((s) => s.saveStatus);
@@ -15,8 +16,18 @@ export default function StatusBar() {
   useEffect(() => {
     let alive = true;
     go.GetGraphStats()
-      .then((d) => alive && setStats(d))
-      .catch(() => {});
+      .then((d) => {
+        if (!alive) return;
+        clearError("stats");
+        setStats(d);
+      })
+      .catch((err) => {
+        if (!alive) return;
+        reportError("stats", err, {
+          title: "Não foi possível carregar as estatísticas",
+          key: "stats",
+        });
+      });
     return () => {
       alive = false;
     };

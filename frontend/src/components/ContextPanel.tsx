@@ -3,6 +3,7 @@ import { useAppStore } from "@/store/useAppStore";
 import * as go from "@/lib/api";
 import type { NoteConnections } from "@/lib/api";
 import { openPath } from "@/components/Sidebar";
+import { clearError, reportError } from "@/lib/report-error";
 
 interface Heading {
   level: number;
@@ -60,8 +61,19 @@ export default function ContextPanel() {
       return;
     }
     go.GetNoteConnections(currentFilePath)
-      .then((d) => alive && setConnections(d))
-      .catch(() => alive && setConnections(null));
+      .then((d) => {
+        if (!alive) return;
+        clearError("connections");
+        setConnections(d);
+      })
+      .catch((err) => {
+        if (!alive) return;
+        reportError("connections", err, {
+          title: "Não foi possível carregar as conexões",
+          key: "connections",
+        });
+        setConnections(null);
+      });
     return () => {
       alive = false;
     };

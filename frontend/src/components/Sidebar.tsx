@@ -6,6 +6,7 @@ import { showModal, showConfirm, showAlert } from "@/components/ui/Modal";
 import * as go from "@/lib/api";
 import type { FileNode } from "@/types";
 import { noteFileName } from "@/lib/note-name";
+import { clearError, logError, reportError } from "@/lib/report-error";
 import { clearAutosaveStatus, ensureSaved, cancelTabSavesUnder, rememberLinkSignature } from "@/hooks/useAutosave";
 import {
   closeAllTabs,
@@ -194,6 +195,7 @@ export async function chooseVault() {
     await loadFileTree();
     store.bumpGraphVersion();
   } catch (err) {
+    logError("vault", err);
     showAlert("Não foi possível abrir o cofre", String(err));
   }
 }
@@ -211,6 +213,7 @@ function createNote(parent: FileNode | null) {
         const path = target ? `${target}/${fileName}` : fileName;
         await openNode({ name: fileName, path, isDir: false });
       } catch (err) {
+        logError("create-note", err);
         showAlert("Não foi possível criar a nota", String(err));
       }
     },
@@ -229,6 +232,7 @@ function createFolderIn(parent: FileNode | null) {
         await go.CreateFolder(name, target);
         await loadFileTree();
       } catch (err) {
+        logError("create-folder", err);
         showAlert("Não foi possível criar a pasta", String(err));
       }
     },
@@ -269,6 +273,7 @@ function renameNode(node: FileNode) {
           );
         }
       } catch (err) {
+        logError("rename", err);
         showAlert("Não foi possível renomear", String(err));
       }
     },
@@ -289,6 +294,7 @@ async function duplicateNode(node: FileNode) {
     await go.WriteFile(target, content);
     await loadFileTree();
   } catch (err) {
+    logError("duplicate", err);
     showAlert("Não foi possível duplicar a nota", String(err));
   }
 }
@@ -307,6 +313,7 @@ function deleteNode(node: FileNode) {
         }
         await loadFileTree();
       } catch (err) {
+        logError("delete", err);
         showAlert("Não foi possível excluir", String(err));
       }
     },
@@ -365,6 +372,7 @@ export async function loadFileTree() {
     const tree = await go.GetFileTree();
     const store = useAppStore.getState();
     store.setFileTree(tree || []);
+    clearError("tree");
 
     // Só recarrega o grafo quando a localização dos arquivos mudou de fato.
     // A primeira carga não bumpa: o GraphView já busca ao montar.
@@ -376,8 +384,10 @@ export async function loadFileTree() {
       store.bumpGraphVersion();
     }
   } catch (err) {
-    console.error("Error loading file tree:", err);
-    showAlert("Não foi possível carregar o cofre", String(err));
+    reportError("tree", err, {
+      title: "Não foi possível carregar o cofre",
+      key: "tree",
+    });
   }
 }
 
@@ -457,7 +467,7 @@ function FileTreeItem({
       await reloadOpenTabsFromDisk();
       await loadFileTree();
     } catch (err) {
-      console.error("Error moving file:", err);
+      logError("move", err);
       showAlert("Não foi possível mover", String(err));
     }
   };
@@ -577,8 +587,9 @@ async function reloadOpenTabsFromDisk() {
         rememberLinkSignature(path, disk);
         reloadTab(path, disk);
       }
-    } catch {
+    } catch (err) {
       // arquivo pode ter sido renomeado/movido: o remap já resolveu o caminho
+      logError("reload-tab", err);
     }
   }
 }
@@ -603,7 +614,7 @@ export async function openNode(node: FileNode) {
       openTab(node.path, node.name, "");
     }
   } catch (err) {
-    console.error("Error reading file:", err);
+    logError("open", err);
     showAlert("Não foi possível abrir a nota", String(err));
   }
 }

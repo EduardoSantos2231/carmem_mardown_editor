@@ -46,12 +46,7 @@ teste manual; se aparecer medição velha, é `requestMeasure()` no frame seguin
 Ícone da marca (18px), o `⋯` da linha (16px) e o spinner do status (11px) não
 acompanham o zoom da fonte raiz.
 
-### 8. Erro de leitura do vault não tem retry próprio
-
-`GetGraphData` não cacheia erro, mas a UI mostra “Crie sua primeira nota” até o
-próximo `graphVersion` (save ou mudança de árvore).
-
-### 9. Menores conhecidos do editor
+### 8. Menores conhecidos do editor
 
 - Auto-pareamento de runs de 3+ (`***`, `~~~`, `===`) adiciona um caractere
   extra; a semântica de HR/fence/setext costuma continuar válida.

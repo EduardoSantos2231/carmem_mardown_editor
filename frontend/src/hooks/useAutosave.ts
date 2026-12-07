@@ -2,6 +2,7 @@ import { useAppStore } from "@/store/useAppStore";
 import * as go from "@/lib/api";
 import { EventsOn } from "@/lib/api";
 import { showAlert } from "@/components/ui/Modal";
+import { clearError, logError, reportError } from "@/lib/report-error";
 import { commitActiveTableCell } from "@/lib/cm-table";
 import { closeTabState, getTabContent } from "@/lib/editor-tabs";
 import type { TabMeta } from "@/types";
@@ -88,6 +89,7 @@ async function performSave(path: string) {
 
   try {
     await go.WriteFile(path, content);
+    clearError(`save:${path}`);
     savedLinkSignatures.set(path, signature);
     if (linksChanged) useAppStore.getState().bumpGraphVersion();
 
@@ -108,7 +110,10 @@ async function performSave(path: string) {
       useAppStore.getState().setSaveStatus(active?.dirty ? "unsaved" : "saved");
     }
   } catch (err) {
-    console.error("Error saving file:", err);
+    reportError("save", err, {
+      title: "Falha ao salvar",
+      key: `save:${path}`,
+    });
     if (tab) {
       useAppStore.getState().updateTab(path, {
         dirty: true,
@@ -275,6 +280,7 @@ export function initCloseGuard() {
       } catch {
         // sem muito a fazer aqui além de manter a janela aberta
       }
+      logError("close", err);
       showAlert("Não foi possível fechar", String(err));
     } finally {
       closeInFlight = false;
