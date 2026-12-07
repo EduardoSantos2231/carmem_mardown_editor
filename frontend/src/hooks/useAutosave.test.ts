@@ -134,6 +134,23 @@ describe("useAutosave", () => {
     expect(api.AbortClose).not.toHaveBeenCalled();
   });
 
+  it("close guard não duplica save em eventos repetidos", async () => {
+    let handler: (() => Promise<void>) | undefined;
+    vi.mocked(api.EventsOn).mockImplementation((event, callback) => {
+      if (event === "before-close") handler = callback as () => Promise<void>;
+      return () => {};
+    });
+    initCloseGuard();
+    resetAutosaveForTests();
+    openWith("texto");
+    markTabDirty("/vault/Bem-vindo.md");
+
+    await Promise.all([handler?.(), handler?.()]);
+
+    expect(api.WriteFile).toHaveBeenCalledTimes(1);
+    expect(api.ConfirmClose).toHaveBeenCalledTimes(1);
+  });
+
   it("close guard aborta a saída e avisa quando o save falha", async () => {
     let handler: (() => Promise<void>) | undefined;
     vi.mocked(api.EventsOn).mockImplementation((event, callback) => {

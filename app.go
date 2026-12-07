@@ -19,7 +19,6 @@ type App struct {
 	updateSvc   *services.UpdateService
 	linkSvc     *services.LinkService
 	graphSvc    *services.GraphService
-	closing     atomic.Bool
 	readyToQuit atomic.Bool
 }
 
@@ -178,17 +177,14 @@ func (a *App) FileExists(path string) bool {
 }
 
 // beforeClose segura o fechamento para o frontend salvar o que estiver
-// pendente. Um segundo clique do usuário continua cancelando; só ConfirmClose
-// (chamado pelo frontend depois do save OK) libera a saída. Sem timeout.
+// pendente. Cada clique reemite o evento: se o primeiro chegou antes do
+// listener existir, o usuário consegue tentar de novo. Só ConfirmClose libera.
 func (a *App) beforeClose(ctx context.Context) bool {
 	if a.readyToQuit.Load() {
 		a.readyToQuit.Store(false)
-		a.closing.Store(false)
 		return false
 	}
-	if a.closing.CompareAndSwap(false, true) {
-		emitEvent(ctx, "before-close")
-	}
+	emitEvent(ctx, "before-close")
 	return true
 }
 
@@ -201,7 +197,6 @@ func (a *App) ConfirmClose() {
 // AbortClose libera o handshake para o usuário tentar fechar de novo depois
 // de um save que falhou.
 func (a *App) AbortClose() {
-	a.closing.Store(false)
 	a.readyToQuit.Store(false)
 }
 

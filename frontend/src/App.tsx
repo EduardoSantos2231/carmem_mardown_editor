@@ -60,6 +60,8 @@ async function init() {
     const store = useAppStore.getState();
     initSidebar();
     initContextPanel();
+    initAutosaveStatus();
+    initCloseGuard();
     loadZoomLevel();
 
     const config = await go.GetConfig();
@@ -71,8 +73,6 @@ async function init() {
     document.documentElement.dataset.theme = config.theme;
     localStorage.setItem("carmem-theme", config.theme);
     await loadFileTree();
-    initAutosaveStatus();
-    initCloseGuard();
     setupKeyboardShortcuts();
 
     applyZoom();

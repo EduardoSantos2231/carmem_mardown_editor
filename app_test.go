@@ -24,7 +24,7 @@ func withCloseFakes(t *testing.T) (*int, *int) {
 	return &emits, &quits
 }
 
-func TestUserCloseCancelsAndDispatchesOnlyOnce(t *testing.T) {
+func TestUserCloseRetriesHandshake(t *testing.T) {
 	emits, quits := withCloseFakes(t)
 	app := NewApp()
 
@@ -35,8 +35,8 @@ func TestUserCloseCancelsAndDispatchesOnlyOnce(t *testing.T) {
 		t.Fatal("segundo clique do usuário também deveria cancelar")
 	}
 
-	if *emits != 1 {
-		t.Fatalf("evento emitido %d vezes, esperava 1", *emits)
+	if *emits != 2 {
+		t.Fatalf("evento emitido %d vezes, esperava 2", *emits)
 	}
 	if *quits != 0 {
 		t.Fatal("usuário não pode matar a janela durante o save")
