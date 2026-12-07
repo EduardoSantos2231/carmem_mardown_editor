@@ -261,3 +261,23 @@ func TestFileTreeIgnoresVaultNoise(t *testing.T) {
 		t.Fatalf("árvore deveria conter só Nota.md: %+v", tree)
 	}
 }
+
+func TestCreateFileValidatesRelativePath(t *testing.T) {
+	svc, root := newTestService(t)
+
+	for _, name := range []string{"", ".", "..", "../fora.md", "sub/../fora.md", "sub//nota.md", "sub/", "/abs.md"} {
+		if err := svc.CreateFile(name, root); err == nil {
+			t.Fatalf("CreateFile aceitou nome inválido %q", name)
+		}
+	}
+
+	if err := os.MkdirAll(filepath.Join(root, "sub"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.CreateFile("sub/nota.md", root); err != nil {
+		t.Fatalf("caminho relativo válido recusado: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "sub", "nota.md")); err != nil {
+		t.Fatal("nota não foi criada no subdiretório")
+	}
+}

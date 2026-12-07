@@ -149,9 +149,31 @@ func validName(name string) error {
 	return nil
 }
 
+// validNotePath aceita um nome simples ou um caminho relativo dentro do
+// cofre (usado por [[pasta/Nota]] para criar a nota no diretório existente).
+func validNotePath(name string) error {
+	trimmed := strings.TrimSpace(name)
+	if trimmed == "" || strings.ContainsRune(trimmed, 0) {
+		return errors.New("nome inválido")
+	}
+	normalized := strings.ReplaceAll(trimmed, "\\", "/")
+	if strings.HasPrefix(normalized, "/") || filepath.IsAbs(trimmed) {
+		return errors.New("caminho inválido")
+	}
+	for _, part := range strings.Split(normalized, "/") {
+		if part == "" || part == "." || part == ".." {
+			return errors.New("nome inválido")
+		}
+	}
+	return nil
+}
+
 func (s *FileService) CreateFile(name, parentPath string) error {
 	if parentPath == "" {
 		parentPath = s.rootPath
+	}
+	if err := validNotePath(name); err != nil {
+		return err
 	}
 
 	filePath := filepath.Join(parentPath, name)

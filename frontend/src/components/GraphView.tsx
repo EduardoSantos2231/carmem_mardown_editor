@@ -14,6 +14,7 @@ import Icon from "@/components/ui/Icon";
 import { useAppStore } from "@/store/useAppStore";
 import { loadFileTree, openPath } from "@/components/Sidebar";
 import { showModal, showAlert } from "@/components/ui/Modal";
+import { noteFileName } from "@/lib/note-name";
 import { edgeGeometry, reciprocalOffset } from "@/lib/graph-edges";
 import {
   computeHulls,
@@ -716,7 +717,7 @@ export default function GraphView() {
           const parentPath = store.config?.documents || "";
           showModal("Nova Nota", "nome-da-nota.md", async (name: string) => {
             try {
-              await go.CreateFile(name, parentPath);
+              await go.CreateFile(noteFileName(name), parentPath);
               await loadFileTree();
             } catch (err) {
               showAlert("Não foi possível criar a nota", String(err));

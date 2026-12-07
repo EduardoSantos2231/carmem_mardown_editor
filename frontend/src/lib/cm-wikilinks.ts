@@ -6,6 +6,7 @@ import { openTab } from "@/lib/editor-tabs";
 import { rememberLinkSignature } from "@/hooks/useAutosave";
 import { loadFileTree } from "@/components/Sidebar";
 import * as go from "@/lib/api";
+import { noteFileName } from "@/lib/note-name";
 import "./wikilink.css";
 
 const wikiRegex = /\[\[([^\]]+)\]\]/g;
@@ -80,7 +81,9 @@ async function handleWikiClick(view: EditorView, pos: number) {
         await loadFileTree();
       } else {
         const parentDir = currentPath ? currentPath.substring(0, currentPath.lastIndexOf("/")) : store.config?.documents || "";
-        const fileName = linkName.endsWith(".md") ? linkName : linkName + ".md";
+        const createName = linkName.split("#")[0].trim();
+        if (!createName) return;
+        const fileName = noteFileName(createName);
         showConfirm(
           "Criar nota",
           `Deseja criar "${fileName}"?`,
