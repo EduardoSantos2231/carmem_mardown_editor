@@ -138,6 +138,18 @@ test("abre duas notas, preserva conteúdo e undo ao alternar", async ({ page }) 
   await expect(editor).not.toContainText("ABA A");
 });
 
+test("abrir nota não relê a árvore inteira", async ({ page }) => {
+  await openWelcome(page);
+  const before = await page.evaluate(
+    () => window.__carmemTest?.vault.treeReads ?? 0
+  );
+  await page.locator(".tree-row", { hasText: "Projetos.md" }).click();
+
+  await expect
+    .poll(() => page.evaluate(() => window.__carmemTest?.vault.treeReads))
+    .toBe(before);
+});
+
 test("wikilink atualiza a seleção da sidebar", async ({ page }) => {
   await openWelcome(page);
   await page.locator(".cm-wikilink", { hasText: "Projetos" }).click();
@@ -391,7 +403,9 @@ test("falha ao carregar a árvore mostra alerta", async ({ page }) => {
     const vault = window.__carmemTest?.vault;
     if (vault) vault.failTreeError = new Error("cofre indisponível");
   });
-  await page.locator(".tree-row", { hasText: "Projetos.md" }).click();
+  await page.getByRole("button", { name: "Nova nota" }).click();
+  await page.locator(".modal-input").fill("Nova");
+  await page.getByRole("button", { name: "OK" }).click();
 
   await expect(page.getByText("Não foi possível carregar o cofre")).toBeVisible();
 });
