@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 
 	"carmem/services"
@@ -125,4 +126,25 @@ func TestRenameUpdatesReferencesAndReturnsResult(t *testing.T) {
 	if string(got) != "[[Nova]]" {
 		t.Fatalf("link não atualizado: %q", string(got))
 	}
+}
+
+func TestConcurrentVaultSwitchAndRead(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	app := NewApp()
+	app.startup(context.Background())
+	newRoot := t.TempDir()
+
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		for i := 0; i < 10; i++ {
+			_, _ = app.GetFileTree()
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		_ = app.SetDocumentsFolder(newRoot)
+	}()
+	wg.Wait()
 }

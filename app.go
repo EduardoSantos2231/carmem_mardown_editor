@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"carmem/services"
@@ -13,6 +14,7 @@ import (
 )
 
 type App struct {
+	mu          sync.RWMutex
 	ctx         context.Context
 	configSvc   *services.ConfigService
 	fileSvc     *services.FileService
@@ -38,6 +40,8 @@ func NewApp() *App {
 }
 
 func (a *App) startup(ctx context.Context) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
 	a.ctx = ctx
 
 	a.configSvc = services.NewConfigService()
@@ -52,14 +56,20 @@ func (a *App) startup(ctx context.Context) {
 }
 
 func (a *App) GetConfig() map[string]string {
+	a.mu.RLock()
+	configSvc := a.configSvc
+	a.mu.RUnlock()
 	return map[string]string{
-		"theme":     a.configSvc.GetTheme(),
-		"documents": filepath.ToSlash(a.configSvc.GetDocumentsPath()),
+		"theme":     configSvc.GetTheme(),
+		"documents": filepath.ToSlash(configSvc.GetDocumentsPath()),
 	}
 }
 
 func (a *App) SetTheme(theme string) error {
-	return a.configSvc.SetTheme(theme)
+	a.mu.RLock()
+	configSvc := a.configSvc
+	a.mu.RUnlock()
+	return configSvc.SetTheme(theme)
 }
 
 func validateDocumentsPath(p string) (string, error) {
@@ -84,14 +94,18 @@ func validateDocumentsPath(p string) (string, error) {
 // ChooseDocumentsFolder abre o seletor nativo. Não troca nada; quem decide é
 // o frontend, depois de salvar a nota atual.
 func (a *App) ChooseDocumentsFolder() (string, error) {
-	if a.ctx == nil || a.configSvc == nil {
+	a.mu.RLock()
+	ctx := a.ctx
+	configSvc := a.configSvc
+	a.mu.RUnlock()
+	if ctx == nil || configSvc == nil {
 		return "", errors.New("app não iniciado")
 	}
-	defaultDir := a.configSvc.GetDocumentsPath()
+	defaultDir := configSvc.GetDocumentsPath()
 	if _, err := os.Stat(defaultDir); err != nil {
 		defaultDir = ""
 	}
-	return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{
+	return runtime.OpenDirectoryDialog(ctx, runtime.OpenDialogOptions{
 		Title:                "Escolher cofre",
 		DefaultDirectory:     defaultDir,
 		CanCreateDirectories: true,
@@ -101,40 +115,54 @@ func (a *App) ChooseDocumentsFolder() (string, error) {
 // SetDocumentsFolder troca o cofre ativo e recria os serviços que dependem da
 // raiz. A chamada só deve acontecer depois de saveNow no frontend.
 func (a *App) SetDocumentsFolder(path string) error {
-	if a.configSvc == nil || a.fileSvc == nil {
-		return errors.New("app não iniciado")
-	}
 	abs, err := validateDocumentsPath(path)
 	if err != nil {
 		return err
 	}
+
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.configSvc == nil || a.fileSvc == nil {
+		return errors.New("app não iniciado")
+	}
 	if err := a.configSvc.SetDocumentsPath(abs); err != nil {
 		return err
 	}
-	a.fileSvc = services.NewFileService(abs)
-	a.linkSvc = services.NewLinkService(abs, a.fileSvc)
-	a.graphSvc = services.NewGraphService(a.fileSvc)
+	fileSvc := services.NewFileService(abs)
+	a.fileSvc = fileSvc
+	a.linkSvc = services.NewLinkService(abs, fileSvc)
+	a.graphSvc = services.NewGraphService(fileSvc)
 	return nil
 }
 
 func (a *App) GetFileTree() ([]services.FileNode, error) {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
 	return a.fileSvc.GetFileTree()
 }
 
 func (a *App) CreateFile(name, parentPath string) error {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
 	a.graphSvc.Invalidate()
 	return a.fileSvc.CreateFile(name, parentPath)
 }
 
 func (a *App) CreateFolder(name, parentPath string) error {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
 	return a.fileSvc.CreateFolder(name, parentPath)
 }
 
 func (a *App) ReadFile(path string) (string, error) {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
 	return a.fileSvc.ReadFile(path)
 }
 
 func (a *App) WriteFile(path, content string) error {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
 	if err := a.fileSvc.WriteFile(path, content); err != nil {
 		return err
 	}
@@ -147,11 +175,15 @@ func (a *App) WriteFile(path, content string) error {
 }
 
 func (a *App) Delete(path string) error {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
 	a.graphSvc.Invalidate()
 	return a.fileSvc.Delete(path)
 }
 
 func (a *App) Rename(oldPath, newName string) (RenameResult, error) {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
 	a.graphSvc.Invalidate()
 	if err := a.fileSvc.Rename(oldPath, newName); err != nil {
 		return RenameResult{}, err
@@ -168,11 +200,15 @@ func (a *App) Rename(oldPath, newName string) (RenameResult, error) {
 }
 
 func (a *App) MoveFile(oldPath, newParentPath string) error {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
 	a.graphSvc.Invalidate()
 	return a.fileSvc.MoveFile(oldPath, newParentPath)
 }
 
 func (a *App) FileExists(path string) bool {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
 	return a.fileSvc.FileExists(path)
 }
 
@@ -201,21 +237,32 @@ func (a *App) AbortClose() {
 }
 
 func (a *App) CheckUpdate() services.UpdateInfo {
-	return a.updateSvc.Check()
+	a.mu.RLock()
+	updateSvc := a.updateSvc
+	a.mu.RUnlock()
+	return updateSvc.Check()
 }
 
 func (a *App) ResolveLink(linkName, currentPath string) string {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
 	return a.linkSvc.ResolveLink(linkName, currentPath)
 }
 
 func (a *App) GetGraphData() services.GraphData {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
 	return a.graphSvc.GetGraphData()
 }
 
 func (a *App) GetGraphStats() services.IndexStats {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
 	return a.graphSvc.Stats()
 }
 
 func (a *App) GetNoteConnections(path string) services.NoteConnections {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
 	return a.graphSvc.Connections(path)
 }

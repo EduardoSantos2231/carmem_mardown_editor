@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 )
 
@@ -37,4 +38,31 @@ func TestSetDocumentsPathPersists(t *testing.T) {
 	if svc.GetDocumentsPath() != target {
 		t.Fatalf("memória: %q", svc.GetDocumentsPath())
 	}
+}
+
+func TestConfigConcurrentAccess(t *testing.T) {
+	dir := t.TempDir()
+	svc := &ConfigService{
+		configPath: filepath.Join(dir, "config.json"),
+		config:     Config{Theme: "dark", Documents: filepath.Join(dir, "vault")},
+	}
+
+	var wg sync.WaitGroup
+	for i := 0; i < 20; i++ {
+		wg.Add(2)
+		go func(i int) {
+			defer wg.Done()
+			theme := "dark"
+			if i%2 == 0 {
+				theme = "light"
+			}
+			_ = svc.SetTheme(theme)
+		}(i)
+		go func() {
+			defer wg.Done()
+			_ = svc.GetTheme()
+			_ = svc.GetDocumentsPath()
+		}()
+	}
+	wg.Wait()
 }
