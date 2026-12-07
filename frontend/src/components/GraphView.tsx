@@ -588,6 +588,7 @@ export default function GraphView() {
     const faint = tok("--color-ink-faint", "#74887d");
     const ink = tok("--color-ink", "#e9f0ec");
 
+    const uiScale = (parseFloat(cs.fontSize) || 16) / 16;
     const dpr = window.devicePixelRatio || 1;
     cnv.width = cnv.clientWidth * dpr;
     cnv.height = cnv.clientHeight * dpr;
@@ -631,7 +632,7 @@ export default function GraphView() {
     }
     ctx.globalAlpha = 1;
 
-    ctx.font = `11px "Bricolage Grotesque", sans-serif`;
+    ctx.font = `${11 * uiScale}px "Bricolage Grotesque", sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const labels = simNodes.current.length <= LABEL_THRESHOLD;
@@ -644,11 +645,11 @@ export default function GraphView() {
       ctx.fill();
       if (labels) {
         const display = n.name.length > 14 ? n.name.slice(0, 13) + "…" : n.name;
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 3 * uiScale;
         ctx.strokeStyle = ground;
-        ctx.strokeText(display, n.x, n.y + r + 12);
+        ctx.strokeText(display, n.x, n.y + r + 12 * uiScale);
         ctx.fillStyle = n.linkCount > 2 ? ink : muted;
-        ctx.fillText(display, n.x, n.y + r + 12);
+        ctx.fillText(display, n.x, n.y + r + 12 * uiScale);
       }
     }
     ctx.globalAlpha = 1;
@@ -871,7 +872,7 @@ export default function GraphView() {
                   textAnchor="middle"
                   fill="var(--color-ink-faint)"
                   fontFamily="JetBrains Mono, monospace"
-                  fontSize={10}
+                  fontSize="0.625rem"
                   letterSpacing={1}
                   style={{ textTransform: "uppercase" }}
                 >
@@ -996,7 +997,7 @@ export default function GraphView() {
                     fill={n.linkCount > 2 ? "var(--color-ink)" : "var(--color-ink-muted)"}
                     fontFamily="Bricolage Grotesque, sans-serif"
                     fontWeight={n.linkCount > 2 ? 500 : 400}
-                    fontSize={11.5}
+                    fontSize="0.71875rem"
                     style={{ paintOrder: "stroke", stroke: "var(--color-ground)", strokeWidth: 3, strokeLinejoin: "round" }}
                   >
                     {n.name.length > 18 ? n.name.slice(0, 17) + "…" : n.name}

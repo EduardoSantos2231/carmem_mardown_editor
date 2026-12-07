@@ -370,6 +370,20 @@ test("fechar a última aba bloqueia o editor", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("rótulos do grafo acompanham o zoom", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("carmem-zoom-level", "1.3"));
+  await page.reload();
+  await page.getByRole("button", { name: "Ver grafo" }).click();
+  await expect(page.locator(".graph-surface text").first()).toBeVisible();
+
+  const fontSize = await page
+    .locator(".graph-surface text")
+    .first()
+    .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(fontSize).toBeGreaterThan(12);
+});
+
 test("falha ao excluir mostra alerta", async ({ page }) => {
   await openWelcome(page);
   await page.evaluate(() => {
