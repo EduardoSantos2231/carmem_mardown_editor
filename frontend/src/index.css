@@ -503,13 +503,8 @@ button {
   display: none;
 }
 #editor .cm-content {
-  max-width: calc(var(--container-editor) + 2 * var(--editor-inset));
   box-sizing: border-box;
-  margin-inline: 0 auto;
-}
-/* Sem painel direito, o papel ocupa tudo e a coluna de leitura centraliza. */
-.editor-wrap[data-panel-hidden="true"] #editor .cm-content {
-  margin-inline: auto;
+  margin-inline: 0;
 }
 
 .btn-primary {
@@ -624,8 +619,8 @@ button {
 
 /* ── Abas ────────────────────────────────────────────────────── */
 .tabbar {
-  height: 41px;
-  flex: 0 0 41px;
+  height: 2.5625rem;
+  flex: 0 0 2.5625rem;
   display: flex;
   align-items: stretch;
   border-bottom: var(--hairline) solid var(--color-hairline);
@@ -642,7 +637,7 @@ button {
   gap: 0.5rem;
   flex: 0 0 auto;
   max-width: 15rem;
-  height: 40px;
+  height: 2.5rem;
   padding: 0 0.5rem 0 0.75rem;
   border-right: var(--hairline) solid var(--color-hairline);
   color: var(--color-ink-muted);
@@ -664,13 +659,13 @@ button {
   left: 0.75rem;
   right: 0.75rem;
   bottom: 0;
-  height: 2px;
+  height: 0.125rem;
   background: var(--color-accent);
   border-radius: var(--radius-full);
 }
 .tab-dot {
-  width: 6px;
-  height: 6px;
+  width: 0.375rem;
+  height: 0.375rem;
   flex: 0 0 auto;
   border-radius: var(--radius-full);
   background: var(--color-warning);
@@ -685,9 +680,9 @@ button {
   background: transparent;
   color: var(--color-ink-faint);
   font-family: var(--font-sans);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1;
-  padding: 2px 0.25rem;
+  padding: 0.125rem 0.25rem;
   border-radius: var(--radius-xs);
   cursor: pointer;
 }

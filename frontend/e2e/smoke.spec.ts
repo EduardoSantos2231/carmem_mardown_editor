@@ -437,7 +437,7 @@ test("sidebar minimizada mostra apenas o toggle", async ({ page }) => {
   await expect(page.locator(".tree")).toBeVisible();
 });
 
-test("sem painel direito o papel preenche a largura e a coluna centraliza", async ({
+test("sem painel direito o papel preenche a largura e o texto usa o espaço", async ({
   page,
 }) => {
   await openWelcome(page);
@@ -448,17 +448,38 @@ test("sem painel direito o papel preenche a largura e a coluna centraliza", asyn
   const metrics = await page.evaluate(() => {
     const paper = document.querySelector(".paper")!.getBoundingClientRect();
     const content = document.querySelector(".cm-content")!.getBoundingClientRect();
+    const line = document.querySelector(".cm-line")!.getBoundingClientRect();
     const main = document.querySelector("#main")!.getBoundingClientRect();
     return {
       paperWidth: paper.width,
       mainWidth: main.width,
-      leftGap: content.left - paper.left,
-      rightGap: paper.right - content.right,
+      contentWidth: content.width,
+      contentLeft: content.left - paper.left,
+      lineLeft: line.left - paper.left,
+      lineRight: paper.right - line.right,
       paperBg: getComputedStyle(document.querySelector(".paper")!).backgroundColor,
     };
   });
 
   expect(metrics.paperWidth).toBeCloseTo(metrics.mainWidth, 0);
-  expect(Math.abs(metrics.leftGap - metrics.rightGap)).toBeLessThan(4);
+  expect(metrics.contentWidth).toBeCloseTo(metrics.paperWidth, 0);
+  expect(metrics.contentWidth).toBeGreaterThan(768);
+  expect(metrics.contentLeft).toBeCloseTo(0, 0);
+  expect(metrics.lineLeft).toBeCloseTo(24, 0);
+  expect(metrics.lineRight).toBeCloseTo(24, 0);
   expect(metrics.paperBg).toBe("rgb(255, 255, 255)");
+});
+
+test("tab bar acompanha o zoom", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("carmem-zoom-level", "1.3"));
+  await page.reload();
+  await page.locator(".tree-row", { hasText: "Bem-vindo.md" }).click();
+  await page.locator(".tree-row", { hasText: "Projetos.md" }).click();
+
+  const height = await page
+    .locator(".tabbar")
+    .evaluate((el) => getComputedStyle(el).height);
+  expect(parseFloat(height)).toBeGreaterThan(48);
+  expect(parseFloat(height)).toBeLessThan(58);
 });
