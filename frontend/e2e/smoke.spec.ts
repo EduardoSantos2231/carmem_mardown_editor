@@ -118,6 +118,16 @@ test("grafo mostra direção das arestas e legenda no hover", async ({ page }) =
   await expect(page.locator(".graph-hover")).toContainText("entrada");
 });
 
+test("outline acompanha a digitação", async ({ page }) => {
+  await openWelcome(page);
+  const editor = page.locator(".cm-content");
+  await editor.click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("\n\n## Nova Seção");
+
+  await expect(page.locator(".ctx")).toContainText("Nova Seção");
+});
+
 test("abre duas notas, preserva conteúdo e undo ao alternar", async ({ page }) => {
   await openWelcome(page);
   const editor = page.locator(".cm-content");
