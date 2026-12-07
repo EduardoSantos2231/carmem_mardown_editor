@@ -507,6 +507,10 @@ button {
   box-sizing: border-box;
   margin-inline: 0 auto;
 }
+/* Sem painel direito, o papel ocupa tudo e a coluna de leitura centraliza. */
+.editor-wrap[data-panel-hidden="true"] #editor .cm-content {
+  margin-inline: auto;
+}
 
 .btn-primary {
   display: inline-flex;
