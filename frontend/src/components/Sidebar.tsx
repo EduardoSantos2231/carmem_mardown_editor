@@ -5,6 +5,7 @@ import { useAppStore } from "@/store/useAppStore";
 import { showModal, showConfirm, showAlert } from "@/components/ui/Modal";
 import * as go from "@/lib/api";
 import type { FileNode } from "@/types";
+import { noteFileName } from "@/lib/note-name";
 import { clearAutosaveStatus, ensureSaved, cancelTabSavesUnder, rememberLinkSignature } from "@/hooks/useAutosave";
 import {
   closeAllTabs,
@@ -204,7 +205,7 @@ function createNote(parent: FileNode | null) {
     "nome-da-nota.md",
     async (name) => {
       try {
-        const fileName = `${name.replace(/\.md$/i, "")}.md`;
+        const fileName = noteFileName(name);
         await go.CreateFile(fileName, target);
         await loadFileTree();
         const path = target ? `${target}/${fileName}` : fileName;
@@ -249,14 +250,15 @@ function renameNode(node: FileNode) {
     "Renomear",
     node.name,
     async (name) => {
-      if (name === node.name) return;
+      const nextName = node.isDir ? name : noteFileName(name);
+      if (nextName === node.name) return;
       try {
         if (!(await ensureSaved())) {
           showAlert("Não foi possível salvar", "A nota atual tem alterações que não foram gravadas. Nada foi renomeado.");
           return;
         }
-        const result = await go.Rename(node.path, name);
-        remapPaths(node.path, `${parentOf(node.path)}/${name}`);
+        const result = await go.Rename(node.path, nextName);
+        remapPaths(node.path, `${parentOf(node.path)}/${nextName}`);
         await reloadOpenTabsFromDisk();
         await loadFileTree();
         if (!result.referencesUpdated) {

@@ -148,6 +148,23 @@ test("wikilink atualiza a seleção da sidebar", async ({ page }) => {
   );
 });
 
+test("renomear sem extensão mantém o .md", async ({ page }) => {
+  await openWelcome(page);
+  await page.locator(".tree-row", { hasText: "Projetos.md" }).click();
+  await page.locator(".tree-row", { hasText: "Bem-vindo.md" }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Renomear" }).click();
+  const input = page.locator(".modal-input");
+  await input.fill("Bem-vindo 2");
+  await page.getByRole("button", { name: "OK" }).click();
+
+  await expect(
+    page.locator('[data-tab-path="/vault/Bem-vindo 2.md"]')
+  ).toBeVisible();
+  await expect(
+    page.locator(".tree-row", { hasText: "Bem-vindo 2.md" })
+  ).toBeVisible();
+});
+
 test("trocar de aba não multiplica handlers de wikilink", async ({ page }) => {
   await openWelcome(page);
   await page.locator(".tree-row", { hasText: "Projetos.md" }).click();
