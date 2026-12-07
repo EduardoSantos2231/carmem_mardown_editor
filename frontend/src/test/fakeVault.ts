@@ -66,6 +66,7 @@ export class FakeVault {
   failReadError: Error | null = null;
   failDeleteError: Error | null = null;
   failRenameError: Error | null = null;
+  failTreeError: Error | null = null;
 
   private events = new Map<string, Set<(...args: unknown[]) => void>>();
 
@@ -81,6 +82,7 @@ export class FakeVault {
     this.failReadError = null;
     this.failDeleteError = null;
     this.failRenameError = null;
+    this.failTreeError = null;
     this.events.clear();
     for (const path of this.files.keys()) this.ensureParents(path);
   }
@@ -98,6 +100,7 @@ export class FakeVault {
   }
 
   getFileTree(): FileNode[] {
+    if (this.failTreeError) throw this.failTreeError;
     return this.childrenOf(ROOT);
   }
 
