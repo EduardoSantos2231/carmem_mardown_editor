@@ -29,6 +29,15 @@ test("abre uma nota, edita e o autosave grava no cofre", async ({ page }) => {
   await expect(page.getByText("Salvo")).toBeVisible();
 });
 
+test("não busca fonte fora do app", async ({ page }) => {
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+  await page.goto("/");
+  await expect(page.locator(".tree-row", { hasText: "Bem-vindo.md" })).toBeVisible();
+
+  expect(requests.some((url) => url.includes("fonts.googleapis.com"))).toBe(false);
+});
+
 test("palette busca por nome e abre a nota", async ({ page }) => {
   await openWelcome(page);
 
