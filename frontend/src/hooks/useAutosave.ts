@@ -7,7 +7,9 @@ import { closeTabState, getTabContent } from "@/lib/editor-tabs";
 import type { TabMeta } from "@/types";
 
 const AUTOSAVE_DELAY = 2000;
+const OUTLINE_DELAY = 150;
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
+let docVersionTimer: ReturnType<typeof setTimeout> | null = null;
 /** Serializa as escritas: nunca dois WriteFile em paralelo. */
 let chain: Promise<void> = Promise.resolve();
 let closeInFlight = false;
@@ -34,6 +36,19 @@ function contentFor(path: string): string | null {
   return store.currentFilePath === path
     ? store.editor?.state.doc.toString() ?? ""
     : null;
+}
+
+function scheduleDocVersion() {
+  if (docVersionTimer) clearTimeout(docVersionTimer);
+  docVersionTimer = setTimeout(() => {
+    docVersionTimer = null;
+    useAppStore.getState().bumpDocVersion();
+  }, OUTLINE_DELAY);
+}
+
+function clearDocVersionTimer() {
+  if (docVersionTimer) clearTimeout(docVersionTimer);
+  docVersionTimer = null;
 }
 
 function clearTimer(path: string) {
@@ -122,6 +137,7 @@ export async function saveTab(path: string): Promise<void> {
 }
 
 export function markTabDirty(path: string) {
+  scheduleDocVersion();
   const store = useAppStore.getState();
   if (!tabFor(path)) return;
   store.updateTab(path, { dirty: true, saveError: undefined });
@@ -185,6 +201,7 @@ export function cancelTabSavesUnder(prefix: string): Promise<void> {
 }
 
 export function clearAutosaveStatus() {
+  clearDocVersionTimer();
   for (const path of [...timers.keys()]) clearTimer(path);
   useAppStore.getState().setIsSaving(false);
   useAppStore.getState().setSaveStatus("hidden");
@@ -192,6 +209,7 @@ export function clearAutosaveStatus() {
 
 /** Só para testes: zera timers e cadeia entre casos. */
 export function resetAutosaveForTests() {
+  clearDocVersionTimer();
   for (const path of [...timers.keys()]) clearTimer(path);
   chain = Promise.resolve();
   closeInFlight = false;
