@@ -93,7 +93,8 @@ sessão não começa.
 - D1 — Go/store/autosave
 - D10 — Modal/UpdateAlert
 - D12 — CI e arquivos novos de fuzz/bench
-- D18 — live preview/frontmatter
+
+D18 foi concluída em 2026-12-08; restam D1, D10 e D12 nesta wave.
 
 ### Wave 2 — após D1
 
