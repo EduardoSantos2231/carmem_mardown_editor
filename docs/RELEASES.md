@@ -75,7 +75,7 @@ O workflow atual usa build manual com Wails CLI, executando builds em paralelo p
 | Ferramenta | Versão |
 |-----------|--------|
 | Go | 1.26 |
-| Node.js | 20 LTS |
+| Node.js | 24 LTS |
 | Wails CLI | v2.17.1 |
 
 **Matriz de Build:**
@@ -86,7 +86,7 @@ O workflow atual usa build manual com Wails CLI, executando builds em paralelo p
 
 **Passos do Workflow:**
 1. **Checkout**: Clona o repositório com submodules
-2. **Setup**: Instala Go 1.26, Node.js 20, e Wails CLI v2.17.1
+2. **Setup**: Instala Go 1.26, Node.js 24, e Wails CLI v2.17.1
 3. **Frontend**: Instala dependências e faz build do frontend (Vite)
 4. **Build**: Compila o app com Wails para a plataforma alvo, usando `-tags webkit2_41` no Linux
 5. **Package**: Cria arquivo compactado (tar.gz para Linux, zip para Windows)
