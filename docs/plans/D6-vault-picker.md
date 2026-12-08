@@ -6,9 +6,10 @@ Branch: `feat/d6-vault-picker`
 Base: `main`
 Depende de: D5
 Grupo: Wave 4
-Arquivos owned: `app.go`, `services/config.go`,
-`frontend/src/components/Sidebar.tsx` (menu de cofre), testes. `ui/Menu.tsx` é
-D5-owned; usar read-only.
+Arquivos owned: `app.go`, `services/config.go`, `frontend/src/lib/api.ts`,
+`frontend/wailsjs/**`, `frontend/src/components/Sidebar.tsx` (menu de cofre),
+`services/config_recent_test.go` (novo), `frontend/e2e/d6-vault.spec.ts` (novo).
+`ui/Menu.tsx` é D5-owned; usar read-only.
 
 ## Objetivo
 

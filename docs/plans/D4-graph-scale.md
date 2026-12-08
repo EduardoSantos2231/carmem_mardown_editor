@@ -7,8 +7,9 @@ Base: `main`
 Depende de: D3
 Grupo: Wave 4
 Arquivos owned: `frontend/src/components/GraphView.tsx`,
-`frontend/src/lib/graph-*.ts`, `services/graph.go`, `services/index.go`, worker,
-testes.
+`frontend/src/lib/graph-edges.ts`, `frontend/src/lib/graph-folders.ts`,
+`services/graph.go`, `services/index.go`, worker,
+`frontend/e2e/d4-graph.spec.ts` (novo), `services/graph_scale_test.go` (novo).
 
 ## Objetivo
 

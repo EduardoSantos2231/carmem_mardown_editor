@@ -5,7 +5,7 @@ Owner/sessão: docs/rework
 Branch: `docs/d0-rework`
 Base: `main`
 Depende de: —
-Grupo: Wave 1 (antes das features)
+Grupo: pré-Wave 1
 Arquivos owned: `AGENTS.md`, `README.md`, `docs/**`, remoção de
 `frontend/TESTING.md`.
 

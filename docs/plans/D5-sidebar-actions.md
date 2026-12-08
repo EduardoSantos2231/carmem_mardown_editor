@@ -7,7 +7,9 @@ Base: `main`
 Depende de: D2
 Grupo: Wave 3
 Arquivos owned: `frontend/src/components/Sidebar.tsx`,
-`frontend/src/components/ui/Menu.tsx`, `docs/FUNCIONALIDADES.md`, testes.
+`frontend/src/components/ui/Menu.tsx`, `docs/FUNCIONALIDADES.md`,
+`frontend/e2e/d5-sidebar.spec.ts` (novo),
+`frontend/src/components/Sidebar.d5.test.tsx` (novo).
 
 ## Objetivo
 

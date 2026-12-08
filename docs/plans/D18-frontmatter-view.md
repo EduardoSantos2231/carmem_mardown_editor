@@ -7,8 +7,9 @@ Base: `main`
 Depende de: D0
 Grupo: Wave 1
 Arquivos owned: `frontend/src/lib/cm-live-preview.ts`,
-`frontend/src/lib/live-preview.css`, `frontend/e2e/d18-frontmatter.spec.ts`
-(novo). `smoke.spec.ts` e `fakeVault.ts` read-only; não editar `index.css` de
+`frontend/src/lib/live-preview.css`,
+`frontend/src/lib/cm-live-preview.test.ts` (novo),
+`frontend/e2e/d18-frontmatter.spec.ts` (novo). `smoke.spec.ts` e `fakeVault.ts` read-only; não editar `index.css` de
 layout (D9).
 
 ## Objetivo

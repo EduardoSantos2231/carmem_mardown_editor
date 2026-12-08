@@ -7,7 +7,8 @@ Base: `main`
 Depende de: D0
 Grupo: Wave 1
 Arquivos owned: `frontend/src/components/ui/Modal.tsx`,
-`UpdateAlert.tsx`, testes.
+`frontend/src/components/UpdateAlert.tsx`,
+`frontend/src/components/ui/Modal.test.tsx`.
 
 ## Objetivo
 

@@ -7,7 +7,10 @@ Base: `main`
 Depende de: D1
 Grupo: Wave 2
 Arquivos owned: `frontend/src/components/EditorContainer.tsx`,
-`CodeMirrorEditor.tsx`, `Toolbar.tsx`, `StatusBar.tsx`, store, CSS, testes.
+`frontend/src/components/CodeMirrorEditor.tsx`,
+`frontend/src/components/Toolbar.tsx`, `frontend/src/components/StatusBar.tsx`,
+`frontend/src/store/useAppStore.ts`, `frontend/src/index.css`,
+`frontend/e2e/d7-focus.spec.ts` (novo).
 
 ## Objetivo
 

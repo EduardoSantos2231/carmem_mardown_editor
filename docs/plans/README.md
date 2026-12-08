@@ -18,7 +18,7 @@ Roadmap: [`../ROADMAP.md`](../ROADMAP.md)
 
 ## Status
 
-`planned` · `in_progress` · `blocked` · `review` · `done`
+`planned` · `in_progress` · `blocked` · `review` · `backlog` · `done`
 
 ## Índice
 
@@ -32,7 +32,7 @@ Roadmap: [`../ROADMAP.md`](../ROADMAP.md)
 | D5 | Ações da sidebar | W1-02 copiar + W1-03 mover | planned | D2 | [D5](D5-sidebar-actions.md) |
 | D6 | Cofre completo | W2-01 recentes + criar cofre | planned | D5 | [D6](D6-vault-picker.md) |
 | D7 | Focus mode | W3-02 focus/typewriter/metas | planned | D1 | [D7](D7-focus-mode.md) |
-| D8 | Export | W3-04 HTML/PDF | planned | D7 | [D8](D8-export.md) |
+| D8 | Export | W3-04 HTML/PDF | planned | D6, D7 | [D8](D8-export.md) |
 | D9 | Modo leitura | W3-05 tipografia de revisão | planned | D8, D18 | [D9](D9-reading-mode.md) |
 | D10 | Focus trap | W1-04 modal | planned | D0 | [D10](D10-focus-trap.md) |
 | D11 | Ajuda de atalhos | W1-06 | planned | D6, D9 | [D11](D11-shortcut-help.md) |
@@ -69,9 +69,13 @@ Um owner por vez:
 - `docs/plans/README.md`
 - `frontend/e2e/smoke.spec.ts`
 - `frontend/src/test/fakeVault.ts`
+- `frontend/src/lib/api.ts`
+- `frontend/wailsjs/**`
 
 Testes novos de uma entrega vão em arquivo próprio (`e2e/d1-*.spec.ts`,
 `e2e/d18-*.spec.ts`); editar `smoke.spec.ts`/`fakeVault.ts` exige serialização.
+Atualizar uma linha de status neste índice é permitido; editar conteúdo/hotspot
+ exige serialização.
 
 ## Grupos paralelos aprovados
 
@@ -99,13 +103,16 @@ sessão não começa.
 
 - D4 — GraphView/índice (após D3)
 - D6 — Sidebar/app/config (após D5)
-- D8 — Toolbar/export (após D7)
 
 ### Wave 5
 
-- D9 — editor/Toolbar (após D8 + D18)
+- D8 — export service/Toolbar/api (após D6 + D7)
 
 ### Wave 6
+
+- D9 — editor/Toolbar (após D8 + D18)
+
+### Wave 7
 
 - D11 — Toolbar/Menu (após D6 + D9)
 
@@ -132,7 +139,7 @@ Obrigatório para toda entrega.
 
 ### Não quebrar
 
-- [ ] `gofmt`, `go vet`, `go test -race` verdes;
+- [ ] `test -z "$(gofmt -l .)"`, `go vet`, `go test -race` verdes;
 - [ ] typecheck, unit, E2E e build verdes;
 - [ ] Wails build verde;
 - [ ] nenhuma perda de texto, erro silencioso ou regressão em abas/save/layout;
@@ -170,7 +177,7 @@ artifacts may be generated.
 Review branch <branch> against <base> for delivery <ID>.
 Read the plan at docs/plans/<plan>.md and the full diff/call sites.
 Verify requirements, data safety, regressions, tests, accessibility, and lean.
-Run: gofmt, go vet, go test -race, frontend typecheck/unit/E2E, build, Wails.
+Run: test -z "$(gofmt -l .)", go vet, go test -race, frontend typecheck/unit/E2E, build, Wails.
 Return VERDICT: APPROVED only if there are no blocking findings.
 Otherwise VERDICT: CHANGES_REQUESTED with file:line, concrete case, minimal fix.
 List non-blocking suggestions separately and state commands run.

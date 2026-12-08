@@ -7,7 +7,9 @@ Base: `main`
 Depende de: D1
 Grupo: Wave 2
 Arquivos owned: `services/trash.go` (novo), `services/history.go` (novo),
-`services/file.go`, `app.go`, sidebar/menus, testes.
+`services/file.go`, `app.go`, `frontend/src/components/Sidebar.tsx`,
+`frontend/src/components/ui/Menu.tsx`, `services/trash_test.go` (novo),
+`services/history_test.go` (novo), `frontend/e2e/d2-recovery.spec.ts` (novo).
 
 ## Objetivo
 

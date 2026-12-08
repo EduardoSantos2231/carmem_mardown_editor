@@ -7,8 +7,10 @@ Base: `main`
 Depende de: D6, D9
 Grupo: Wave 6
 Arquivos owned: `frontend/src/hooks/useKeyboardShortcuts.ts`,
-`Toolbar.tsx`, `ui/Menu.tsx`, componente de ajuda,
-`docs/FUNCIONALIDADES.md`, testes.
+`frontend/src/components/Toolbar.tsx`, `frontend/src/components/ui/Menu.tsx`,
+`frontend/src/components/ShortcutHelp.tsx` (novo),
+`frontend/src/components/ShortcutHelp.test.tsx` (novo),
+`docs/FUNCIONALIDADES.md`.
 
 ## Objetivo
 

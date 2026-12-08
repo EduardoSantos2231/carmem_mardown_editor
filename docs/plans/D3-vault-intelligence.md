@@ -7,8 +7,10 @@ Base: `main`
 Depende de: D2
 Grupo: Wave 3
 Arquivos owned: `services/search.go` (novo), `services/index.go`,
-`frontend/src/components/SearchPalette.tsx`, `ContextPanel.tsx`, store, testes e
-fixtures.
+`frontend/src/components/SearchPalette.tsx`,
+`frontend/src/components/ContextPanel.tsx`,
+`frontend/src/store/useAppStore.ts`, `services/search_test.go` (novo),
+`frontend/e2e/d3-search.spec.ts` (novo), fixtures novas.
 
 ## Objetivo
 

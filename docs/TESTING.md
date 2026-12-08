@@ -94,13 +94,13 @@ Não tratar como cobertura atual.
 | D1 | watcher externo, conflito 3 escolhas, escrita própria, 10k, fixtures Obsidian/CRLF/BOM |
 | D2 | lixeira, restore, colisão, histórico, retenção |
 | D3 | busca full-text/acento/snippet, backlinks contexto, links quebrados, bench 10k |
-| D12 | fuzz de path/links, benchmarks com baseline, matrix Windows completa, artefatos de trace |
+| D12 | fuzz de path/links, benchmarks com baseline, matrix Windows completa |
 | D16 | single instance, abrir com, tray/hotkey, teste manual por SO |
 
 ## Cenários adversos alvo
 
 P0 = perda de dados/bloqueio; P1 = corrupção/UX grave; P2 = escala/polimento.
-A01, A02, A03 e A07 já têm cobertura; os demais são alvos.
+A01, A02 e A03 já têm cobertura; A07 é parcial (fecha a aba, falta provar que não recria após o debounce). Os demais são alvos.
 
 | ID | Cenário | Nível | P |
 |---|---|---|---|
@@ -135,12 +135,12 @@ Sem correção sem teste, exceto docs/typo.
 
 ## CI atual
 
-- Go Linux: `gofmt`, `vet`, `test -race`.
+- Go Linux: `test -z "$(gofmt -l .)"`, `vet`, `test -race`.
 - Go Windows: `go test ./services/...` apenas.
 - Frontend: typecheck, unit, build.
 - E2E: Chromium + WebKit; trace em falha, sem screenshot configurado.
 - Sem rede; update checker mockado.
-- D12 completa matrix, fuzz, bench e artefatos de trace; visual regression fica fora.
+- D12 completa matrix, fuzz e bench; visual regression fica fora.
 
 Teste flaky é bug; não esconder com retry.
 

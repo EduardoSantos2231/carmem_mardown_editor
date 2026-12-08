@@ -4,10 +4,12 @@ Status: planned
 Owner/sessão: —
 Branch: `feat/d8-export`
 Base: `main`
-Depende de: D7
-Grupo: Wave 4
-Arquivos owned: serviço de export, `Toolbar.tsx` (menu de exportação), CSS de
-export, testes. `ui/Menu.tsx` é D5-owned; usar read-only.
+Depende de: D6, D7
+Grupo: Wave 5
+Arquivos owned: `services/export.go` (novo), `services/export_test.go` (novo),
+`app.go`, `frontend/src/lib/api.ts`, `frontend/wailsjs/**`,
+`frontend/src/components/Toolbar.tsx` (menu de exportação), novo CSS de export,
+`frontend/e2e/d8-export.spec.ts` (novo). `ui/Menu.tsx` é D5-owned; usar read-only.
 
 ## Objetivo
 

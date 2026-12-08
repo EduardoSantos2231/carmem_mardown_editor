@@ -3,7 +3,7 @@
 ## Visão Geral
 
 O Carmem usa GitHub Actions para automatizar builds e releases. O workflow:
-1. Dispara em push de tags no formato `v*.*.*`
+1. Dispara em push de tags no formato `v*`
 2. Executa build manual com Wails CLI para Linux e Windows
 3. Gera binários para Linux (`.tar.gz`) e Windows (`.zip`)
 4. Cria release automaticamente no GitHub
