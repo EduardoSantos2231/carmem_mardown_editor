@@ -9,7 +9,8 @@ Grupo: Wave 6
 Arquivos owned: `services/export.go` (novo), `services/export_test.go` (novo),
 `app.go`, `frontend/src/lib/api.ts`, `frontend/wailsjs/**`,
 `frontend/src/components/Toolbar.tsx` (menu de exportação),
-`frontend/src/lib/export.css` (novo), `frontend/e2e/d8-export.spec.ts` (novo),
+`frontend/src/lib/export.ts` (novo), `frontend/src/lib/export.css` (novo),
+`frontend/e2e/d8-export.spec.ts` (novo),
 `frontend/src/test/api.fake.ts`, `frontend/src/test/api.mock.ts`,
 `frontend/src/test/fakeVault.ts`. `ui/Menu.tsx` é D5-owned; usar read-only.
 

@@ -70,7 +70,7 @@ Todo backend passa por `frontend/src/lib/api.ts`. Componentes não importam
 
 - abas, remap de path, fechamento, seleção.
 - autosave por path, falha, retry, close guard.
-- note-name, graph edges/folders, error store, banner, boundary.
+- note-name, graph edges, error store, banner, boundary.
 - ContextPanel, SearchPalette, Sidebar, StatusBar, TabBar, Modal.
 
 ### E2E Chromium

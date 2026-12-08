@@ -20,10 +20,11 @@ Excluir sem medo e recuperar uma versão anterior sem sair do app.
 
 ## Escopo
 
-- lixeira local em `~/.carmem/trash` ou pasta configurável;
+- lixeira local fixa em `~/.carmem/trash`, com cofre no metadata;
 - excluir move para lixeira com metadata (path original, data, id);
 - restaurar com resolução de conflito de nome;
-- histórico por nota, snapshot no save com retenção limitada;
+- histórico por nota, snapshot no save confirmado em `app.go` com retenção
+  limitada;
 - listar, visualizar e restaurar versões;
 - limpeza por idade/tamanho;
 - paths de lixeira/histórico fora do índice e da árvore.
@@ -44,9 +45,7 @@ Excluir sem medo e recuperar uma versão anterior sem sair do app.
 
 ## Decisões abertas
 
-- lixeira por cofre ou global? Preferir por cofre identificado.
 - retenção: N versões ou bytes? Começar por ambos com teto.
-- snapshot no autosave ou no save confirmado? Evitar spam.
 
 ## Testes
 

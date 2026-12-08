@@ -21,7 +21,8 @@ Transformar regressão de performance e path safety em sinal de CI.
 - F0-07:
   - jobs Linux/Windows com `-race` (completar matrix);
   - fuzz de path/links com seeds no PR e nightly maior;
-  - benchmarks de índice, árvore e grafo com budget;
+  - benchmarks de árvore e grafo com budget; o bench de índice existente
+    (`services/index_bench_test.go`) serve de baseline, sem editá-lo;
   - cache e tempo de CI;
   - upload de artefatos adicionais somente se necessário;
   - documentar como rodar local.

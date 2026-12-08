@@ -38,7 +38,9 @@ alterá-los.
 - ConflictBanner próprio montado no App; log/banner existentes para erro de fundo,
   sem modal duplicado.
 - se a entrega exportar método Go novo, passa a owned também `app.go`,
-  `frontend/src/lib/api.ts`, `frontend/wailsjs/**` e fakes de API.
+  `frontend/src/lib/api.ts`, `frontend/wailsjs/**`,
+  `frontend/src/test/api.fake.ts` e `frontend/src/test/api.mock.ts`;
+  `fakeVault.ts` continua read-only.
 
 ## Fora de escopo
 
