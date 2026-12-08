@@ -4,7 +4,7 @@ Status: planned
 Owner/sessão: —
 Branch: `feat/d3-intelligence`
 Base: `main`
-Depende de: D2
+Depende de: D2, D7
 Grupo: Wave 3
 Arquivos owned: `services/search.go` (novo), `services/index.go`,
 `frontend/src/components/SearchPalette.tsx`,

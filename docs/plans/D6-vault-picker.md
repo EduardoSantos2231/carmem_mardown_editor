@@ -4,7 +4,7 @@ Status: planned
 Owner/sessão: —
 Branch: `feat/d6-vault-picker`
 Base: `main`
-Depende de: D5
+Depende de: D3, D5
 Grupo: Wave 4
 Arquivos owned: `app.go`, `services/config.go`, `frontend/src/lib/api.ts`,
 `frontend/wailsjs/**`, `frontend/src/components/Sidebar.tsx` (menu de cofre),

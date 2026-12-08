@@ -27,10 +27,10 @@ Roadmap: [`../ROADMAP.md`](../ROADMAP.md)
 | D0 | Docs | AGENTS, ROADMAP, TESTING, plans, limpeza | review | — | [D0](D0-docs.md) |
 | D1 | Confiabilidade do cofre | watcher/conflito + compatibilidade de cofre | planned | D0 | [D1](D1-trust.md) |
 | D2 | Recuperação | W2-05 lixeira + W2-06 histórico | planned | D1 | [D2](D2-recovery.md) |
-| D3 | Busca e contexto | W2-03 busca + W4-01 backlinks + W4-02 saúde | planned | D2 | [D3](D3-vault-intelligence.md) |
+| D3 | Busca e contexto | W2-03 busca + W4-01 backlinks + W4-02 saúde | planned | D2, D7 | [D3](D3-vault-intelligence.md) |
 | D4 | Grafo em escala | G1b overview/LOD/worker + W4-03 grafo local | planned | D3, D6 | [D4](D4-graph-scale.md) |
 | D5 | Ações da sidebar | W1-02 copiar + W1-03 mover | planned | D2 | [D5](D5-sidebar-actions.md) |
-| D6 | Cofre completo | W2-01 recentes + criar cofre | planned | D5 | [D6](D6-vault-picker.md) |
+| D6 | Cofre completo | W2-01 recentes + criar cofre | planned | D3, D5 | [D6](D6-vault-picker.md) |
 | D7 | Focus mode | W3-02 focus/typewriter/metas | planned | D1 | [D7](D7-focus-mode.md) |
 | D8 | Export | W3-04 HTML/PDF | planned | D4, D7 | [D8](D8-export.md) |
 | D9 | Modo leitura | W3-05 tipografia de revisão | planned | D8, D18 | [D9](D9-reading-mode.md) |
@@ -61,6 +61,10 @@ Um owner por vez:
 - `frontend/src/components/Toolbar.tsx`
 - `frontend/src/components/ui/Menu.tsx`
 - `frontend/src/hooks/useAutosave.ts`
+- `frontend/src/store/useAppStore.ts`
+- `frontend/src/components/EditorContainer.tsx`
+- `frontend/src/components/CodeMirrorEditor.tsx`
+- `frontend/src/App.tsx`
 - `frontend/src/components/GraphView.tsx`
 - `frontend/src/lib/editor-tabs.ts`
 - `frontend/src/lib/cm-live-preview.ts`
@@ -96,14 +100,14 @@ sessão não começa.
 - D2 — Sidebar/Menu
 - D7 — Toolbar/editor/store
 
-### Wave 3 — após D2
+### Wave 3 — após D2 + D7
 
 - D3 — índice/busca/ContextPanel
 - D5 — Sidebar/Menu
 
 ### Wave 4
 
-- D6 — Sidebar/app/config (após D5)
+- D6 — Sidebar/app/config (após D3 + D5)
 
 ### Wave 5
 
@@ -205,12 +209,10 @@ Arquivos owned:
 ## Escopo
 ## Fora de escopo
 ## Sequência interna
-## Dados e APIs
-## Erros e limites
+## Decisões abertas
 ## Testes
 ## Aceite
 ## Riscos
-## Rollback
 ```
 
 ## Rollback

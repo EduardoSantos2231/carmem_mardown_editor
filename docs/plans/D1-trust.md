@@ -10,7 +10,8 @@ Arquivos owned: `services/watcher.go` (novo), `services/watcher_test.go` (novo),
 `services/compat_test.go` (novo), `services/file.go`, `services/index.go`,
 `app.go`, `frontend/src/hooks/useAutosave.ts`,
 `frontend/src/store/useAppStore.ts`, `frontend/src/components/ConflictBanner.tsx` (novo),
-`frontend/src/components/ConflictBanner.test.tsx` (novo), `frontend/src/hooks/useAutosave.test.ts`,
+`frontend/src/components/ConflictBanner.test.tsx` (novo),
+`frontend/src/App.tsx` (montar o ConflictBanner), `frontend/src/hooks/useAutosave.test.ts`,
 `frontend/e2e/d1-conflict.spec.ts` (novo). `smoke.spec.ts` e `fakeVault.ts` são
 read-only; mudanças neles exigem serialização.
 
@@ -34,7 +35,10 @@ alterá-los.
   - CRLF, BOM, UTF-8 inválido, unicode e nomes reservados;
   - cofres Obsidian com frontmatter/aliases/anexos sem reescrita;
   - 10k notas sem travar.
-- mensagens no banner/log existentes, sem modal duplicado.
+- ConflictBanner próprio montado no App; log/banner existentes para erro de fundo,
+  sem modal duplicado.
+- se a entrega exportar método Go novo, passa a owned também `app.go`,
+  `frontend/src/lib/api.ts`, `frontend/wailsjs/**` e fakes de API.
 
 ## Fora de escopo
 

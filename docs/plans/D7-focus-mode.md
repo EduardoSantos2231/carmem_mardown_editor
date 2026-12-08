@@ -20,7 +20,8 @@ Criar um modo de escrita silencioso com metas e estatísticas básicas.
 ## Escopo
 
 - W3-02:
-  - focus mode esconde sidebar, painel, tab bar e chrome opcional;
+  - focus mode esconde sidebar, painel e tab bar via `data-focus-mode` no root,
+  setado pela Toolbar e estilizado em `index.css` (sem editar App/TabBar);
   - typewriter mantém a linha do cursor centralizada;
   - meta de palavras/sessão;
   - contagem de palavras/caracteres e tempo de sessão;

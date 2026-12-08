@@ -63,9 +63,10 @@ editável nos dois estados.
 Física d3-force com mola, repulsão, colisão e gravidade.
 
 - Setas `A → B`; links recíprocos viram curvas.
-- Hover mostra entradas/saídas e contagem por aresta.
+- No SVG, hover mostra entradas/saídas e contagem por aresta; no canvas acima de
+  800 nós há hover simples de nó.
 - Nós arrastáveis; posições mantidas entre atualizações.
-- Círculos por pasta; filtro por pasta de topo quando há 2+.
+- Círculos por pasta no SVG; filtro por pasta de topo quando há 2+.
 - Zoom, pan e ajustar à tela.
 - Clique abre a nota.
 - Canvas acima de 800 nós: clique/pan, sem arraste.
