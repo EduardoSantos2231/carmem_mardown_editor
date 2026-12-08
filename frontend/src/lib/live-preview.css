@@ -162,6 +162,7 @@
   border-top: var(--hairline) solid var(--color-hairline);
   border-top-left-radius: var(--radius-md);
   border-top-right-radius: var(--radius-md);
+  margin-top: 0.75rem;
   padding-top: 0.4rem;
 }
 .cm-line.cm-live-frontmatter-last {
