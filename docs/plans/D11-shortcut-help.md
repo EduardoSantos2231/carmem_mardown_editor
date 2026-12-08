@@ -10,7 +10,7 @@ Arquivos owned: `frontend/src/hooks/useKeyboardShortcuts.ts`,
 `frontend/src/components/Toolbar.tsx`, `frontend/src/components/ui/Menu.tsx`,
 `frontend/src/components/ShortcutHelp.tsx` (novo),
 `frontend/src/components/ShortcutHelp.test.tsx` (novo),
-`docs/FUNCIONALIDADES.md`.
+`frontend/e2e/d11-shortcuts.spec.ts` (novo), `docs/FUNCIONALIDADES.md`.
 
 ## Objetivo
 

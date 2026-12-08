@@ -8,7 +8,8 @@ Depende de: D0
 Grupo: Wave 1
 Arquivos owned: `frontend/src/components/ui/Modal.tsx`,
 `frontend/src/components/UpdateAlert.tsx`,
-`frontend/src/components/ui/Modal.test.tsx`.
+`frontend/src/components/ui/Modal.test.tsx`,
+`frontend/e2e/d10-focus-trap.spec.ts` (novo).
 
 ## Objetivo
 

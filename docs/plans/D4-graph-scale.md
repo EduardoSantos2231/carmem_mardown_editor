@@ -12,8 +12,11 @@ Arquivos owned: `frontend/src/components/GraphView.tsx`,
 `frontend/src/lib/api.ts`, `frontend/wailsjs/**`,
 `frontend/src/lib/graph-worker.ts` (novo), `frontend/e2e/d4-graph.spec.ts` (novo),
 `services/graph_scale_test.go` (novo), `frontend/src/components/GraphView.test.tsx`,
-`frontend/src/lib/graph-edges.test.ts`, `frontend/src/test/api.fake.ts`,
-`frontend/src/test/api.mock.ts`, `frontend/src/test/fakeVault.ts`.
+`frontend/src/lib/graph-edges.test.ts`,
+`frontend/src/lib/graph-folders.test.ts` (novo), `services/index_test.go`,
+`frontend/src/test/api.fake.ts`, `frontend/src/test/api.mock.ts`,
+`frontend/src/test/fakeVault.ts`. `TestGraphDataTruncatesHugeVault` é atualizado
+junto com a mudança de truncamento para overview.
 
 ## Objetivo
 
@@ -64,7 +67,8 @@ local.
 ## Aceite
 
 - [ ] grafo abre e interage em 10k sem travar;
-- [ ] 100k mostra overview agregado, não amostra arbitrária;
+- [ ] 100k mostra overview agregado, não amostra arbitrária (o teste de
+  truncamento existente é reescrito para o novo contrato);
 - [ ] LOD e filtros reduzem trabalho;
 - [ ] caminho entre notas correto;
 - [ ] memória/CPU dentro do budget;

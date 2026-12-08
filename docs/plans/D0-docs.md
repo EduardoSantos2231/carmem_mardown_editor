@@ -46,7 +46,7 @@ seguras para sessões paralelas.
 ## Aceite
 
 - [ ] docs atuais refletem o app;
-- [ ] toda entrega tem plano, dependência, arquivos owned e gate;
+- [ ] toda entrega ativa tem plano, dependência, arquivos owned e gate;
 - [ ] grupos paralelos não compartilham hotspot;
 - [ ] links e âncoras resolvem;
 - [ ] sem referência a planos externos como fonte de verdade;

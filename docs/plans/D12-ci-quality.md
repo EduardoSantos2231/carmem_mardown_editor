@@ -6,8 +6,10 @@ Branch: `chore/d12-ci-quality`
 Base: `main`
 Depende de: D0
 Grupo: Wave 1
-Arquivos owned: `.github/workflows/ci.yml`, novos `services/fuzz_*_test.go` e
-`services/*_bench_test.go`, `docs/TESTING.md`. Não editar testes existentes nem
+Arquivos owned: `.github/workflows/ci.yml`, novos
+`services/fuzz_path_test.go`, `services/fuzz_links_test.go`,
+`services/tree_bench_test.go`, `services/graph_bench_test.go`, `docs/TESTING.md`.
+Não editar testes existentes (inclui `services/index_bench_test.go`) nem
 `smoke.spec.ts`/`fakeVault.ts`.
 
 ## Objetivo

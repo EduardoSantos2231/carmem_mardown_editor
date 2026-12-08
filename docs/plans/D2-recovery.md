@@ -51,7 +51,8 @@ Excluir sem medo e recuperar uma versão anterior sem sair do app.
 ## Testes
 
 - Go: delete/restore, nome duplicado, pasta, path removido, retenção, corrupção.
-- E2E: excluir nota aberta, restaurar, abrir; restaurar versão; conflito de nome.
+- E2E: excluir nota aberta, restaurar, abrir; restaurar versão; conflito de nome;
+  provar que a nota excluída não é recriada após o debounce do autosave (A07).
 - Manual: excluir pasta, restaurar, conferir árvore/índice.
 
 ## Aceite
@@ -60,7 +61,8 @@ Excluir sem medo e recuperar uma versão anterior sem sair do app.
 - [ ] restaurar devolve path e conteúdo;
 - [ ] colisão pede decisão, não sobrescreve;
 - [ ] retenção não cresce sem limite;
-- [ ] excluir/restaurar não recria abas fantasmas;
+- [ ] excluir/restaurar não recria abas fantasmas nem recria o arquivo após o
+  debounce;
 - [ ] suíte e Wails verdes.
 
 ## Riscos

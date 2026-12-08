@@ -27,9 +27,9 @@ frontend/src/App.tsx      shell, init, composição
 frontend/src/components/  Sidebar, Toolbar, TabBar, Editor, Graph, Painel,
                           Search, Status, ErrorBanner, Modal
 frontend/src/hooks/       autosave, atalhos, zoom
-frontend/src/lib/         API, CodeMirror, tabs, wikilinks, tabelas, tokens
+frontend/src/lib/         API, CodeMirror, tabs, wikilinks, tabelas
 frontend/src/store/       Zustand: app e erros
-frontend/src/styles/      tokens
+frontend/src/styles/      tokens.css
 frontend/wailsjs/         bindings gerados pelo Wails; não editar à mão
 ```
 
@@ -77,7 +77,8 @@ timeout; evento perdido pode ser reemitido.
 
 ## Segurança de path
 
-- Toda operação passa por `safePath`.
+- Toda operação de conteúdo (criar/ler/escrever/apagar/renomear/mover) passa
+  por `safePath`; `FileExists` e a leitura da árvore são exceções read-only.
 - Resolve symlinks do ancestral e confina na raiz; symlink final só é aceito se
   apontar para a própria raiz.
 - Criação usa O_EXCL; rename/move recusam sobrescrever.

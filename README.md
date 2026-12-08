@@ -60,8 +60,9 @@ Sem conta, sem nuvem e sem telemetria.
    ```bash
    ./carmem
    ```
-4. (Opcional) Para o ícone no launcher, copie `assets/icons/carmem.desktop` do
-   repositório para `~/.local/share/applications/`.
+4. (Opcional) Para o ícone no launcher, copie `assets/icons/carmem.desktop` para
+   `~/.local/share/applications/` e `assets/icons/icon.png` para
+   `~/.local/share/icons/hicolor/256x256/apps/carmem.png`.
 
 ## Requisitos
 

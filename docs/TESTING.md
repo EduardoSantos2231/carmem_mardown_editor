@@ -164,7 +164,7 @@ Antes de release, em Linux e Windows:
 - diálogos do SO e drop nativo quando existir;
 - update online/offline;
 - tema, zoom, janela pequena, grafo;
-- ícone, About e log.
+- ícone e log.
 
 ## Review checklist
 

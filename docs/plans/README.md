@@ -209,7 +209,7 @@ Arquivos owned:
 ## Escopo
 ## Fora de escopo
 ## Sequência interna
-## Decisões abertas
+## Decisões abertas (quando houver)
 ## Testes
 ## Aceite
 ## Riscos
