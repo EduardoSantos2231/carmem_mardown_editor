@@ -1,6 +1,6 @@
 # D18 — Frontmatter visual
 
-Status: in_progress
+Status: done
 Owner/sessão: —
 Branch: `feat/d18-frontmatter-view`
 Base: `main`
@@ -50,12 +50,12 @@ sem perder edição/undo.
 
 ## Aceite
 
-- [ ] frontmatter legível como metadados;
-- [ ] edição/undo preservados;
-- [ ] YAML inválido não quebra;
-- [ ] sem alteração no documento;
-- [ ] HRs e layout intactos;
-- [ ] suíte e Wails verdes.
+- [x] frontmatter legível como metadados;
+- [x] edição/undo preservados;
+- [x] YAML inválido não quebra;
+- [x] sem alteração no documento;
+- [x] HRs e layout intactos;
+- [x] suíte e Wails verdes.
 
 ## Riscos
 
