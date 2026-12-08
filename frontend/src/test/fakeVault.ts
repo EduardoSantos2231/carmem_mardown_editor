@@ -68,6 +68,7 @@ export class FakeVault {
   failDeleteError: Error | null = null;
   failRenameError: Error | null = null;
   failTreeError: Error | null = null;
+  failGraphError: Error | null = null;
 
   private events = new Map<string, Set<(...args: unknown[]) => void>>();
 
@@ -85,6 +86,7 @@ export class FakeVault {
     this.failDeleteError = null;
     this.failRenameError = null;
     this.failTreeError = null;
+    this.failGraphError = null;
     this.events.clear();
     for (const path of this.files.keys()) this.ensureParents(path);
   }
@@ -282,6 +284,7 @@ export class FakeVault {
   }
 
   getGraphData(): GraphData {
+    if (this.failGraphError) throw this.failGraphError;
     const nodes = [...this.files.keys()].map((path) => ({
       id: path,
       name: base(path).replace(/\.md$/i, ""),

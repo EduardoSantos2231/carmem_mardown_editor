@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import * as api from "@/lib/api";
 import ContextPanel from "@/components/ContextPanel";
 import { useAppStore } from "@/store/useAppStore";
+import { useErrorStore } from "@/store/useErrorStore";
 
 describe("ContextPanel", () => {
   it("mostra outline, backlinks e conexões da nota aberta", async () => {
@@ -22,5 +24,21 @@ describe("ContextPanel", () => {
     expect(await screen.findByText("Projetos")).toBeInTheDocument();
     expect(screen.getByText("Entrada · 1")).toBeInTheDocument();
     expect(screen.getByText("Saída · 1")).toBeInTheDocument();
+  });
+
+  it("cria banner quando as conexões falham", async () => {
+    act(() => {
+      useAppStore.getState().setCurrentFile("/vault/A.md", "A.md");
+    });
+    vi.mocked(api.GetNoteConnections).mockRejectedValueOnce(
+      new Error("conexões indisponíveis")
+    );
+    render(<ContextPanel />);
+
+    await waitFor(() => {
+      expect(useErrorStore.getState().notices[0]?.title).toBe(
+        "Não foi possível carregar as conexões"
+      );
+    });
   });
 });

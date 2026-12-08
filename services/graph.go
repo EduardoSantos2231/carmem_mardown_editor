@@ -46,14 +46,14 @@ func (s *GraphService) UpdateFile(path string) error {
 	return s.index.UpdateFile(path)
 }
 
-func (s *GraphService) GetGraphData() GraphData {
+func (s *GraphService) GetGraphData() (GraphData, error) {
 	return s.index.GraphData()
 }
 
-func (s *GraphService) Stats() IndexStats {
+func (s *GraphService) Stats() (IndexStats, error) {
 	return s.index.Stats()
 }
 
-func (s *GraphService) Connections(path string) NoteConnections {
+func (s *GraphService) Connections(path string) (NoteConnections, error) {
 	return s.index.Connections(path)
 }

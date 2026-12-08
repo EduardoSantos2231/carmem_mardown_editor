@@ -15,6 +15,7 @@ import { useAppStore } from "@/store/useAppStore";
 import { loadFileTree, openPath } from "@/components/Sidebar";
 import { showModal, showAlert } from "@/components/ui/Modal";
 import { noteFileName } from "@/lib/note-name";
+import { clearError, logError, reportError } from "@/lib/report-error";
 import { edgeGeometry, reciprocalOffset } from "@/lib/graph-edges";
 import {
   computeHulls,
@@ -135,6 +136,7 @@ export default function GraphView() {
     truncated?: boolean;
   } | null>(null);
   const [hover, setHover] = useState<HoverInfo | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const simNodes = useRef<SimNode[]>([]);
   const simLinks = useRef<SimLink[]>([]);
@@ -161,6 +163,7 @@ export default function GraphView() {
   } | null>(null);
   const dragRaf = useRef(0);
   const settleRaf = useRef(0);
+  const graphRequest = useRef(0);
 
   const graphVersion = useAppStore((s) => s.graphVersion);
   const showGraph = useAppStore((s) => s.showGraph);
@@ -270,18 +273,33 @@ export default function GraphView() {
 
     const version = graphVersion;
     const root = docsRoot;
+    const rootChanged = builtRoot.current !== "" && builtRoot.current !== root;
+    if (rootChanged) {
+      simRef.current?.stop();
+      simRef.current = null;
+      simNodes.current = [];
+      simLinks.current = [];
+      folderIndexRef.current = null;
+      positions.current.clear();
+      isCanvas.current = false;
+      setGraphData(null);
+    }
+    const hadGraph = !rootChanged && graphData !== null;
+    const request = ++graphRequest.current;
+    const isCurrent = () => {
+      const current = useAppStore.getState();
+      return (
+        request === graphRequest.current &&
+        version === current.graphVersion &&
+        root === (current.config?.documents ?? "")
+      );
+    };
+    setLoadFailed(false);
     go.GetGraphData()
-      .catch(() => null)
       .then((data) => {
-        if (!data) return;
-        // resposta de versão/root antigos não pode sobrescrever a atual
-        const current = useAppStore.getState();
-        if (
-          version !== current.graphVersion ||
-          root !== (current.config?.documents ?? "")
-        ) {
-          return;
-        }
+        if (!data || !isCurrent()) return;
+        clearError("graph");
+        setLoadFailed(false);
         builtVersion.current = version;
         builtRoot.current = root;
         const nodesData = data.nodes ?? [];
@@ -342,7 +360,16 @@ export default function GraphView() {
 
       positions.current = new Map(nodes.map((n) => [n.path, { x: n.x, y: n.y }]));
       setGraphData({ ...data });
-    });
+      })
+      .catch((err) => {
+        if (!isCurrent()) return;
+        reportError("graph", err, {
+          title: "Não foi possível carregar o grafo",
+          key: "graph",
+          banner: hadGraph,
+        });
+        setLoadFailed(true);
+      });
   }, [graphVersion, showGraph, docsRoot]);
 
   /* ── arrastar nós ─────────────────────────────────────────── */
@@ -699,6 +726,27 @@ export default function GraphView() {
     [repaint]
   );
 
+  const retryGraph = () => {
+    setLoadFailed(false);
+    useAppStore.getState().bumpGraphVersion();
+  };
+
+  if (loadFailed && (!graphData || graphData.nodes.length === 0)) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center gap-4" style={{ backgroundColor: "var(--color-ground)" }}>
+        <p className="text-lg font-bold" style={{ color: "var(--color-ink-muted)" }}>
+          Não foi possível carregar o grafo
+        </p>
+        <button
+          className="btn-primary"
+          onClick={retryGraph}
+        >
+          Tentar de novo
+        </button>
+      </div>
+    );
+  }
+
   if (!graphData) {
     return <div className="flex-1 flex items-center justify-center" style={{ backgroundColor: "var(--color-ground)" }}>
       <p style={{ color: "var(--color-ink-muted)" }}>Carregando grafo...</p>
@@ -721,6 +769,7 @@ export default function GraphView() {
               await go.CreateFile(noteFileName(name), parentPath);
               await loadFileTree();
             } catch (err) {
+              logError("create-note", err);
               showAlert("Não foi possível criar a nota", String(err));
             }
           });
@@ -1009,6 +1058,11 @@ export default function GraphView() {
         </svg>
       )}
       {zoombar}
+      {loadFailed && graphData && (
+        <button className="btn-primary graph-retry" onClick={retryGraph}>
+          Tentar de novo
+        </button>
+      )}
       {graphData.truncated && (
         <div className="graph-warning">
           Mostrando {graphData.nodes.length} de {graphData.totalNodes ?? "?"} notas

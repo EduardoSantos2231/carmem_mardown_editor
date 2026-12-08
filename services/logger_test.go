@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -31,6 +32,24 @@ func TestLoggerWritesSanitizedLine(t *testing.T) {
 	}
 }
 
+func TestLoggerKeepsUTF8AndStripsControlChars(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "carmem.log")
+	logger, err := NewLogger(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := logger.Log("ERROR", "ui", "ação\x01 falhou"); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "ação") || strings.ContainsRune(string(data), '\x01') {
+		t.Fatalf("UTF-8/controle inesperado: %q", data)
+	}
+}
+
 func TestLoggerRotatesAtLimit(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "carmem.log")
 	logger, err := NewLogger(path)
@@ -46,8 +65,12 @@ func TestLoggerRotatesAtLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := os.Stat(path + ".1"); err != nil {
+	backup, err := os.ReadFile(path + ".1")
+	if err != nil {
 		t.Fatalf("backup de rotação ausente: %v", err)
+	}
+	if !strings.Contains(string(backup), "first primeiro") {
+		t.Fatalf("backup não tem a linha antiga: %q", backup)
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -63,6 +86,9 @@ func TestLoggerFileUsesOwnerOnlyPermissions(t *testing.T) {
 		t.Skip("permissões POSIX não se aplicam")
 	}
 	path := filepath.Join(t.TempDir(), "carmem.log")
+	if err := os.WriteFile(path, []byte("antigo\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
 	logger, err := NewLogger(path)
 	if err != nil {
 		t.Fatal(err)
@@ -76,6 +102,34 @@ func TestLoggerFileUsesOwnerOnlyPermissions(t *testing.T) {
 	}
 	if got := info.Mode().Perm(); got != 0600 {
 		t.Fatalf("permissão do log: %o", got)
+	}
+}
+
+func TestLoggerConcurrentWrites(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "carmem.log")
+	logger, err := NewLogger(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var wg sync.WaitGroup
+	for i := 0; i < 20; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := logger.Log("ERROR", "concurrent", "falha"); err != nil {
+				t.Errorf("Log: %v", err)
+			}
+		}()
+	}
+	wg.Wait()
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Count(string(data), "\n"); got != 20 {
+		t.Fatalf("linhas no log: %d", got)
 	}
 }
 

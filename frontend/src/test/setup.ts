@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { resetAppStore } from "@/store/useAppStore";
+import { resetErrorsForTests } from "@/store/useErrorStore";
 import { resetAutosaveForTests } from "@/hooks/useAutosave";
 import { resetSidebarForTests } from "@/components/Sidebar";
 import { resetAppForTests } from "@/App";
@@ -22,6 +23,7 @@ class ResizeObserverStub {
 beforeEach(() => {
   fakeVault.reset();
   resetAppStore();
+  resetErrorsForTests();
   resetAutosaveForTests();
   resetSidebarForTests();
   resetAppForTests();

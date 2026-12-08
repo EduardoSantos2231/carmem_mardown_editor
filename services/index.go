@@ -180,9 +180,9 @@ func (idx *VaultIndex) Version() uint64 {
 	return idx.version
 }
 
-func (idx *VaultIndex) Stats() IndexStats {
+func (idx *VaultIndex) Stats() (IndexStats, error) {
 	if err := idx.EnsureBuilt(); err != nil {
-		return IndexStats{}
+		return IndexStats{}, err
 	}
 	idx.mu.RLock()
 	defer idx.mu.RUnlock()
@@ -190,12 +190,12 @@ func (idx *VaultIndex) Stats() IndexStats {
 		Notes:      len(idx.notes),
 		Edges:      len(idx.edges),
 		Unresolved: idx.unresolved,
-	}
+	}, nil
 }
 
-func (idx *VaultIndex) GraphData() GraphData {
+func (idx *VaultIndex) GraphData() (GraphData, error) {
 	if err := idx.EnsureBuilt(); err != nil {
-		return GraphData{Nodes: []GraphNode{}, Edges: []GraphEdge{}}
+		return GraphData{Nodes: []GraphNode{}, Edges: []GraphEdge{}}, err
 	}
 	idx.mu.RLock()
 	defer idx.mu.RUnlock()
@@ -251,12 +251,12 @@ func (idx *VaultIndex) GraphData() GraphData {
 		TotalNodes: totalNodes,
 		TotalEdges: totalEdges,
 		Truncated:  len(nodes) < totalNodes || len(edges) < totalEdges,
-	}
+	}, nil
 }
 
-func (idx *VaultIndex) Connections(p string) NoteConnections {
+func (idx *VaultIndex) Connections(p string) (NoteConnections, error) {
 	if err := idx.EnsureBuilt(); err != nil {
-		return NoteConnections{Backlinks: []GraphNode{}, Outbound: []GraphNode{}}
+		return NoteConnections{Backlinks: []GraphNode{}, Outbound: []GraphNode{}}, err
 	}
 	idx.mu.RLock()
 	defer idx.mu.RUnlock()
@@ -282,7 +282,7 @@ func (idx *VaultIndex) Connections(p string) NoteConnections {
 		Outbound:  outbound,
 		Inbound:   len(backlinks),
 		OutboundN: len(outbound),
-	}
+	}, nil
 }
 
 func graphNodeOf(n *IndexedNote) GraphNode {

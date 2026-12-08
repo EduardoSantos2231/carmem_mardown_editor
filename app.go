@@ -45,8 +45,10 @@ func (a *App) startup(ctx context.Context) {
 	defer a.mu.Unlock()
 	a.ctx = ctx
 
-	logger, err := services.NewLogger(services.DefaultLogPath())
-	if err != nil {
+	logPath, logErr := services.DefaultLogPath()
+	if logErr != nil {
+		println("Error resolving log path:", logErr.Error())
+	} else if logger, err := services.NewLogger(logPath); err != nil {
 		println("Error creating logger:", err.Error())
 	} else {
 		a.logger = logger
@@ -270,19 +272,19 @@ func (a *App) ResolveLink(linkName, currentPath string) string {
 	return a.linkSvc.ResolveLink(linkName, currentPath)
 }
 
-func (a *App) GetGraphData() services.GraphData {
+func (a *App) GetGraphData() (services.GraphData, error) {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
 	return a.graphSvc.GetGraphData()
 }
 
-func (a *App) GetGraphStats() services.IndexStats {
+func (a *App) GetGraphStats() (services.IndexStats, error) {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
 	return a.graphSvc.Stats()
 }
 
-func (a *App) GetNoteConnections(path string) services.NoteConnections {
+func (a *App) GetNoteConnections(path string) (services.NoteConnections, error) {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
 	return a.graphSvc.Connections(path)

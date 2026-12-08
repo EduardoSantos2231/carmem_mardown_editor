@@ -211,6 +211,13 @@ Erros de inicialização, save, árvore e grafo são gravados em
 para `carmem.log.1`. O log guarda mensagens e origem, nunca o conteúdo das
 notas.
 
+## Erros visíveis
+
+Falhas de fundo — save, árvore, conexões e estatísticas — aparecem num banner
+persistente no topo. Ações do usuário continuam em modal. Um `ErrorBoundary`
+troca a tela branca por uma tela de recuperação, e o grafo oferece “Tentar de
+novo” quando a leitura falha.
+
 ## Estado inicial
 
 O editor abre bloqueado, com “Selecione ou crie uma nota na barra lateral”.

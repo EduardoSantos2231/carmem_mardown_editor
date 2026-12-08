@@ -78,6 +78,7 @@ test("mostra erro de save e mantém o buffer não salvo", async ({ page }) => {
   await page.keyboard.type("\n\nEste texto precisa sobreviver.");
 
   await expect(page.getByText("Não salvo")).toBeVisible({ timeout: 8000 });
+  await expect(page.locator(".error-banner")).toContainText("Falha ao salvar");
   await expect(editor).toContainText("Este texto precisa sobreviver.");
 });
 
@@ -393,6 +394,24 @@ test("rótulos do grafo acompanham o zoom", async ({ page }) => {
   expect(fontSize).toBeGreaterThan(12);
 });
 
+test("falha ao carregar o grafo permite tentar de novo", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    const vault = window.__carmemTest?.vault;
+    if (vault) vault.failGraphError = new Error("falha no índice");
+  });
+  await page.getByRole("button", { name: "Ver grafo" }).click();
+
+  await expect(page.getByText("Não foi possível carregar o grafo")).toBeVisible();
+  await page.evaluate(() => {
+    const vault = window.__carmemTest?.vault;
+    if (vault) vault.failGraphError = null;
+  });
+  await page.getByRole("button", { name: "Tentar de novo" }).click();
+
+  await expect(page.locator(".graph-surface")).toBeVisible();
+});
+
 test("falha ao excluir mostra alerta", async ({ page }) => {
   await openWelcome(page);
   await page.evaluate(() => {
@@ -430,7 +449,7 @@ test("falha ao abrir mostra alerta", async ({ page }) => {
   await expect(page.getByText("Não foi possível abrir a nota")).toBeVisible();
 });
 
-test("falha ao carregar a árvore mostra alerta", async ({ page }) => {
+test("falha ao carregar a árvore mostra banner", async ({ page }) => {
   await openWelcome(page);
   await page.evaluate(() => {
     const vault = window.__carmemTest?.vault;
@@ -440,7 +459,9 @@ test("falha ao carregar a árvore mostra alerta", async ({ page }) => {
   await page.locator(".modal-input").fill("Nova");
   await page.getByRole("button", { name: "OK" }).click();
 
-  await expect(page.getByText("Não foi possível carregar o cofre")).toBeVisible();
+  await expect(
+    page.locator(".error-banner").getByText("Não foi possível carregar o cofre")
+  ).toBeVisible();
 });
 
 test("sidebar minimizada mostra apenas o toggle", async ({ page }) => {
