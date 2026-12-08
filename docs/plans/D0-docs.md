@@ -2,11 +2,12 @@
 
 Status: review
 Owner/sessão: docs/rework
-Branch: `docs/rework`
+Branch: `docs/d0-rework`
 Base: `main`
 Depende de: —
 Grupo: Wave 1 (antes das features)
-Arquivos owned: `AGENTS.md`, `README.md`, `docs/**`.
+Arquivos owned: `AGENTS.md`, `README.md`, `docs/**`, remoção de
+`frontend/TESTING.md`.
 
 ## Objetivo
 

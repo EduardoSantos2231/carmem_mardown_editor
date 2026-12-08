@@ -6,8 +6,9 @@ Branch: `feat/d11-shortcut-help`
 Base: `main`
 Depende de: D6, D9
 Grupo: Wave 6
-Arquivos owned: `frontend/src/hooks/useKeyboardShortcuts.ts`, toolbar/menu,
-componente de ajuda, docs de atalhos, testes.
+Arquivos owned: `frontend/src/hooks/useKeyboardShortcuts.ts`,
+`Toolbar.tsx`, `ui/Menu.tsx`, componente de ajuda,
+`docs/FUNCIONALIDADES.md`, testes.
 
 ## Objetivo
 

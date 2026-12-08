@@ -49,8 +49,6 @@ acompanham o zoom. Sem entrega definida ainda.
 - Imagem dentro de link em tabela (`[![alt](img)](url)`) não mostra alt.
 - Célula de tabela em edição mostra markdown cru; editar separador/alinhamento
   ainda exige modo cru.
-- Célula ativa entra no documento ao confirmar; fechar com input ativo pode
-  perder texto ainda não confirmado.
 
 ## Fora do escopo por ora
 

@@ -7,7 +7,8 @@ Base: `main`
 Depende de: D0
 Grupo: Wave 1
 Arquivos owned: `.github/workflows/`, novos `services/fuzz_*_test.go` e
-`services/*_bench_test.go`, scripts de CI. Não editar testes existentes.
+`services/*_bench_test.go`, scripts de CI, `docs/TESTING.md`. Não editar testes
+existentes nem `smoke.spec.ts`/`fakeVault.ts`.
 
 ## Objetivo
 

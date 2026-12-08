@@ -6,9 +6,12 @@ Branch: `feat/d1-trust`
 Base: `main`
 Depende de: D0
 Grupo: Wave 1
-Arquivos owned: `services/watcher.go` (novo), `services/file.go`,
-`services/index.go`, `app.go`, `frontend/src/hooks/useAutosave.ts`,
-`frontend/src/store/useAppStore.ts`, UI de conflito, testes e fixtures.
+Arquivos owned: `services/watcher.go` (novo), `services/watcher_test.go` (novo),
+`services/compat_test.go` (novo), `services/file.go`, `services/index.go`,
+`app.go`, `frontend/src/hooks/useAutosave.ts`,
+`frontend/src/store/useAppStore.ts`, UI de conflito,
+`frontend/e2e/d1-conflict.spec.ts` (novo). `smoke.spec.ts` e `fakeVault.ts` são
+read-only; mudanças neles exigem serialização.
 
 ## Objetivo
 

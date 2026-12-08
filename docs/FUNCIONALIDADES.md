@@ -38,7 +38,8 @@ editável nos dois estados.
 ## Autosave e abas
 
 - Grava 2s após a última tecla; escritas serializadas.
-- Trocar de nota, renomear, mover ou fechar aguarda o save pendente.
+- Trocar de nota preserva o estado por aba e o autosave continua; renomear,
+  mover, fechar aba e trocar cofre aguardam o save pendente.
 - Falha de save mantém o buffer, mostra banner e erro na aba.
 - Uma `EditorView` e um estado por aba; trocar preserva texto, cursor e undo.
 - Tab bar aparece com 2+ abas e some no grafo.

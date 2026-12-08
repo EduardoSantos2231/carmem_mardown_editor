@@ -21,8 +21,7 @@ Fechar o modal sem deixar o foco escapar ou reacionar o fundo.
   - Esc fecha/cancela;
   - foco volta ao elemento que abriu;
   - Enter não dispara ação do fundo;
-  - `UpdateAlert` recebe role/Esc/focus trap;
-  - menu/popover fecha ao perder foco quando aplicável.
+  - `UpdateAlert` recebe role/Esc/focus trap.
 
 ## Fora de escopo
 

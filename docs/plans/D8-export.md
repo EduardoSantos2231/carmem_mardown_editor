@@ -6,7 +6,8 @@ Branch: `feat/d8-export`
 Base: `main`
 Depende de: D7
 Grupo: Wave 4
-Arquivos owned: serviço de export, `Toolbar.tsx`, menu, CSS de export, testes.
+Arquivos owned: serviço de export, `Toolbar.tsx` (menu de exportação), CSS de
+export, testes. `ui/Menu.tsx` é D5-owned; usar read-only.
 
 ## Objetivo
 

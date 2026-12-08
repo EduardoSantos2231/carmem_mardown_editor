@@ -25,7 +25,7 @@ Roadmap: [`../ROADMAP.md`](../ROADMAP.md)
 | ID | Entrega | Contém | Status | Depende | Plano |
 |---|---|---|---|---|---|
 | D0 | Docs | AGENTS, ROADMAP, TESTING, plans, limpeza | review | — | [D0](D0-docs.md) |
-| D1 | Confiabilidade do cofre | F0-05 watcher/conflito + F0-06 compatibilidade | planned | D0 | [D1](D1-trust.md) |
+| D1 | Confiabilidade do cofre | watcher/conflito + compatibilidade de cofre | planned | D0 | [D1](D1-trust.md) |
 | D2 | Recuperação | W2-05 lixeira + W2-06 histórico | planned | D1 | [D2](D2-recovery.md) |
 | D3 | Busca e contexto | W2-03 busca + W4-01 backlinks + W4-02 saúde | planned | D2 | [D3](D3-vault-intelligence.md) |
 | D4 | Grafo em escala | G1b overview/LOD/worker + W4-03 grafo local | planned | D3 | [D4](D4-graph-scale.md) |
@@ -37,12 +37,18 @@ Roadmap: [`../ROADMAP.md`](../ROADMAP.md)
 | D10 | Focus trap | W1-04 modal | planned | D0 | [D10](D10-focus-trap.md) |
 | D11 | Ajuda de atalhos | W1-06 | planned | D6, D9 | [D11](D11-shortcut-help.md) |
 | D12 | CI, fuzz e bench | F0-07 | planned | D0 | [D12](D12-ci-quality.md) |
-| D13 | Tags e properties | W4-04 | backlog | D4, D18 | [backlog](BACKLOG.md#d13--tags-e-properties) |
+| D13 | Tags e properties | W4-04 | backlog | D3, D4, D18 | [backlog](BACKLOG.md#d13--tags-e-properties) |
 | D14 | Imagens | W3-03 | backlog | D2 | [backlog](BACKLOG.md#d14--imagens) |
 | D15 | Daily e captura | W4-05 | backlog | D6 | [backlog](BACKLOG.md#d15--daily-templates-e-captura) |
 | D16 | Plataforma | W5-01 + W5-02 | backlog | D15 | [backlog](BACKLOG.md#d16--plataforma) |
 | D17 | IA | W6-01 | backlog | D4 | [backlog](BACKLOG.md#d17--ia) |
 | D18 | Frontmatter visual | cartão de propriedades no live preview | planned | D0 | [D18](D18-frontmatter-view.md) |
+
+## IDs
+
+- `F0-*` = fundação; `W*` = itens das ondas antigas; `G1b` = grafo em escala.
+- `D*` = entrega atual; o D é a unidade de sessão.
+- IDs antigos são referência de escopo, não nomes de branch.
 
 ## Hotspots
 
@@ -61,6 +67,11 @@ Um owner por vez:
 - `frontend/src/index.css`
 - `docs/FUNCIONALIDADES.md`
 - `docs/plans/README.md`
+- `frontend/e2e/smoke.spec.ts`
+- `frontend/src/test/fakeVault.ts`
+
+Testes novos de uma entrega vão em arquivo próprio (`e2e/d1-*.spec.ts`,
+`e2e/d18-*.spec.ts`); editar `smoke.spec.ts`/`fakeVault.ts` exige serialização.
 
 ## Grupos paralelos aprovados
 
