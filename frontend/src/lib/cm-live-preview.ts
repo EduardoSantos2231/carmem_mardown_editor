@@ -512,12 +512,9 @@ function buildFrontmatterSpacer(state: EditorState): DecorationSet {
 
 const frontmatterSpacerField = StateField.define<DecorationSet>({
   create: buildFrontmatterSpacer,
-  update(spacer, tr) {
-    let rebuild = tr.docChanged;
-    for (const eff of tr.effects) {
-      if (eff.is(previewToggledEffect)) rebuild = true;
-    }
-    return rebuild ? buildFrontmatterSpacer(tr.state) : spacer;
+  // sempre deriva do estado atual: troca de aba reconfigura o tema sem docChanged
+  update(_spacer, tr) {
+    return buildFrontmatterSpacer(tr.state);
   },
   provide: (field) => EditorView.decorations.from(field),
 });

@@ -50,11 +50,52 @@ test("frontmatter vira cartão e revela o YAML no cursor", async ({ page }) => {
   // nada disso alterou o documento salvo
   await expect
     .poll(() =>
-      page.evaluate(() =>
-        window.__carmemTest?.vault.writes.some((write) => write.content === "---\ntitle: Teste\ntags: [a, b]\n---\n\n# Depois\n\n---\n")
-      )
+      page.evaluate(() => window.__carmemTest?.vault.files.get("/vault/Frontmatter.md"))
     )
-    .toBe(true);
+    .toBe(DOC);
+});
+
+test("trocar de aba mantém o spacer coerente com o preview", async ({ page }) => {
+  const editor = await createNote(page, "Alpha.md");
+  await page.keyboard.type("---\ntitle: Alpha\n---\n\nCorpo A");
+  await expect(editor).toContainText("Corpo A");
+  await expect(page.locator(".cm-live-frontmatter-spacer")).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Nova nota" }).click();
+  await page.getByPlaceholder("nome-da-nota.md").fill("Beta.md");
+  await page.getByRole("button", { name: "OK" }).click();
+  const beta = page.locator(".cm-content");
+  await beta.click();
+  await page.keyboard.type("---\ntitle: Beta\n---\n\nCorpo B");
+  await expect(beta).toContainText("Corpo B");
+  await expect(page.locator(".cm-live-frontmatter-spacer")).toHaveCount(1);
+
+  // source mode global, na Beta
+  await page.getByRole("button", { name: "Ver marcação" }).click();
+  await expect(page.locator(".cm-live-frontmatter-spacer")).toHaveCount(0);
+
+  // Alpha nasceu com preview ligado; em source mode não pode manter o spacer velho
+  await page.locator('[data-tab-path="/vault/Alpha.md"]').click();
+  await expect(page.locator(".cm-content")).toContainText("Corpo A");
+  await expect(page.locator(".cm-live-frontmatter-spacer")).toHaveCount(0);
+
+  // Gamma nasce em source mode; ao religar o preview, o spacer tem de aparecer
+  await page.getByRole("button", { name: "Nova nota" }).click();
+  await page.getByPlaceholder("nome-da-nota.md").fill("Gamma.md");
+  await page.getByRole("button", { name: "OK" }).click();
+  const gamma = page.locator(".cm-content");
+  await gamma.click();
+  await page.keyboard.type("---\ntitle: Gamma\n---\n\nCorpo C");
+  await expect(gamma).toContainText("Corpo C");
+  await expect(page.locator(".cm-live-frontmatter-spacer")).toHaveCount(0);
+
+  await page.locator('[data-tab-path="/vault/Beta.md"]').click();
+  await page.getByRole("button", { name: "Ver renderizado" }).click();
+  await expect(page.locator(".cm-live-frontmatter-spacer")).toHaveCount(1);
+
+  await page.locator('[data-tab-path="/vault/Gamma.md"]').click();
+  await expect(page.locator(".cm-content")).toContainText("Corpo C");
+  await expect(page.locator(".cm-live-frontmatter-spacer")).toHaveCount(1);
 });
 
 test("clicar numa propriedade edita a linha certa", async ({ page }) => {
