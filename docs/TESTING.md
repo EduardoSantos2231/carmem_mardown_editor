@@ -27,7 +27,7 @@ cd ..
 wails build -tags webkit2_41
 ```
 
-Snapshot em 2026-12-08: 49 unitários e 32 E2E Chromium.
+Snapshot em 2026-12-08: 49 unitários frontend e 32 E2E Chromium; suíte Go verde.
 
 ## Camadas
 
@@ -94,6 +94,15 @@ Não tratar como cobertura atual.
 | D1 | watcher externo, conflito 3 escolhas, escrita própria, 10k, fixtures Obsidian/CRLF/BOM |
 | D2 | lixeira, restore, colisão, histórico, retenção |
 | D3 | busca full-text/acento/snippet, backlinks contexto, links quebrados, bench 10k |
+| D4 | LOD/overview/worker, filtros, caminho entre notas |
+| D5 | copiar link/caminho, mover nota e remap de aba |
+| D6 | recentes, criar cofre, cofre ausente |
+| D7 | focus mode, typewriter, metas/contagem |
+| D8 | export HTML/PDF, nome/path e conteúdo essencial |
+| D9 | modo leitura, tipografia, entrada/saída |
+| D10 | focus trap, Esc, retorno de foco, UpdateAlert |
+| D11 | catálogo de atalhos e papel do Ctrl P |
+| D18 | cartão de frontmatter, YAML inválido, cursor/source |
 | D12 | fuzz de path/links, benchmarks com baseline, matrix Windows completa |
 | D16 | single instance, abrir com, tray/hotkey, teste manual por SO |
 

@@ -4,12 +4,16 @@ Status: planned
 Owner/sessão: —
 Branch: `feat/d4-graph-scale`
 Base: `main`
-Depende de: D3
-Grupo: Wave 4
+Depende de: D3, D6
+Grupo: Wave 5
 Arquivos owned: `frontend/src/components/GraphView.tsx`,
 `frontend/src/lib/graph-edges.ts`, `frontend/src/lib/graph-folders.ts`,
-`services/graph.go`, `services/index.go`, worker,
-`frontend/e2e/d4-graph.spec.ts` (novo), `services/graph_scale_test.go` (novo).
+`services/graph.go`, `services/index.go`, `app.go`,
+`frontend/src/lib/api.ts`, `frontend/wailsjs/**`,
+`frontend/src/lib/graph-worker.ts` (novo), `frontend/e2e/d4-graph.spec.ts` (novo),
+`services/graph_scale_test.go` (novo), `frontend/src/components/GraphView.test.tsx`,
+`frontend/src/lib/graph-edges.test.ts`, `frontend/src/test/api.fake.ts`,
+`frontend/src/test/api.mock.ts`, `frontend/src/test/fakeVault.ts`.
 
 ## Objetivo
 

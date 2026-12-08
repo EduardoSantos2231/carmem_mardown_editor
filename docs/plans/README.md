@@ -28,11 +28,11 @@ Roadmap: [`../ROADMAP.md`](../ROADMAP.md)
 | D1 | Confiabilidade do cofre | watcher/conflito + compatibilidade de cofre | planned | D0 | [D1](D1-trust.md) |
 | D2 | Recuperação | W2-05 lixeira + W2-06 histórico | planned | D1 | [D2](D2-recovery.md) |
 | D3 | Busca e contexto | W2-03 busca + W4-01 backlinks + W4-02 saúde | planned | D2 | [D3](D3-vault-intelligence.md) |
-| D4 | Grafo em escala | G1b overview/LOD/worker + W4-03 grafo local | planned | D3 | [D4](D4-graph-scale.md) |
+| D4 | Grafo em escala | G1b overview/LOD/worker + W4-03 grafo local | planned | D3, D6 | [D4](D4-graph-scale.md) |
 | D5 | Ações da sidebar | W1-02 copiar + W1-03 mover | planned | D2 | [D5](D5-sidebar-actions.md) |
 | D6 | Cofre completo | W2-01 recentes + criar cofre | planned | D5 | [D6](D6-vault-picker.md) |
 | D7 | Focus mode | W3-02 focus/typewriter/metas | planned | D1 | [D7](D7-focus-mode.md) |
-| D8 | Export | W3-04 HTML/PDF | planned | D6, D7 | [D8](D8-export.md) |
+| D8 | Export | W3-04 HTML/PDF | planned | D4, D7 | [D8](D8-export.md) |
 | D9 | Modo leitura | W3-05 tipografia de revisão | planned | D8, D18 | [D9](D9-reading-mode.md) |
 | D10 | Focus trap | W1-04 modal | planned | D0 | [D10](D10-focus-trap.md) |
 | D11 | Ajuda de atalhos | W1-06 | planned | D6, D9 | [D11](D11-shortcut-help.md) |
@@ -69,6 +69,8 @@ Um owner por vez:
 - `docs/plans/README.md`
 - `frontend/e2e/smoke.spec.ts`
 - `frontend/src/test/fakeVault.ts`
+- `frontend/src/test/api.fake.ts`
+- `frontend/src/test/api.mock.ts`
 - `frontend/src/lib/api.ts`
 - `frontend/wailsjs/**`
 
@@ -101,18 +103,21 @@ sessão não começa.
 
 ### Wave 4
 
-- D4 — GraphView/índice (após D3)
 - D6 — Sidebar/app/config (após D5)
 
 ### Wave 5
 
-- D8 — export service/Toolbar/api (após D6 + D7)
+- D4 — GraphView/índice/api (após D3 + D6)
 
 ### Wave 6
 
-- D9 — editor/Toolbar (após D8 + D18)
+- D8 — export service/Toolbar/api (após D4 + D7)
 
 ### Wave 7
+
+- D9 — editor/Toolbar (após D8 + D18)
+
+### Wave 8
 
 - D11 — Toolbar/Menu (após D6 + D9)
 

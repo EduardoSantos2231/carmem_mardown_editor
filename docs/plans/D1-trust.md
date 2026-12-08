@@ -9,7 +9,8 @@ Grupo: Wave 1
 Arquivos owned: `services/watcher.go` (novo), `services/watcher_test.go` (novo),
 `services/compat_test.go` (novo), `services/file.go`, `services/index.go`,
 `app.go`, `frontend/src/hooks/useAutosave.ts`,
-`frontend/src/store/useAppStore.ts`, UI de conflito,
+`frontend/src/store/useAppStore.ts`, `frontend/src/components/ConflictBanner.tsx` (novo),
+`frontend/src/components/ConflictBanner.test.tsx` (novo), `frontend/src/hooks/useAutosave.test.ts`,
 `frontend/e2e/d1-conflict.spec.ts` (novo). `smoke.spec.ts` e `fakeVault.ts` são
 read-only; mudanças neles exigem serialização.
 

@@ -30,7 +30,7 @@ frontend/src/hooks/       autosave, atalhos, zoom
 frontend/src/lib/         API, CodeMirror, tabs, wikilinks, tabelas, tokens
 frontend/src/store/       Zustand: app e erros
 frontend/src/styles/      tokens
-frontend/wailsjs/         bindings gerados; não editar
+frontend/wailsjs/         bindings gerados pelo Wails; não editar à mão
 ```
 
 ## Fluxo de save

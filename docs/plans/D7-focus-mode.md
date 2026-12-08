@@ -10,7 +10,8 @@ Arquivos owned: `frontend/src/components/EditorContainer.tsx`,
 `frontend/src/components/CodeMirrorEditor.tsx`,
 `frontend/src/components/Toolbar.tsx`, `frontend/src/components/StatusBar.tsx`,
 `frontend/src/store/useAppStore.ts`, `frontend/src/index.css`,
-`frontend/e2e/d7-focus.spec.ts` (novo).
+`frontend/e2e/d7-focus.spec.ts` (novo),
+`frontend/src/components/StatusBar.test.tsx`.
 
 ## Objetivo
 

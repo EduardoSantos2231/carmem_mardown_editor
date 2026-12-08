@@ -5,11 +5,12 @@ Owner/sessão: —
 Branch: `feat/d9-reading-mode`
 Base: `main`
 Depende de: D8, D18
-Grupo: Wave 5
+Grupo: Wave 7
 Arquivos owned: `frontend/src/components/EditorContainer.tsx`,
 `frontend/src/components/CodeMirrorEditor.tsx`, `frontend/src/index.css`,
 `frontend/src/components/Toolbar.tsx`, `frontend/src/store/useAppStore.ts`,
-`frontend/e2e/d9-reading.spec.ts` (novo). Não editar
+`frontend/e2e/d9-reading.spec.ts` (novo),
+`frontend/src/components/EditorContainer.reading.test.tsx` (novo). Não editar
 `cm-live-preview.ts`/`live-preview.css` (D18).
 
 ## Objetivo

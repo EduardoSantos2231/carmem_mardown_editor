@@ -8,9 +8,12 @@ Depende de: D2
 Grupo: Wave 3
 Arquivos owned: `services/search.go` (novo), `services/index.go`,
 `frontend/src/components/SearchPalette.tsx`,
-`frontend/src/components/ContextPanel.tsx`,
-`frontend/src/store/useAppStore.ts`, `services/search_test.go` (novo),
-`frontend/e2e/d3-search.spec.ts` (novo), fixtures novas.
+`frontend/src/components/ContextPanel.tsx`, `frontend/src/store/useAppStore.ts`,
+`app.go`, `frontend/src/lib/api.ts`, `frontend/wailsjs/**`,
+`frontend/src/test/api.fake.ts`, `frontend/src/test/api.mock.ts`,
+`frontend/src/test/fakeVault.ts`, `services/search_test.go` (novo),
+`frontend/e2e/d3-search.spec.ts` (novo), `frontend/src/components/SearchPalette.test.tsx`,
+`frontend/src/components/ContextPanel.test.tsx`, `services/testdata/search/` (novo).
 
 ## Objetivo
 

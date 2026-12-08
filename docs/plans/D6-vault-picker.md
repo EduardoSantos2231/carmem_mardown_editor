@@ -8,7 +8,9 @@ Depende de: D5
 Grupo: Wave 4
 Arquivos owned: `app.go`, `services/config.go`, `frontend/src/lib/api.ts`,
 `frontend/wailsjs/**`, `frontend/src/components/Sidebar.tsx` (menu de cofre),
-`services/config_recent_test.go` (novo), `frontend/e2e/d6-vault.spec.ts` (novo).
+`frontend/src/test/api.fake.ts`, `frontend/src/test/api.mock.ts`,
+`frontend/src/test/fakeVault.ts`, `services/config_recent_test.go` (novo),
+`frontend/e2e/d6-vault.spec.ts` (novo), `frontend/src/components/Sidebar.test.tsx`.
 `ui/Menu.tsx` é D5-owned; usar read-only.
 
 ## Objetivo

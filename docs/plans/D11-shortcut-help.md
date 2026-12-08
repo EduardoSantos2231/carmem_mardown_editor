@@ -5,7 +5,7 @@ Owner/sessão: —
 Branch: `feat/d11-shortcut-help`
 Base: `main`
 Depende de: D6, D9
-Grupo: Wave 6
+Grupo: Wave 8
 Arquivos owned: `frontend/src/hooks/useKeyboardShortcuts.ts`,
 `frontend/src/components/Toolbar.tsx`, `frontend/src/components/ui/Menu.tsx`,
 `frontend/src/components/ShortcutHelp.tsx` (novo),
