@@ -60,7 +60,7 @@ const hideMarkTypes = new Set([
 ]);
 
 /** Frontmatter YAML só vale com `---` na coluna 0 e ao menos uma chave dentro. */
-function frontmatterRange(state: EditorState): { from: number; to: number } | null {
+export function frontmatterRange(state: EditorState): { from: number; to: number } | null {
   const doc = state.doc;
   if (doc.lines < 3 || doc.line(1).text !== "---") return null;
 
@@ -74,6 +74,13 @@ function frontmatterRange(state: EditorState): { from: number; to: number } | nu
     if (/^[^\s:#][^:#]*:(\s|$)/u.test(text)) hasKey = true;
   }
   return null;
+}
+
+/** `chave: valor` de uma linha de frontmatter; null quando não é par. */
+export function frontmatterKeyValue(text: string): { key: string; value: string } | null {
+  const match = /^([^\s:#][^:#]*?):(?:[ \t]+(.*))?$/u.exec(text);
+  if (!match) return null;
+  return { key: match[1], value: match[2] ?? "" };
 }
 
 const BULLETS = ["•", "◦", "▪"];
@@ -201,22 +208,82 @@ function touchesSelection(state: EditorState, from: number, to: number) {
   return state.selection.ranges.some((range) => range.from > from && range.to < to);
 }
 
-function buildDecorations(view: EditorView): DecorationSet {
+type FrontmatterTouch = "outside" | "fence" | "content";
+
+/** Onde a seleção está em relação ao frontmatter; fence só revela após interação. */
+function frontmatterTouch(state: EditorState): FrontmatterTouch {
+  const frontmatter = frontmatterRange(state);
+  if (!frontmatter) return "outside";
+
+  const first = state.doc.lineAt(frontmatter.from).number;
+  const last = state.doc.lineAt(frontmatter.to).number;
+  const contentFrom = state.doc.line(first + 1).from;
+  const contentTo = state.doc.line(last - 1).to;
+
+  if (
+    state.selection.ranges.some((range) => range.to >= contentFrom && range.from <= contentTo)
+  ) {
+    return "content";
+  }
+  if (
+    state.selection.ranges.some(
+      (range) => range.to >= frontmatter.from && range.from <= frontmatter.to
+    )
+  ) {
+    return "fence";
+  }
+  return "outside";
+}
+
+function buildDecorations(view: EditorView, revealFrontmatter: boolean): DecorationSet {
   const decorations: { from: number; to: number; value: Decoration }[] = [];
   const tree = syntaxTree(view.state);
   const isPreview = useAppStore.getState().isPreviewVisible;
   const frontmatter = isPreview ? frontmatterRange(view.state) : null;
 
-  if (frontmatter) {
+  if (frontmatter && !revealFrontmatter) {
     const first = view.state.doc.lineAt(frontmatter.from).number;
     const last = view.state.doc.lineAt(frontmatter.to).number;
     for (let ln = first; ln <= last; ln++) {
       const line = view.state.doc.line(ln);
+      const fence = ln === first || ln === last;
+      const classes = ["cm-live-frontmatter-line"];
+      if (ln === first) classes.push("cm-live-frontmatter-first");
+      if (ln === last) classes.push("cm-live-frontmatter-last");
+      if (fence) classes.push("cm-live-frontmatter-fence");
+
       decorations.push({
         from: line.from,
         to: line.from,
-        value: Decoration.line({ class: "cm-live-frontmatter-line" }),
+        value: Decoration.line({ class: classes.join(" ") }),
       });
+      if (fence) {
+        decorations.push({ from: line.from, to: line.to, value: Decoration.replace({}) });
+        continue;
+      }
+
+      const pair = frontmatterKeyValue(line.text);
+      if (!pair) continue;
+      const colon = line.text.indexOf(":");
+      let valueFrom = line.from + colon + 1;
+      while (
+        valueFrom < line.to &&
+        /[ \t]/.test(view.state.doc.sliceString(valueFrom, valueFrom + 1))
+      ) {
+        valueFrom++;
+      }
+      decorations.push({
+        from: line.from,
+        to: line.from + colon,
+        value: Decoration.mark({ class: "cm-live-frontmatter-key" }),
+      });
+      if (valueFrom < line.to) {
+        decorations.push({
+          from: valueFrom,
+          to: line.to,
+          value: Decoration.mark({ class: "cm-live-frontmatter-value" }),
+        });
+      }
     }
   }
 
@@ -416,9 +483,14 @@ const previewToggledEffect = StateEffect.define();
 export const livePreviewPlugin = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet;
+    revealFrontmatter = false;
 
     constructor(view: EditorView) {
-      this.decorations = buildDecorations(view);
+      // abrir uma nota posiciona o cursor no início; não revelar o cartão só por isso
+      this.revealFrontmatter =
+        useAppStore.getState().isPreviewVisible &&
+        frontmatterTouch(view.state) === "content";
+      this.decorations = buildDecorations(view, this.revealFrontmatter);
     }
 
     update(update: ViewUpdate) {
@@ -427,15 +499,26 @@ export const livePreviewPlugin = ViewPlugin.fromClass(
         update.viewportChanged ||
         update.selectionSet ||
         syntaxTree(update.startState) !== syntaxTree(update.state);
+      let previewToggled = false;
 
       for (const tr of update.transactions) {
         for (const eff of tr.effects) {
-          if (eff.is(previewToggledEffect)) rebuild = true;
+          if (eff.is(previewToggledEffect)) {
+            rebuild = true;
+            previewToggled = true;
+          }
         }
       }
 
+      if (
+        (update.docChanged || update.selectionSet || previewToggled) &&
+        useAppStore.getState().isPreviewVisible
+      ) {
+        this.revealFrontmatter = frontmatterTouch(update.state) !== "outside";
+      }
+
       if (rebuild) {
-        this.decorations = buildDecorations(update.view);
+        this.decorations = buildDecorations(update.view, this.revealFrontmatter);
       }
     }
   },

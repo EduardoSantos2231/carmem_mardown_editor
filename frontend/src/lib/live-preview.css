@@ -151,10 +151,35 @@
   font-size: 0.85em !important;
 }
 .cm-line.cm-live-frontmatter-line,
-.cm-line.cm-live-frontmatter-line * {
-  background: var(--color-ground) !important;
+.cm-line.cm-live-frontmatter-fence {
+  background: var(--color-surface) !important;
+  border-left: var(--hairline) solid var(--color-hairline);
+  border-right: var(--hairline) solid var(--color-hairline);
+  padding-inline: 0.75rem;
+  font-family: var(--font-sans) !important;
+  font-size: 0.875rem !important;
+}
+.cm-line.cm-live-frontmatter-first {
+  border-top: var(--hairline) solid var(--color-hairline);
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
+  padding-top: 0.4rem;
+}
+.cm-line.cm-live-frontmatter-last {
+  border-bottom: var(--hairline) solid var(--color-hairline);
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
+  padding-bottom: 0.4rem;
+}
+.cm-line.cm-live-frontmatter-fence {
+  font-size: 0 !important;
+  line-height: 0.3rem;
+  padding-block: 0;
+}
+.cm-live-frontmatter-key {
   color: var(--color-ink-muted) !important;
-  font-family: var(--font-mono) !important;
-  font-size: 0.8125rem !important;
-  font-weight: 400 !important;
+  font-weight: 600 !important;
+}
+.cm-live-frontmatter-value {
+  color: var(--color-ink) !important;
 }

@@ -1,6 +1,6 @@
 # D18 — Frontmatter visual
 
-Status: planned
+Status: in_progress
 Owner/sessão: —
 Branch: `feat/d18-frontmatter-view`
 Base: `main`
