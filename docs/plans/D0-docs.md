@@ -1,7 +1,7 @@
 # D0 — Documentação e planos
 
-Status: review
-Owner/sessão: docs/rework
+Status: done
+Owner/sessão: —
 Branch: `docs/d0-rework`
 Base: `main`
 Depende de: —
