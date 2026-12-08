@@ -14,8 +14,8 @@ Comportamento atual do app. Para o que está planejado, ver
 - Blocos de código com a linguagem respeitada; fonte mono local, com fallback do
   sistema.
 - Task lists clicáveis.
-- Frontmatter no topo é metadado, não título; visual de propriedades está na
-  entrega D18.
+- Frontmatter no topo é metadado, não título; no preview vira cartão de
+  propriedades com as fences escondidas, e o cursor revela o YAML cru.
 - Autofechamento de fences, `**`, `~~`, `==` e `[[`.
 
 ### O olho: renderizado ↔ marcação

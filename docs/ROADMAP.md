@@ -8,8 +8,8 @@ Instruções para agentes: [`../AGENTS.md`](../AGENTS.md)
 
 Já está na `main` local:
 
-- editor CodeMirror com live preview, wikilinks, tabelas por célula, math, task
-  lists e autosave;
+- editor CodeMirror com live preview, wikilinks, tabelas por célula, frontmatter
+  em cartão de propriedades, math, task lists e autosave;
 - abas com `EditorState` por path, undo/cursor preservados e autosave por aba;
 - escrita atômica, fechamento seguro, config/cofre serializados;
 - índice direcionado, grafo com setas, hover, recorte de 5k/20k e busca por nome;

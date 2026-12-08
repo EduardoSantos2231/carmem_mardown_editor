@@ -12,10 +12,10 @@ observabilidade local.
 
 Estado atual:
 
-- `main` local contém abas, layout fluido, README e o log/banner/ErrorBoundary.
+- `main` local contém abas, layout fluido, cartão de frontmatter, README e o log/banner/ErrorBoundary.
 - Sem push até autorização explícita do Eduardo.
 - WebKit local não roda por dependências do sistema; CI cobre Chromium + WebKit.
-- Testes atuais: 49 unitários frontend e 32 E2E Chromium; suíte Go verde.
+- Testes atuais: 59 unitários frontend e 37 E2E Chromium; suíte Go verde.
 
 ## Leia primeiro
 

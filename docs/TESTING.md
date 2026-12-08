@@ -27,16 +27,16 @@ cd ..
 wails build -tags webkit2_41
 ```
 
-Snapshot em 2026-12-08: 49 unitários frontend e 32 E2E Chromium; suíte Go verde.
+Snapshot em 2026-12-08: 59 unitários frontend e 37 E2E Chromium; suíte Go verde.
 
 ## Camadas
 
 | Camada | Ferramenta | Cobertura atual |
 |---|---|---|
 | Go | `testing`, `-race` | arquivos, paths, atomic, config, índice, links, log, app |
-| Unit frontend | Vitest | abas, autosave, paths, note-name, graph edges, erros |
+| Unit frontend | Vitest | abas, autosave, paths, note-name, graph edges, frontmatter, erros |
 | Componente | RTL + jsdom | Modal, palette, sidebar, status, tabs, banner, boundary |
-| E2E | Playwright Chromium | editor, abas, wikilinks, tabela, save, tema/zoom, sidebar |
+| E2E | Playwright Chromium | editor, abas, wikilinks, tabela, frontmatter, save, tema/zoom, sidebar |
 | Manual nativo | Wails | diálogos do SO, quit, update, drop nativo quando existir |
 
 CodeMirror depende de layout real; fluxos do editor vão para Playwright.
@@ -70,7 +70,7 @@ Todo backend passa por `frontend/src/lib/api.ts`. Componentes não importam
 
 - abas, remap de path, fechamento, seleção.
 - autosave por path, falha, retry, close guard.
-- note-name, graph edges, error store, banner, boundary.
+- note-name, graph edges, frontmatter (range/parsing), error store, banner, boundary.
 - ContextPanel, SearchPalette, Sidebar, StatusBar, TabBar, Modal.
 
 ### E2E Chromium
@@ -82,6 +82,8 @@ Todo backend passa por `frontend/src/lib/api.ts`. Componentes não importam
 - falha de save mantém buffer/banner;
 - fechar tabela ativa;
 - abrir cofre, grafo com setas/hover, retry do grafo;
+- frontmatter: cartão, fences escondidas, revelação no cursor, source mode,
+  caret seguro;
 - zoom, sidebar minimizada, layout fluido;
 - falhas de árvore/abrir/duplicar/excluir.
 
@@ -102,7 +104,6 @@ Não tratar como cobertura atual.
 | D9 | modo leitura, tipografia, entrada/saída |
 | D10 | focus trap, Esc, retorno de foco, UpdateAlert |
 | D11 | catálogo de atalhos e papel do Ctrl P |
-| D18 | cartão de frontmatter, YAML inválido, cursor/source |
 | D12 | fuzz de path/links, benchmarks com baseline, matrix Windows completa |
 | D16 | single instance, abrir com, tray/hotkey, teste manual por SO |
 
