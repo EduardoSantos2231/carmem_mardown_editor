@@ -81,7 +81,7 @@ Sem conta, sem nuvem e sem telemetria.
 
 ## Desenvolvimento
 
-Requisitos: Go 1.26+, Node.js 20+ e Wails CLI v2.17.1.
+Requisitos: Go 1.26+, Node.js 24+ e Wails CLI v2.17.1.
 
 ```bash
 # Instalar Wails CLI
