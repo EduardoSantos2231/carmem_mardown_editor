@@ -1,0 +1,178 @@
+# Testes do Carmem
+
+Objetivo: não perder dados, não travar, não sobrescrever edição externa e não
+mentir sobre o que salvou.
+
+Gate de entrega: [`plans/README.md`](plans/README.md).
+Contrato de agentes: [`../AGENTS.md`](../AGENTS.md).
+
+## Comandos
+
+```bash
+# Backend
+gofmt -l .
+go vet ./...
+go test -race ./...
+
+# Frontend
+cd frontend
+npm run typecheck
+npm test
+npm run test:e2e       # Chromium
+npm run test:e2e:all   # Chromium + WebKit, CI
+npm run build
+
+# App empacotado
+cd ..
+wails build -tags webkit2_41
+```
+
+Snapshot em 2026-12-08: 49 unitários frontend e 32 E2E Chromium; suíte Go verde.
+
+## Camadas
+
+| Camada | Ferramenta | Cobertura atual |
+|---|---|---|
+| Go | `testing`, `-race` | arquivos, paths, atomic, config, índice, links, log, app |
+| Unit frontend | Vitest | abas, autosave, paths, note-name, graph edges, erros |
+| Componente | RTL + jsdom | Modal, palette, sidebar, status, tabs, banner, boundary |
+| E2E | Playwright Chromium | editor, abas, wikilinks, tabela, save, tema/zoom, sidebar |
+| Manual nativo | Wails | diálogos do SO, quit, update, drop nativo quando existir |
+
+CodeMirror depende de layout real; fluxos do editor vão para Playwright.
+O WebKit do Playwright **não é** o WebKitGTK do Wails: integração nativa continua
+manual.
+
+## API isolada
+
+Todo backend passa por `frontend/src/lib/api.ts`. Componentes não importam
+`wailsjs`; o CI falha se isso acontecer.
+
+- Vitest: `src/test/api.mock.ts`.
+- E2E: `src/test/api.fake.ts` + `VITE_E2E=1`.
+- `src/test/fakeVault.ts`: cofre em memória, erros injetáveis.
+- Cada teste reseta store, abas, timers, erros e API.
+
+## Cobertura atual
+
+### Go
+
+- `safePath`: traversal, symlink, raiz ausente.
+- criar/renomear/mover/deletar sem sobrescrever.
+- escrita atômica e config atômica com falha de rename.
+- índice: links direcionados, aliases/âncoras, ignores, rebuild concorrente,
+  erro de raiz, truncamento.
+- rename de referências: âncora, alias, `.md`, código, `$`, erro de escrita.
+- logger: rotação, permissão, UTF-8, concorrência.
+- config/cofre concorrentes, fechamento e `LogError`.
+
+### Frontend
+
+- abas, remap de path, fechamento, seleção.
+- autosave por path, falha, retry, close guard.
+- note-name, graph edges, error store, banner, boundary.
+- ContextPanel, SearchPalette, Sidebar, StatusBar, TabBar, Modal.
+
+### E2E Chromium
+
+- abrir/editar/autosave e trocar abas;
+- abrir/criar nota, palette, wikilink;
+- renomear e autosave no path novo;
+- excluir por sidebar/toolbar;
+- falha de save mantém buffer/banner;
+- fechar tabela ativa;
+- abrir cofre, grafo com setas/hover, retry do grafo;
+- zoom, sidebar minimizada, layout fluido;
+- falhas de árvore/abrir/duplicar/excluir.
+
+## Alvos por entrega
+
+Não tratar como cobertura atual.
+
+| Entrega | Alvos novos |
+|---|---|
+| D1 | watcher externo, conflito 3 escolhas, escrita própria, 10k, fixtures Obsidian/CRLF/BOM |
+| D2 | lixeira, restore, colisão, histórico, retenção |
+| D3 | busca full-text/acento/snippet, backlinks contexto, links quebrados, bench 10k |
+| D4 | LOD/overview/worker, filtros, caminho entre notas |
+| D5 | copiar link/caminho, mover nota e remap de aba |
+| D6 | recentes, criar cofre, cofre ausente |
+| D7 | focus mode, typewriter, metas/contagem |
+| D8 | export HTML/PDF, nome/path e conteúdo essencial |
+| D9 | modo leitura, tipografia, entrada/saída |
+| D10 | focus trap, Esc, retorno de foco, UpdateAlert |
+| D11 | catálogo de atalhos e papel do Ctrl P |
+| D18 | cartão de frontmatter, YAML inválido, cursor/source |
+| D12 | fuzz de path/links, benchmarks com baseline, matrix Windows completa |
+| D16 | single instance, abrir com, tray/hotkey, teste manual por SO |
+
+## Cenários adversos alvo
+
+P0 = perda de dados/bloqueio; P1 = corrupção/UX grave; P2 = escala/polimento.
+A01, A02 e A03 já têm cobertura; A07 é parcial (fecha a aba, falta provar que não recria após o debounce). Os demais são alvos.
+
+| ID | Cenário | Nível | P |
+|---|---|---|---|
+| A01 | Save falha; buffer intacto e banner | Go + E2E | P0 |
+| A02 | Fechar durante save | Go + E2E | P0 |
+| A03 | Célula de tabela ativa ao fechar | E2E | P0 |
+| A04/A05 | Edição externa limpa/suja; conflito | Go + E2E | P0 |
+| A06 | Rename/move com buffer sujo | Go + E2E | P0 |
+| A07 | Excluir nota aberta e não recriar | E2E | P0 |
+| A10 | Crash no meio da escrita | Go | P0 |
+| B01/B02 | Cofre ausente, symlink e escape | Go + E2E | P0 |
+| B03 | `../` e caminho absoluto | fuzz | P0 |
+| B05/B06 | Unicode, nomes reservados, duplicados | Go + E2E | P1 |
+| B08/B09 | 10k notas; `.git`/`node_modules` | Go + E2E | P1 |
+| B10 | CRLF, BOM, UTF-8 inválido | Go | P1 |
+| C01 | Documento 1MB/10k linhas | E2E | P1 |
+| C05/C06 | Focus trap, zoom 50–200 | Componente + E2E | P1 |
+| D01/D02 | Busca por acento/case; índice velho | Unit + E2E | P1 |
+| F01 | Watcher durante save | Go | P0 |
+| H01/H02 | Markdown malicioso, path de anexo | Go/unit | P0/P1 |
+
+## Como testar um bug
+
+1. Reproduza no nível mais baixo possível.
+2. Veja falhar pelo motivo certo.
+3. Corrija.
+4. Veja passar.
+5. Adicione E2E se for fluxo crítico.
+6. Nomeie com o ID (`A01`, `B05`) quando aplicável.
+
+Sem correção sem teste, exceto docs/typo.
+
+## CI atual
+
+- Go Linux: `test -z "$(gofmt -l .)"`, `vet`, `test -race`.
+- Go Windows: `go test ./services/...` apenas.
+- Frontend: typecheck, unit, build.
+- E2E: Chromium + WebKit; trace em falha, sem screenshot configurado.
+- Sem rede; update checker mockado.
+- D12 completa matrix, fuzz e bench; visual regression fica fora.
+
+Teste flaky é bug; não esconder com retry.
+
+## Manual nativo
+
+Antes de release, em Linux e Windows:
+
+- primeiro run, cofre vazio, criar nota;
+- abrir/trocar cofre;
+- editar, autosave, fechar/reabrir;
+- fechar com save pendente e falha;
+- diálogos do SO e drop nativo quando existir;
+- update online/offline;
+- tema, zoom, janela pequena, grafo;
+- ícone e log.
+
+## Review checklist
+
+- [ ] O teste falha se o comportamento quebrar?
+- [ ] Testa comportamento, não implementação?
+- [ ] Cobre erro, não só caminho feliz?
+- [ ] Sem sleep; usa `waitFor`/fake timers?
+- [ ] Determinístico e sem rede?
+- [ ] Queries acessíveis?
+- [ ] Cleanup de temp dir/listeners?
+- [ ] Tempo de CI aceitável?

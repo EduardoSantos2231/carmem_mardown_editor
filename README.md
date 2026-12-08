@@ -31,6 +31,16 @@ Sem conta, sem nuvem e sem telemetria.
 
 ![Mapa de conexões do cofre de exemplo, com as notas agrupadas por pasta](docs/images/readme/graph-dark.png)
 
+## Documentação
+
+- [Roadmap](docs/ROADMAP.md)
+- [Entregas](docs/plans/README.md)
+- [Funcionalidades](docs/FUNCIONALIDADES.md)
+- [Arquitetura](docs/ARQUITETURA.md)
+- [Problemas conhecidos](docs/KNOWN_ISSUES.md)
+- [Testes](docs/TESTING.md)
+- [Instruções para agentes](AGENTS.md)
+
 ## Instalação
 
 ### Windows
@@ -50,8 +60,9 @@ Sem conta, sem nuvem e sem telemetria.
    ```bash
    ./carmem
    ```
-4. (Opcional) Para o ícone no launcher, copie `carmem.desktop` para
-   `~/.local/share/applications/`.
+4. (Opcional) Para o ícone no launcher, copie `assets/icons/carmem.desktop` para
+   `~/.local/share/applications/` e `assets/icons/icon.png` para
+   `~/.local/share/icons/hicolor/256x256/apps/carmem.png`.
 
 ## Requisitos
 
@@ -102,4 +113,4 @@ npm run test:e2e   # Chromium; CI roda Chromium + WebKit
 ```
 
 Detalhes sobre o cofre falso e como escrever testes:
-[frontend/TESTING.md](frontend/TESTING.md).
+[docs/TESTING.md](docs/TESTING.md).

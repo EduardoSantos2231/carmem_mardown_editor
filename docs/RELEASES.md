@@ -3,7 +3,7 @@
 ## Visão Geral
 
 O Carmem usa GitHub Actions para automatizar builds e releases. O workflow:
-1. Dispara em push de tags no formato `v*.*.*`
+1. Dispara em push de tags no formato `v*`
 2. Executa build manual com Wails CLI para Linux e Windows
 3. Gera binários para Linux (`.tar.gz`) e Windows (`.zip`)
 4. Cria release automaticamente no GitHub
@@ -22,7 +22,7 @@ Faça as alterações necessárias no código:
 ```bash
 git add .
 git commit -m "Descrição das alterações"
-git push
+# push somente após autorização explícita
 ```
 
 ### 3. Criar a Tag
@@ -30,10 +30,10 @@ git push
 Use versionamento semântico (MAJOR.MINOR.PATCH):
 
 ```bash
-# Criar tag
+# Criar tag apenas depois da validação local e do CI autorizado
 git tag -a v1.1.0 -m "Descrição da versão"
 
-# Push da tag (aciona o workflow)
+# O push da tag dispara o release; só com autorização
 git push origin v1.1.0
 ```
 
@@ -62,9 +62,8 @@ O release é criado automaticamente com:
 
 ### Tags de Teste
 
-Para testar o workflow, use tags temporárias:
-- `v0.1.0-test`
-- `v1.0.0-rc1`
+Não use tags de teste neste repositório: qualquer tag `v*` cria um release real.
+Teste o workflow em um fork.
 
 ## Workflow Detalhado
 
@@ -131,28 +130,14 @@ Para que o ícone apareça no lançador de aplicativos:
 2. Copie `assets/icons/carmem.desktop` para `~/.local/share/applications/`
 3. Copie `assets/icons/icon.png` para `~/.local/share/icons/hicolor/256x256/apps/carmem.png`
 
-## Estratégia de Branches
+## Branches e release
 
-| Tipo | Branch | Exemplo |
-|------|--------|---------|
-| Feature | `feature/nome-da-feature` | `feature/read-mode` |
-| Bug fix | `fix/nome-do-bug` | `fix/path-traversal` |
-| Release | `main` (tag `v*`) | `v1.1.0` |
+O fluxo de trabalho, branch por entrega, testes e review limpo está em
+[`../AGENTS.md`](../AGENTS.md) e [`plans/README.md`](plans/README.md).
 
-Fluxo:
+Regras de release:
 
-```bash
-# Criar branch para feature ou bug fix
-git checkout -b feature/nome-da-feature
-# ... commits ...
-git push origin feature/nome-da-feature
-
-# Depois de revisado, merge na main
-git checkout main
-git merge feature/nome-da-feature
-git push origin main
-
-# Criar tag para release (dispara CI/CD)
-git tag -a v1.1.0 -m "Descrição da versão"
-git push origin v1.1.0
-```
+- sem push de código, tag ou release sem autorização;
+- tag `v*` dispara o workflow;
+- a tag é o último passo depois da validação local e do CI autorizado;
+- `main.version` e `productVersion` vêm da tag.

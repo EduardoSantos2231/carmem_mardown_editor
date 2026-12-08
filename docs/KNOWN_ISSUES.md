@@ -1,67 +1,58 @@
 # Known Issues
 
-O que está **aberto** hoje. O histórico de bugs resolvidos fica no git
-(`git log -- docs/KNOWN_ISSUES.md`), não aqui.
+Problemas abertos hoje. O histórico de bugs resolvidos fica no git.
+Entregas planejadas: [`plans/README.md`](plans/README.md).
 
 ## Aberto
 
-### 1. Modal sem focus trap
+### 1. Modal sem focus trap — D10
 
-`Modal` fecha com Esc e tem `role="dialog"`, mas o foco continua no botão que
-abriu; Tab sai do modal e Enter pode reacionar o fundo. `UpdateAlert` reusa o
-estilo e não tem `role` nem Esc.
+`Modal` fecha com Esc e tem `role="dialog"`, mas o foco pode sair e Enter pode
+reacionar o fundo. `UpdateAlert` também não tem foco/Esc completo.
 
-### 2. Canvas do grafo sem arraste
+### 2. Canvas do grafo sem arraste — D4
 
-Acima de 800 nós o grafo troca para canvas: clique e pan funcionam, arrastar
-nó não. Rótulos também não são desenhados nesse modo.
+Acima de 800 nós o grafo usa canvas: clique e pan funcionam, arrastar nó não.
+Rótulos também não são desenhados no canvas.
 
-### 3. Hulls recalculados a cada frame
+### 3. Hulls recalculados a cada frame — D4
 
-Os grupos de pasta são indexados uma vez, mas centroide e raio ainda são
-recalculados a cada repaint e a cada tick da força de separação
-(O(nós) + O(pastas²) por tick). Em cofres muito grandes, vale memoizar por
-posição/frame.
+Centroide/raio de pastas são recalculados a cada repaint e tick de separação.
+Em cofres grandes, memoizar por posição/frame.
 
-### 4. Filtro só de primeiro nível
+### 4. Filtro só de primeiro nível — D4
 
 Os chips filtram pela pasta de topo; subpasta não é filtrável. Os círculos já
 são aninhados.
 
-### 5. Grafo grande é truncado, não agregado
+### 5. Grafo grande é truncado, não agregado — D4
 
-O índice limita o canvas a 5.000 nós e 20.000 arestas para não estourar o
-WebView; acima disso o grafo mostra um aviso e uma amostra truncada. O overview
-agregado por pasta/comunidade (G1b) ainda não existe, então um cofre com 100k+
-notas não tem uma visão global útil.
+O grafo limita a 5k nós/20k arestas para não estourar o WebView. Acima disso,
+mostra aviso e amostra. Overview/LOD/worker é D4.
 
 ### 6. CodeMirror após mudança de zoom
 
-O zoom agora muda a fonte raiz. Os gutters estão ocultos, então o sintoma antigo
-(números desalinhados) não existe mais, mas cursor/clique após 50%↔200% pedem
-teste manual; se aparecer medição velha, é `requestMeasure()` no frame seguinte.
+O zoom muda a fonte raiz. Gutters estão ocultos, mas cursor/clique após 50%↔200%
+pedem teste manual; se houver medição velha, usar `requestMeasure()` no frame
+seguinte.
 
 ### 7. Ícones em px fixo
 
-Ícone da marca (18px), o `⋯` da linha (16px) e o spinner do status (11px) não
-acompanham o zoom da fonte raiz.
+Ícone da marca (18px), `⋯` da linha (16px) e spinner do status (11px) não
+acompanham o zoom. Sem entrega definida ainda.
 
-### 8. Menores conhecidos do editor
+### 8. Menores do editor
 
-- Auto-pareamento de runs de 3+ (`***`, `~~~`, `===`) adiciona um caractere
-  extra; a semântica de HR/fence/setext costuma continuar válida.
-- Fence logo depois de um checkbox de task (`- [ ] ```) não usa o atalho de
-  fechamento automático.
-- No widget de tabela, imagem dentro de link (`[![alt](img)](url)`) não mostra
-  o texto alternativo.
-- Célula de tabela em edição mostra o markdown cru; a formatação interna volta
-  ao confirmar. Editar separador/alinhamento/colunas ainda exige o modo cru.
-- A célula em edição só entra no documento ao confirmar (Enter, Tab, blur ou
-  clique fora). Fechar a janela com o input ativo pode perder o texto ainda não
-  confirmado.
+- Auto-pareamento de runs de 3+ (`***`, `~~~`, `===`) adiciona caractere extra;
+  semântica de HR/fence/setext costuma continuar válida.
+- Fence após checkbox (`- [ ]` seguido de cerca) não usa fechamento automático.
+- Imagem dentro de link em tabela (`[![alt](img)](url)`) não mostra alt.
+- Célula de tabela em edição mostra markdown cru; editar separador/alinhamento
+  ainda exige modo cru.
 
 ## Fora do escopo por ora
 
-- Imagens em Markdown
-- Sync em nuvem
-- Plugins
+- Imagens em Markdown (D14).
+- Sync em nuvem, plugins, colaboração.
+- Restaurar/reordenar abas.
+- IA antes de busca e índice (D17).
