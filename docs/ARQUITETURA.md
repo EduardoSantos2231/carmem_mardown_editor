@@ -94,7 +94,8 @@ timeout; evento perdido pode ser reemitido.
 - Log em `~/.carmem/carmem.log`, mutex, `0600`, rotação 1 MB, sem conteúdo.
 - Layout: sidebar/painel em rem; editor fluido; tab bar em rem.
 - Zoom altera `font-size` raiz, não `body.zoom`.
-- Tokens: cores por tema; sem hex em componente; hairline 1px.
+- Tokens: componentes usam cores por tema; canvas e CodeMirror mantêm fallback
+  hex para contextos sem CSS. Hairline 1px.
 
 ## Limitações atuais
 

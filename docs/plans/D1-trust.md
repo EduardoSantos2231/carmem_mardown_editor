@@ -4,8 +4,8 @@ Status: planned
 Owner/sessão: —
 Branch: `feat/d1-trust`
 Base: `main`
-Depende de: D0, F0-04 core
-Paralelo com: D10, D11, D12, D18
+Depende de: D0
+Grupo: Wave 1
 Arquivos owned: `services/watcher.go` (novo), `services/file.go`,
 `services/index.go`, `app.go`, `frontend/src/hooks/useAutosave.ts`,
 `frontend/src/store/useAppStore.ts`, UI de conflito, testes e fixtures.

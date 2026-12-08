@@ -5,7 +5,7 @@ Owner/sessão: —
 Branch: `feat/d18-frontmatter-view`
 Base: `main`
 Depende de: D0
-Paralelo com: D1, D5, D6, D7, D8, D10, D11, D12
+Grupo: Wave 1
 Arquivos owned: `frontend/src/lib/cm-live-preview.ts`,
 `frontend/src/lib/live-preview.css`, teste de preview/E2E. Não editar
 `index.css` de layout (D9).

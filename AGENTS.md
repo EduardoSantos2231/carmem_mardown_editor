@@ -12,7 +12,7 @@ observabilidade local.
 
 Estado atual:
 
-- `main` local contém abas, layout fluido, remediação da auditoria, README e F0-03.
+- `main` local contém abas, layout fluido, remediação da auditoria, README e o log/banner/ErrorBoundary.
 - Sem push até autorização explícita do Eduardo.
 - WebKit local não roda por dependências do sistema; CI cobre Chromium + WebKit.
 - Testes atuais: 49 unitários e 32 E2E Chromium.
@@ -47,7 +47,8 @@ wails build -tags webkit2_41
 - Uma sessão = uma entrega = uma branch.
 - Uma entrega contém todas as tasks sequenciais daquele objetivo; não abra duas
   sessões para partes que precisam uma da outra.
-- Branch a partir da `main` local: `feat/<id>-<nome>` ou `fix/<id>-<nome>`.
+- Branch a partir da `main` local: `feat/<id>-<nome>`, `fix/<id>-<nome>`,
+  `chore/<id>-<nome>` ou `docs/<id>-<nome>`.
 - Sem push, sem tag, sem release sem autorização.
 - Não editar arquivos owned por outra entrega. Veja hotspots no índice.
 - Não adicionar dependência nova sem aprovação.

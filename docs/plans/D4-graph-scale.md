@@ -5,7 +5,7 @@ Owner/sessão: —
 Branch: `feat/d4-graph-scale`
 Base: `main`
 Depende de: D3
-Paralelo com: —
+Grupo: Wave 4
 Arquivos owned: `frontend/src/components/GraphView.tsx`,
 `frontend/src/lib/graph-*.ts`, `services/graph.go`, `services/index.go`, worker,
 testes.

@@ -5,7 +5,7 @@ Owner/sessão: —
 Branch: `feat/d7-focus-mode`
 Base: `main`
 Depende de: D1
-Paralelo com: D10, D11, D12, D18
+Grupo: Wave 2
 Arquivos owned: `frontend/src/components/EditorContainer.tsx`,
 `CodeMirrorEditor.tsx`, `Toolbar.tsx`, `StatusBar.tsx`, store, CSS, testes.
 
@@ -29,6 +29,13 @@ Criar um modo de escrita silencioso com metas e estatísticas básicas.
 - IA, export, temas novos;
 - metas por projeto/cofre;
 - estatísticas históricas em banco.
+
+## Sequência interna
+
+1. Layout/focus mode e persistência.
+2. Typewriter.
+3. Contagem/metas/sessão.
+4. Testes e regressão de autosave.
 
 ## Testes
 

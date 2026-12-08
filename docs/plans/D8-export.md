@@ -5,7 +5,7 @@ Owner/sessão: —
 Branch: `feat/d8-export`
 Base: `main`
 Depende de: D7
-Paralelo com: D10, D11, D12, D18
+Grupo: Wave 4
 Arquivos owned: serviço de export, `Toolbar.tsx`, menu, CSS de export, testes.
 
 ## Objetivo
@@ -27,6 +27,13 @@ Exportar a nota mantendo o visual do app, começando por HTML e depois PDF.
 - export de cofre inteiro;
 - site estático;
 - PDF perfeito em todas as plataformas.
+
+## Sequência interna
+
+1. HTML standalone e sanitização.
+2. PDF pela engine disponível.
+3. UI/menu e nome de arquivo.
+4. Testes e smoke.
 
 ## Testes
 

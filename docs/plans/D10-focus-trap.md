@@ -5,8 +5,8 @@ Owner/sessão: —
 Branch: `feat/d10-focus-trap`
 Base: `main`
 Depende de: D0
-Paralelo com: D1, D7, D8, D9, D11, D12, D18
-Arquivos owned: `frontend/src/components/ui/Modal.tsx`, `Menu.tsx`,
+Grupo: Wave 1
+Arquivos owned: `frontend/src/components/ui/Modal.tsx`,
 `UpdateAlert.tsx`, testes.
 
 ## Objetivo
@@ -28,6 +28,12 @@ Fechar o modal sem deixar o foco escapar ou reacionar o fundo.
 
 - refactor do sistema de modal;
 - toasts.
+
+## Sequência interna
+
+1. Focus trap do Modal.
+2. UpdateAlert/Esc.
+3. Testes de teclado.
 
 ## Testes
 

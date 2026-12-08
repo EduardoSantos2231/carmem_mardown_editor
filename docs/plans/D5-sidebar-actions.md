@@ -4,8 +4,8 @@ Status: planned
 Owner/sessão: —
 Branch: `feat/d5-sidebar-actions`
 Base: `main`
-Depende de: D1
-Paralelo com: D2, D10, D11, D12, D18
+Depende de: D2
+Grupo: Wave 3
 Arquivos owned: `frontend/src/components/Sidebar.tsx`,
 `frontend/src/components/ui/Menu.tsx`, `docs/FUNCIONALIDADES.md`, testes.
 

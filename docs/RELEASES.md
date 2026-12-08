@@ -22,7 +22,7 @@ Faça as alterações necessárias no código:
 ```bash
 git add .
 git commit -m "Descrição das alterações"
-git push
+# push somente após autorização explícita
 ```
 
 ### 3. Criar a Tag
@@ -30,10 +30,10 @@ git push
 Use versionamento semântico (MAJOR.MINOR.PATCH):
 
 ```bash
-# Criar tag
+# Criar tag apenas depois da validação local e do CI autorizado
 git tag -a v1.1.0 -m "Descrição da versão"
 
-# Push da tag (aciona o workflow)
+# O push da tag dispara o release; só com autorização
 git push origin v1.1.0
 ```
 
@@ -62,9 +62,8 @@ O release é criado automaticamente com:
 
 ### Tags de Teste
 
-Para testar o workflow, use tags temporárias:
-- `v0.1.0-test`
-- `v1.0.0-rc1`
+Não use tags de teste neste repositório: qualquer tag `v*` cria um release real.
+Teste o workflow em um fork.
 
 ## Workflow Detalhado
 

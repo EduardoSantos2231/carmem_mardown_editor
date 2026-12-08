@@ -5,7 +5,7 @@ Owner/sessão: —
 Branch: `feat/d2-recovery`
 Base: `main`
 Depende de: D1
-Paralelo com: D5, D10, D11, D12, D18
+Grupo: Wave 2
 Arquivos owned: `services/trash.go` (novo), `services/history.go` (novo),
 `services/file.go`, `app.go`, sidebar/menus, testes.
 

@@ -4,8 +4,8 @@ Status: planned
 Owner/sessão: —
 Branch: `feat/d11-shortcut-help`
 Base: `main`
-Depende de: D0
-Paralelo com: D1, D7, D8, D9, D10, D12, D18
+Depende de: D6, D9
+Grupo: Wave 6
 Arquivos owned: `frontend/src/hooks/useKeyboardShortcuts.ts`, toolbar/menu,
 componente de ajuda, docs de atalhos, testes.
 
@@ -27,6 +27,13 @@ Tornar os atalhos descobríveis e deixar claro o papel do `Ctrl P`.
 
 - command palette (W3-01);
 - remapeamento de atalhos.
+
+## Sequência interna
+
+1. Catálogo de atalhos reais.
+2. Modal de ajuda.
+3. Ctrl P na docs.
+4. Testes.
 
 ## Testes
 

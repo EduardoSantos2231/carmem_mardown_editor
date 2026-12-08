@@ -5,9 +5,9 @@ Owner/sessão: —
 Branch: `chore/d12-ci-quality`
 Base: `main`
 Depende de: D0
-Paralelo com: D1, D7-D11, D18
-Arquivos owned: `.github/workflows/`, `services/*_test.go` de bench/fuzz,
-`docs/TESTING.md`, scripts de CI.
+Grupo: Wave 1
+Arquivos owned: `.github/workflows/`, novos `services/fuzz_*_test.go` e
+`services/*_bench_test.go`, scripts de CI. Não editar testes existentes.
 
 ## Objetivo
 
@@ -28,6 +28,13 @@ Transformar regressão de performance e path safety em sinal de CI.
 
 - visual regression;
 - CI de release (já existe).
+
+## Sequência interna
+
+1. Completar matrix/checks reais.
+2. Fuzz seeds.
+3. Bench baseline.
+4. Documentação.
 
 ## Testes
 

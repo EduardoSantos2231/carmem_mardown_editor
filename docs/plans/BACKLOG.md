@@ -5,7 +5,7 @@ qualquer uma, criar o arquivo `D<id>-<nome>.md` e mover o status no índice.
 
 ## D13 — Tags e properties
 
-Depende: D1, D3, D18.
+Depende: D3, D4, D18.
 
 - Parse de tags, aliases e properties no frontmatter.
 - Chips/filtro por tag no painel e/ou sidebar.
@@ -16,7 +16,7 @@ Depende: D1, D3, D18.
 
 ## D14 — Imagens
 
-Depende: D1, D2.
+Depende: D2.
 
 - Colar/arrastar imagem para a nota.
 - Pasta de anexos configurável; nome seguro e colisão.
@@ -36,7 +36,7 @@ Depende: D6.
 
 ## D16 — Plataforma
 
-Depende: D6.
+Depende: D15.
 
 - W5-01: abrir com Carmem + single instance.
 - W5-02: tray/hotkey global para captura rápida.
@@ -45,7 +45,7 @@ Depende: D6.
 
 ## D17 — IA
 
-Depende: D3.
+Depende: D4.
 
 - Índice semântico local ou BYO key, com consentimento.
 - Ask my vault com citação e link para a nota.

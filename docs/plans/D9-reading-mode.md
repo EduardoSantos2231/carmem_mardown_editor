@@ -4,8 +4,8 @@ Status: planned
 Owner/sessão: —
 Branch: `feat/d9-reading-mode`
 Base: `main`
-Depende de: D7, D8, D18
-Paralelo com: D10, D11, D12
+Depende de: D8, D18
+Grupo: Wave 5
 Arquivos owned: `EditorContainer.tsx`, `CodeMirrorEditor.tsx`, `index.css`,
 `Toolbar.tsx`, store, testes. Não editar `cm-live-preview.ts`/`live-preview.css`
 (D18).
@@ -29,6 +29,13 @@ Ler e revisar sem o ruído de edição, com tipografia confortável.
 - export;
 - temas novos;
 - edição de metadados.
+
+## Sequência interna
+
+1. Estado read-only e entrada/saída.
+2. Tipografia e layout.
+3. Frontmatter/metadata de D18 no modo leitura.
+4. Testes e regressão.
 
 ## Testes
 

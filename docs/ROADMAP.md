@@ -31,78 +31,18 @@ Já está na `main` local:
 
 ## Entregas
 
-O índice completo, com status, dependências, arquivos owned e paralelismo, está
-em [`plans/README.md`](plans/README.md).
+O índice é a fonte de verdade para dependências, arquivos, grupos paralelos e
+gate: [`plans/README.md`](plans/README.md).
 
-### Trilha A — Confiabilidade e cofre
+| Trilha | Entregas |
+|---|---|
+| Confiabilidade e cofre | D1, D2, D5, D6, D14 |
+| Cofre que pensa | D3, D4, D13, D15, D17 |
+| Escrita e leitura | D7, D8, D9, D18 |
+| Polimento e plataforma | D10, D11, D12, D16 |
 
-- **D1 — Confiabilidade do cofre:** F0-05 watcher/conflito + F0-06
-  compatibilidade. Sequencial; mexe em `file.go`, `index.go` e `app.go`.
-- **D2 — Recuperação:** W2-05 lixeira + W2-06 histórico. Depende de D1.
-- **D5 — Ações da sidebar:** W1-02 copiar link + W1-03 mover. Depende de D1.
-- **D6 — Cofre completo:** W2-01 recentes + criar cofre. Depende de D1.
-
-### Trilha B — Cofre que pensa
-
-- **D3 — Busca e contexto:** W2-03 busca full-text + W4-01 backlinks com
-  contexto + W4-02 links quebrados/saúde. Depende de D1 e D2.
-- **D4 — Grafo em escala:** G1b overview/LOD/worker + W4-03 grafo local e
-  caminho entre notas. Depende de D3.
-- **D13 — Tags e properties:** W4-04. Depende de D1 e D18.
-- **D17 — IA:** W6-01. Só depois de D3.
-
-### Trilha C — Escrita e leitura
-
-- **D7 — Focus mode:** W3-02 focus/typewriter/metas/estatísticas. Depende de D1.
-- **D8 — Export:** W3-04 HTML/PDF. Depende de D7 (Toolbar).
-- **D9 — Modo leitura:** W3-05 tipografia de revisão. Depende de D7, D8 e D18.
-- **D18 — Frontmatter visual:** cartão de propriedades em vez de code block.
-  Independente; antes de D13.
-- **D14 — Imagens:** W3-03 anexos e render. Depende de D1 e D2.
-- **D15 — Daily e captura:** W4-05 daily notes, templates e quick capture.
-  Depende de D6.
-
-### Trilha D — Polimento, qualidade e plataforma
-
-- **D10 — Focus trap:** W1-04. Independente.
-- **D11 — Ajuda de atalhos:** W1-06. Independente.
-- **D12 — CI, fuzz e benchmarks:** F0-07. Independente.
-- **D16 — Plataforma:** W5-01 abrir com/single instance + W5-02 tray/hotkey.
-  Depende de D6.
-
-## Ondas de execução
-
-### Primeira rodada paralela, depois de D0
-
-Podem rodar juntas, desde que respeitem os arquivos owned:
-
-- D1 — confiabilidade do cofre
-- D10 — focus trap
-- D11 — ajuda de atalhos
-- D12 — CI/fuzz/bench
-- D18 — frontmatter visual
-
-### Depois de D1
-
-- D2 — recuperação
-- D5 — ações da sidebar
-- D7 — focus mode
-
-### Depois de D2/D5/D7
-
-- D3 após D2 — busca e contexto
-- D6 após D5 — cofre completo
-- D8 após D7 — export
-- D9 após D7 + D8 + D18 — modo leitura
-- D14 após D2 — imagens
-- D13 após D3 + D18 — tags/properties
-- D15 após D6 — daily/captura
-- D16 após D6 — plataforma
-
-### Depois de D3
-
-- D4 — grafo em escala
-- D17 — IA
+A ordem de execução e os grupos que podem rodar juntos estão no índice. Não
+inferir paralelismo pelo nome da trilha.
 
 ## Releases sugeridos
 
