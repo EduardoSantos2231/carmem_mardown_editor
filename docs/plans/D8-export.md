@@ -1,0 +1,52 @@
+# D8 — Export
+
+Status: planned
+Owner/sessão: —
+Branch: `feat/d8-export`
+Base: `main`
+Depende de: D7
+Paralelo com: D10, D11, D12, D18
+Arquivos owned: serviço de export, `Toolbar.tsx`, menu, CSS de export, testes.
+
+## Objetivo
+
+Exportar a nota mantendo o visual do app, começando por HTML e depois PDF.
+
+## Escopo
+
+- W3-04:
+  - HTML standalone com tema/tokens, código, tabelas, math e links;
+  - PDF via print/engine disponível, sem dependência nova sem aprovação;
+  - exportar nota atual e/ou cofre? Começar pela nota;
+  - arquivo de saída com nome seguro;
+  - aviso de recursos não suportados (imagens futuras).
+- UI no menu de exportação.
+
+## Fora de escopo
+
+- export de cofre inteiro;
+- site estático;
+- PDF perfeito em todas as plataformas.
+
+## Testes
+
+- Go/unit: nome, path, HTML gerado, sanitização.
+- E2E: exportar HTML, abrir arquivo, conteúdo/estilo essencial.
+- Manual: PDF no Linux/Windows.
+
+## Aceite
+
+- [ ] HTML abre offline com conteúdo e design;
+- [ ] código/tabela/math/links preservados;
+- [ ] nome/path não escapam do destino;
+- [ ] erro visível e log;
+- [ ] sem dependência nova sem aval;
+- [ ] suíte e Wails verdes.
+
+## Riscos
+
+- fontes e CSS no HTML standalone; embutir o necessário;
+- PDF varia por WebView; documentar limitação;
+- links locais; converter para âncoras/arquivo.
+
+Revisão: subagente limpo, read-only; gate em [`README.md`](README.md).

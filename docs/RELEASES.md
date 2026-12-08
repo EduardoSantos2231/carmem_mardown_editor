@@ -131,28 +131,14 @@ Para que o ícone apareça no lançador de aplicativos:
 2. Copie `assets/icons/carmem.desktop` para `~/.local/share/applications/`
 3. Copie `assets/icons/icon.png` para `~/.local/share/icons/hicolor/256x256/apps/carmem.png`
 
-## Estratégia de Branches
+## Branches e release
 
-| Tipo | Branch | Exemplo |
-|------|--------|---------|
-| Feature | `feature/nome-da-feature` | `feature/read-mode` |
-| Bug fix | `fix/nome-do-bug` | `fix/path-traversal` |
-| Release | `main` (tag `v*`) | `v1.1.0` |
+O fluxo de trabalho, branch por entrega, testes e review limpo está em
+[`../AGENTS.md`](../AGENTS.md) e [`plans/README.md`](plans/README.md).
 
-Fluxo:
+Regras de release:
 
-```bash
-# Criar branch para feature ou bug fix
-git checkout -b feature/nome-da-feature
-# ... commits ...
-git push origin feature/nome-da-feature
-
-# Depois de revisado, merge na main
-git checkout main
-git merge feature/nome-da-feature
-git push origin main
-
-# Criar tag para release (dispara CI/CD)
-git tag -a v1.1.0 -m "Descrição da versão"
-git push origin v1.1.0
-```
+- sem push de código, tag ou release sem autorização;
+- tag `v*` dispara o workflow;
+- a tag é o último passo depois da validação local e do CI autorizado;
+- `main.version` e `productVersion` vêm da tag.

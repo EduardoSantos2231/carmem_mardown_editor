@@ -1,0 +1,55 @@
+# D7 — Focus mode
+
+Status: planned
+Owner/sessão: —
+Branch: `feat/d7-focus-mode`
+Base: `main`
+Depende de: D1
+Paralelo com: D10, D11, D12, D18
+Arquivos owned: `frontend/src/components/EditorContainer.tsx`,
+`CodeMirrorEditor.tsx`, `Toolbar.tsx`, `StatusBar.tsx`, store, CSS, testes.
+
+## Objetivo
+
+Criar um modo de escrita silencioso com metas e estatísticas básicas.
+
+## Escopo
+
+- W3-02:
+  - focus mode esconde sidebar, painel, tab bar e chrome opcional;
+  - typewriter mantém a linha do cursor centralizada;
+  - meta de palavras/sessão;
+  - contagem de palavras/caracteres e tempo de sessão;
+  - sair com Esc/atalho explícito.
+- persistir preferência de UI;
+- nenhum impacto no autosave/histórico.
+
+## Fora de escopo
+
+- IA, export, temas novos;
+- metas por projeto/cofre;
+- estatísticas históricas em banco.
+
+## Testes
+
+- Componente: botão/atalho, classes, persistência.
+- E2E: entrar/sair, digitar, typewriter, contagem, sidebar/painel não voltam
+  errados, autosave continua.
+- Manual: janela pequena e zoom alto.
+
+## Aceite
+
+- [ ] focus mode não perde editor/aba;
+- [ ] typewriter não quebra seleção/IME;
+- [ ] contagem corresponde ao documento;
+- [ ] sair restaura layout anterior;
+- [ ] autosave/undo intactos;
+- [ ] suíte e Wails verdes.
+
+## Riscos
+
+- esconder chrome sem prender o usuário; Esc e botão visível;
+- typewriter brigar com scroll do CodeMirror; testar;
+- contagem em notas grandes; debounce.
+
+Revisão: subagente limpo, read-only; gate em [`README.md`](README.md).

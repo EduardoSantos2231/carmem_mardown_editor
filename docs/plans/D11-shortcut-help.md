@@ -1,0 +1,50 @@
+# D11 — Ajuda de atalhos
+
+Status: planned
+Owner/sessão: —
+Branch: `feat/d11-shortcut-help`
+Base: `main`
+Depende de: D0
+Paralelo com: D1, D7, D8, D9, D10, D12, D18
+Arquivos owned: `frontend/src/hooks/useKeyboardShortcuts.ts`, toolbar/menu,
+componente de ajuda, docs de atalhos, testes.
+
+## Objetivo
+
+Tornar os atalhos descobríveis e deixar claro o papel do `Ctrl P`.
+
+## Escopo
+
+- W1-06:
+  - modal/ajuda de atalhos acessível;
+  - lista por contexto: global, editor, abas, tabela;
+  - `Ctrl P` documentado como alternar marcação/renderizado;
+  - evitar conflito com busca (`Ctrl K`);
+  - link para ajuda no menu.
+- Ajuda em português, sem inventar atalhos não implementados.
+
+## Fora de escopo
+
+- command palette (W3-01);
+- remapeamento de atalhos.
+
+## Testes
+
+- Componente: abre/fecha, foco/Esc, conteúdo essencial.
+- E2E: abrir ajuda, `Ctrl P`, busca, abas.
+- Docs: tabela de atalhos atualizada.
+
+## Aceite
+
+- [ ] ajuda lista só atalhos reais;
+- [ ] `Ctrl P` funciona e está descrito;
+- [ ] Esc/foco corretos;
+- [ ] sem capturar teclas dentro de input/modal;
+- [ ] suíte e Wails verdes.
+
+## Riscos
+
+- conflito de teclado; centralizar no hook;
+- ajuda desatualizada; derivar de fonte única se possível.
+
+Revisão: subagente limpo, read-only; gate em [`README.md`](README.md).

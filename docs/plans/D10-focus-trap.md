@@ -1,0 +1,53 @@
+# D10 — Focus trap
+
+Status: planned
+Owner/sessão: —
+Branch: `feat/d10-focus-trap`
+Base: `main`
+Depende de: D0
+Paralelo com: D1, D7, D8, D9, D11, D12, D18
+Arquivos owned: `frontend/src/components/ui/Modal.tsx`, `Menu.tsx`,
+`UpdateAlert.tsx`, testes.
+
+## Objetivo
+
+Fechar o modal sem deixar o foco escapar ou reacionar o fundo.
+
+## Escopo
+
+- W1-04:
+  - foco inicial no campo/botão principal;
+  - Tab/Shift-Tab presos no modal;
+  - Esc fecha/cancela;
+  - foco volta ao elemento que abriu;
+  - Enter não dispara ação do fundo;
+  - `UpdateAlert` recebe role/Esc/focus trap;
+  - menu/popover fecha ao perder foco quando aplicável.
+
+## Fora de escopo
+
+- refactor do sistema de modal;
+- toasts.
+
+## Testes
+
+- Componente: tab cycling, Esc, restore focus, Enter, alert/dialog.
+- E2E: abrir/fechar modal com teclado; fundo não reage.
+- A11y: role, aria-modal, labels.
+
+## Aceite
+
+- [ ] Tab não sai do modal;
+- [ ] Esc restaura foco correto;
+- [ ] Enter não reaciona fundo;
+- [ ] UpdateAlert acessível;
+- [ ] sem regressão nos prompts/confirm;
+- [ ] suíte e Wails verdes.
+
+## Riscos
+
+- múltiplos modais; foco no topo;
+- elemento de origem removido; fallback body;
+- Menu não é modal; não prender desnecessariamente.
+
+Revisão: subagente limpo, read-only; gate em [`README.md`](README.md).
