@@ -150,8 +150,7 @@
   font-family: var(--font-mono) !important;
   font-size: 0.85em !important;
 }
-.cm-line.cm-live-frontmatter-line,
-.cm-line.cm-live-frontmatter-fence {
+.cm-line.cm-live-frontmatter-line {
   background: var(--color-surface) !important;
   border-left: var(--hairline) solid var(--color-hairline);
   border-right: var(--hairline) solid var(--color-hairline);
@@ -174,7 +173,6 @@
 .cm-line.cm-live-frontmatter-fence {
   font-size: 0 !important;
   line-height: 0.3rem;
-  padding-block: 0;
 }
 .cm-live-frontmatter-key {
   color: var(--color-ink-muted) !important;
@@ -182,4 +180,9 @@
 }
 .cm-live-frontmatter-value {
   color: var(--color-ink) !important;
+}
+.cm-live-frontmatter-key *,
+.cm-live-frontmatter-value * {
+  color: inherit !important;
+  text-decoration: none !important;
 }

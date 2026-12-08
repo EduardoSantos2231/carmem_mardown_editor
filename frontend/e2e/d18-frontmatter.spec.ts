@@ -57,6 +57,44 @@ test("frontmatter vira cartão e revela o YAML no cursor", async ({ page }) => {
     .toBe(true);
 });
 
+test("abrir nota com frontmatter não deixa o caret na fence escondida", async ({ page }) => {
+  const note = "Reaberta.md";
+  const editor = await createNote(page, note);
+  await page.keyboard.type("---\ntitle: Teste\n---\n\nCorpo");
+  await expect(editor).toContainText("Corpo");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.__carmemTest?.vault.writes.some((write) => write.content.includes("Corpo"))
+      )
+    )
+    .toBe(true);
+
+  await page.keyboard.press("Control+w");
+  await expect(page.locator(".tab-item")).toHaveCount(0);
+
+  // reabrir cria uma aba nova com o cursor na posição 0
+  await page.locator(".tree-row", { hasText: note }).click();
+  await expect(page.locator(".cm-content")).toBeVisible();
+  await expect(page.locator(".cm-line.cm-live-frontmatter-line")).toHaveCount(3);
+  await expect(page.locator(".cm-line.cm-live-frontmatter-fence").first()).not.toContainText(
+    "---"
+  );
+
+  const cursor = await page.locator(".cm-cursor").first().boundingBox();
+  expect(cursor).not.toBeNull();
+  expect(cursor!.height).toBeGreaterThan(8);
+
+  // digitar imediatamente não pode corromper a fence
+  await page.keyboard.type("X");
+  await expect(editor).toContainText("X");
+  await expect
+    .poll(() =>
+      page.evaluate((path) => window.__carmemTest?.vault.files.get(path), `/vault/${note}`)
+    )
+    .toContain("---\ntitle: Teste\n---\nX");
+});
+
 test("frontmatter sem fechamento continua texto normal", async ({ page }) => {
   const editor = await createNote(page, "Solto.md");
   await page.keyboard.type("---\ntitle: sem fechamento");

@@ -71,7 +71,7 @@ export function frontmatterRange(state: EditorState): { from: number; to: number
       // sem chave, isto é uma régua seguida de texto, não frontmatter
       return hasKey ? { from: doc.line(1).from, to: doc.line(i).to } : null;
     }
-    if (/^[^\s:#][^:#]*:(\s|$)/u.test(text)) hasKey = true;
+    if (frontmatterKeyValue(text)) hasKey = true;
   }
   return null;
 }
@@ -486,10 +486,30 @@ export const livePreviewPlugin = ViewPlugin.fromClass(
     revealFrontmatter = false;
 
     constructor(view: EditorView) {
-      // abrir uma nota posiciona o cursor no início; não revelar o cartão só por isso
-      this.revealFrontmatter =
-        useAppStore.getState().isPreviewVisible &&
-        frontmatterTouch(view.state) === "content";
+      const preview = useAppStore.getState().isPreviewVisible;
+      const frontmatter = preview ? frontmatterRange(view.state) : null;
+      const touch = preview ? frontmatterTouch(view.state) : "outside";
+      const selection = view.state.selection.main;
+      // abrir no início do doc não pode deixar o caret dentro de uma fence escondida
+      const startsInFence =
+        frontmatter !== null &&
+        touch === "fence" &&
+        selection.empty &&
+        selection.head === frontmatter.from;
+      const bodyStart = frontmatter ? frontmatter.to + 1 : 0;
+
+      if (startsInFence && bodyStart <= view.state.doc.length) {
+        this.revealFrontmatter = false;
+        queueMicrotask(() => {
+          const current = view.state.selection.main;
+          if (view.dom.isConnected && current.empty && current.head === selection.head) {
+            view.dispatch({ selection: { anchor: bodyStart } });
+          }
+        });
+      } else {
+        this.revealFrontmatter = preview && touch !== "outside";
+      }
+
       this.decorations = buildDecorations(view, this.revealFrontmatter);
     }
 
