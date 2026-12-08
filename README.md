@@ -1,4 +1,4 @@
-# Carmem
+<h1><img src="assets/icons/appicon.svg" width="44" height="44" alt="Logo do Carmem"> Carmem</h1>
 
 Um editor de Markdown para desktop que mantém suas notas em arquivos comuns.
 Escreva em abas, conecte notas com `[[Nota]]` e veja seu cofre como um mapa.
