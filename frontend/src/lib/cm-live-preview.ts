@@ -6,7 +6,7 @@ import {
   ViewUpdate,
   WidgetType,
 } from "@codemirror/view";
-import { EditorState, StateEffect } from "@codemirror/state";
+import { EditorState, StateEffect, StateField } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
 import type { SyntaxNode } from "@lezer/common";
 import { useAppStore } from "@/store/useAppStore";
@@ -107,6 +107,23 @@ function markerRevealed(state: EditorState, pos: number) {
     const last = state.doc.lineAt(range.to).number;
     return line >= first && line <= last;
   });
+}
+
+class FrontmatterSpacerWidget extends WidgetType {
+  eq() {
+    return true;
+  }
+
+  toDOM() {
+    const spacer = document.createElement("div");
+    spacer.className = "cm-live-frontmatter-spacer";
+    spacer.setAttribute("aria-hidden", "true");
+    return spacer;
+  }
+
+  ignoreEvent() {
+    return true;
+  }
 }
 
 class ListBulletWidget extends WidgetType {
@@ -480,7 +497,32 @@ function buildDecorations(view: EditorView, revealFrontmatter: boolean): Decorat
 
 const previewToggledEffect = StateEffect.define();
 
-export const livePreviewPlugin = ViewPlugin.fromClass(
+function buildFrontmatterSpacer(state: EditorState): DecorationSet {
+  if (!useAppStore.getState().isPreviewVisible) return Decoration.none;
+  const frontmatter = frontmatterRange(state);
+  if (!frontmatter) return Decoration.none;
+  return Decoration.set([
+    Decoration.widget({
+      widget: new FrontmatterSpacerWidget(),
+      block: true,
+      side: -1,
+    }).range(frontmatter.from),
+  ]);
+}
+
+const frontmatterSpacerField = StateField.define<DecorationSet>({
+  create: buildFrontmatterSpacer,
+  update(spacer, tr) {
+    let rebuild = tr.docChanged;
+    for (const eff of tr.effects) {
+      if (eff.is(previewToggledEffect)) rebuild = true;
+    }
+    return rebuild ? buildFrontmatterSpacer(tr.state) : spacer;
+  },
+  provide: (field) => EditorView.decorations.from(field),
+});
+
+const livePreviewView = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet;
     revealFrontmatter = false;
@@ -544,6 +586,8 @@ export const livePreviewPlugin = ViewPlugin.fromClass(
   },
   { decorations: (v) => v.decorations }
 );
+
+export const livePreviewPlugin = [frontmatterSpacerField, livePreviewView];
 
 export function togglePreview() {
   const store = useAppStore.getState();

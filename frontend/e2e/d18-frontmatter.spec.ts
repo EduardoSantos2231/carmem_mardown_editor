@@ -57,6 +57,21 @@ test("frontmatter vira cartão e revela o YAML no cursor", async ({ page }) => {
     .toBe(true);
 });
 
+test("clicar numa propriedade edita a linha certa", async ({ page }) => {
+  const editor = await createNote(page, "Caret.md");
+  await page.keyboard.type("---\ntitle: Teste\ntags: [a, b]\n---\n\nCorpo");
+  await expect(editor).toContainText("Corpo");
+  await expect(page.locator(".cm-line.cm-live-frontmatter-line")).toHaveCount(4);
+
+  await page.locator(".cm-live-frontmatter-key").first().click();
+  await page.keyboard.type("Z");
+
+  const lines = page.locator(".cm-line");
+  await expect(lines.nth(1)).toContainText("Z");
+  await expect(lines.nth(1)).toContainText("Teste");
+  await expect(lines.nth(2)).not.toContainText("Z");
+});
+
 test("abrir nota com frontmatter não deixa o caret na fence escondida", async ({ page }) => {
   const note = "Reaberta.md";
   const editor = await createNote(page, note);
