@@ -29,6 +29,8 @@ export function GetGraphStats():Promise<services.IndexStats>;
 
 export function GetNoteConnections(arg1:string):Promise<services.NoteConnections>;
 
+export function LogError(arg1:string,arg2:string):Promise<void>;
+
 export function MoveFile(arg1:string,arg2:string):Promise<void>;
 
 export function ReadFile(arg1:string):Promise<string>;

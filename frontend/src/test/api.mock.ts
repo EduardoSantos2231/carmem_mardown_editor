@@ -25,6 +25,7 @@ export const GetGraphStats = vi.fn(fake.GetGraphStats);
 export const GetNoteConnections = vi.fn(fake.GetNoteConnections);
 export const AbortClose = vi.fn(fake.AbortClose);
 export const ConfirmClose = vi.fn(fake.ConfirmClose);
+export const LogError = vi.fn(fake.LogError);
 export const EventsOn = vi.fn(fake.EventsOn);
 export const Quit = vi.fn(fake.Quit);
 
@@ -49,6 +50,7 @@ const all = {
   GetNoteConnections,
   AbortClose,
   ConfirmClose,
+  LogError,
   EventsOn,
   Quit,
 };

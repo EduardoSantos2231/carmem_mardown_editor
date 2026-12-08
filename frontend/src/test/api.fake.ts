@@ -76,6 +76,8 @@ export const ConfirmClose = async () => {
   fakeVault.quitCalls += 1;
 };
 
+export const LogError = async (_source: string, _message: string) => {};
+
 export const EventsOn = (
   eventName: string,
   callback: (...args: unknown[]) => void

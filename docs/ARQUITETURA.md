@@ -268,6 +268,13 @@ Uma única `EditorView` é criada em `CodeMirrorEditor.tsx`. Cada aba guarda seu
 - Renomear/mover/deletar e trocar cofre remapeiam/fecham as abas.
 - A tab bar só aparece com 2+ abas e some no grafo.
 
+### 15. Log local
+
+`services/logger.go` grava erros em `~/.carmem/carmem.log`. O `App` expõe
+`LogError(source, message)` ao frontend; o logger usa mutex, append com
+permissão `0600` e rotação simples em 1 MB para `.1`. O conteúdo das notas não
+entra no log.
+
 ## Limitações Conhecidas
 
 ### Ícone no Linux

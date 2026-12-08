@@ -70,6 +70,7 @@ export const GetNoteConnections = go.GetNoteConnections as (
 ) => Promise<NoteConnections>;
 export const AbortClose = go.AbortClose;
 export const ConfirmClose = go.ConfirmClose;
+export const LogError = go.LogError;
 
 export const EventsOn = wailsEventsOn as (
   eventName: string,
