@@ -164,6 +164,7 @@ export default function GraphView() {
   const dragRaf = useRef(0);
   const settleRaf = useRef(0);
   const graphRequest = useRef(0);
+  const hadGraphData = useRef(false);
 
   const graphVersion = useAppStore((s) => s.graphVersion);
   const showGraph = useAppStore((s) => s.showGraph);
@@ -282,9 +283,10 @@ export default function GraphView() {
       folderIndexRef.current = null;
       positions.current.clear();
       isCanvas.current = false;
+      hadGraphData.current = false;
       setGraphData(null);
     }
-    const hadGraph = !rootChanged && graphData !== null;
+    const hadGraph = !rootChanged && hadGraphData.current;
     const request = ++graphRequest.current;
     const isCurrent = () => {
       const current = useAppStore.getState();
@@ -304,6 +306,7 @@ export default function GraphView() {
         builtRoot.current = root;
         const nodesData = data.nodes ?? [];
         const edgesData = data.edges ?? [];
+        hadGraphData.current = true;
         if (nodesData.length === 0) {
           folderIndexRef.current = null;
           setGraphData({ nodes: [], edges: [] });

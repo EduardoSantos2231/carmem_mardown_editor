@@ -685,7 +685,7 @@ function moveCell(direction: 1 | -1) {
 
     const row = table.rows[rowIndex];
     const columns = row.cells.length;
-    let cellIndex = cellIndexAt(state, table, rowIndex, state.selection.main.head) + direction;
+    const cellIndex = cellIndexAt(state, table, rowIndex, state.selection.main.head) + direction;
 
     if (cellIndex >= columns) {
       if (rowIndex + 1 < table.rows.length) {

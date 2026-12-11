@@ -4,7 +4,7 @@ Status: planned
 Owner/sessão: —
 Branch: `feat/d10-focus-trap`
 Base: `main`
-Depende de: D0
+Depende de: D19
 Grupo: Wave 1
 Arquivos owned: `frontend/src/components/ui/Modal.tsx`,
 `frontend/src/components/UpdateAlert.tsx`,

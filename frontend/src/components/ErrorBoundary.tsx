@@ -16,7 +16,7 @@ export default class ErrorBoundary extends React.Component<Props, State> {
     return { failed: true };
   }
 
-  componentDidCatch(error: Error, _info: React.ErrorInfo) {
+  componentDidCatch(error: Error) {
     reportError("ui", error, {
       title: "A interface encontrou um erro",
       key: "ui-boundary",

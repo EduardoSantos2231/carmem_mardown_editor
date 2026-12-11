@@ -210,7 +210,7 @@ class TaskCheckboxWidget extends WidgetType {
 }
 
 /** URL precedida pelo LinkMark `](`, não por um parêntese de prosa. */
-function isLinkDestination(state: EditorState, node: { prevSibling: any }): boolean {
+function isLinkDestination(state: EditorState, node: SyntaxNode): boolean {
   let sibling = node.prevSibling;
   while (sibling && sibling.name !== "LinkMark") {
     if (state.doc.sliceString(sibling.from, sibling.to).trim()) return false;

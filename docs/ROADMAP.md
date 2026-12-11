@@ -39,7 +39,7 @@ gate: [`plans/README.md`](plans/README.md).
 | Confiabilidade e cofre | D1, D2, D5, D6, D14 |
 | Cofre que pensa | D3, D4, D13, D15, D17 |
 | Escrita e leitura | D7, D8, D9, D18 |
-| Polimento e plataforma | D10, D11, D12, D16 |
+| Polimento e plataforma | D10, D11, D12, D16, D19 |
 
 A ordem de execução e os grupos que podem rodar juntos estão no índice. Não
 inferir paralelismo pelo nome da trilha.

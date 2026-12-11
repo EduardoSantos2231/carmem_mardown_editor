@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import SearchPalette from "@/components/SearchPalette";
 import { useAppStore } from "@/store/useAppStore";
@@ -17,6 +17,7 @@ describe("SearchPalette", () => {
 
     render(<SearchPalette />);
     const input = await screen.findByPlaceholderText("Buscar notas por nome…");
+    await waitFor(() => expect(input).toHaveFocus());
     await userEvent.type(input, "proj");
 
     expect(await screen.findByText("Projetos.md")).toBeInTheDocument();

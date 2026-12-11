@@ -15,7 +15,7 @@ Estado atual:
 - `main` local contém abas, layout fluido, cartão de frontmatter, README e o log/banner/ErrorBoundary.
 - Sem push até autorização explícita do Eduardo.
 - WebKit local não roda por dependências do sistema; CI cobre Chromium + WebKit.
-- Testes atuais: 59 unitários frontend e 37 E2E Chromium; suíte Go verde.
+- Testes atuais: 60 unitários frontend e 37 E2E Chromium; suíte Go verde; lint limpo.
 
 ## Leia primeiro
 
@@ -29,10 +29,12 @@ Estado atual:
 
 ```bash
 gofmt -l .
+golangci-lint run
 go vet ./...
 go test -race ./...
 
 cd frontend
+npm run lint
 npm run typecheck
 npm test
 npm run test:e2e
@@ -73,6 +75,7 @@ O revisor:
   - boas práticas;
   - não quebrar o app;
   - testes que realmente falham se o comportamento quebrar;
+  - lint Go e frontend sem achados;
   - ausência de slop e de dependência desnecessária;
   - acessibilidade e segurança quando aplicável;
 - retorna `APPROVED` ou `CHANGES_REQUESTED` com `arquivo:linha`, caso concreto e
@@ -86,7 +89,7 @@ merge local na `main`. O gate detalhado e o prompt de review estão em
 
 - [ ] requisitos do plano atendidos;
 - [ ] testes no nível certo, incluindo erro;
-- [ ] suíte Go, unit, E2E e build verdes;
+- [ ] suíte Go, unit, E2E, build e lint verdes;
 - [ ] Wails build verde;
 - [ ] sem perda de dados, sem erro silencioso, sem regressão;
 - [ ] acessibilidade e foco quando houver UI;

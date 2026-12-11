@@ -260,38 +260,40 @@ export async function closeTabSafely(path: string): Promise<boolean> {
 
 /** Fechar a janela salva todas as abas; se alguma falhar, não sai. */
 export function initCloseGuard() {
-  EventsOn("before-close", async () => {
-    if (closeInFlight) return;
-    closeInFlight = true;
-    try {
-      if (await saveBeforeClose()) {
-        await go.ConfirmClose();
-        return;
-      }
-      await go.AbortClose();
-      const failed = useAppStore
-        .getState()
-        .tabs.filter((tab) => tab.dirty)
-        .map((tab) => tab.name)
-        .join(", ");
-      showAlert(
-        "Não foi possível salvar",
-        failed
-          ? `As abas continuam abertas para você não perder o texto: ${failed}.`
-          : "A janela continua aberta para você não perder o texto."
-      );
-    } catch (err) {
-      try {
-        await go.AbortClose();
-      } catch {
-        // sem muito a fazer aqui além de manter a janela aberta
-      }
-      logError("close", err);
-      showAlert("Não foi possível fechar", String(err));
-    } finally {
-      closeInFlight = false;
+  EventsOn("before-close", saveAndClose);
+}
+
+async function saveAndClose() {
+  if (closeInFlight) return;
+  closeInFlight = true;
+  try {
+    if (await saveBeforeClose()) {
+      await go.ConfirmClose();
+      return;
     }
-  });
+    await go.AbortClose();
+    const failed = useAppStore
+      .getState()
+      .tabs.filter((tab) => tab.dirty)
+      .map((tab) => tab.name)
+      .join(", ");
+    showAlert(
+      "Não foi possível salvar",
+      failed
+        ? `As abas continuam abertas para você não perder o texto: ${failed}.`
+        : "A janela continua aberta para você não perder o texto."
+    );
+  } catch (err) {
+    try {
+      await go.AbortClose();
+    } catch {
+      // sem muito a fazer aqui além de manter a janela aberta
+    }
+    logError("close", err);
+    showAlert("Não foi possível fechar", String(err));
+  } finally {
+    closeInFlight = false;
+  }
 }
 
 export function initAutosaveStatus() {

@@ -30,7 +30,7 @@ export default function App() {
   useEffect(() => {
     if (initialized) return;
     initialized = true;
-    init();
+    void init();
   }, []);
 
   return (
