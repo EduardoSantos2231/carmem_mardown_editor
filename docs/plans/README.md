@@ -43,7 +43,7 @@ Roadmap: [`../ROADMAP.md`](../ROADMAP.md)
 | D16 | Plataforma | W5-01 + W5-02 | backlog | D15 | [backlog](BACKLOG.md#d16--plataforma) |
 | D17 | IA | W6-01 | backlog | D4 | [backlog](BACKLOG.md#d17--ia) |
 | D18 | Frontmatter visual | cartão de propriedades no live preview | done | D0 | [D18](D18-frontmatter-view.md) |
-| D19 | Lint e disciplina estática | golangci-lint + ESLint + gate de CI | review | D0 | [D19](D19-lint.md) |
+| D19 | Lint e disciplina estática | golangci-lint + ESLint + gate de CI | done | D0 | [D19](D19-lint.md) |
 
 ## IDs
 

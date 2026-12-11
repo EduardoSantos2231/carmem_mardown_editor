@@ -1,6 +1,6 @@
 # D19 — Lint e disciplina estática
 
-Status: review
+Status: done
 Owner/sessão: —
 Branch: `chore/d19-lint`
 Base: `main`
