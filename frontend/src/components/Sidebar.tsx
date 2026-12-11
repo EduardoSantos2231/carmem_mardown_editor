@@ -21,6 +21,12 @@ import {
 
 const SIDEBAR_STORAGE_KEY = "carmem-sidebar-visible";
 
+declare global {
+  interface Window {
+    draggedItemPath?: string | null;
+  }
+}
+
 export function initSidebar() {
   const visible = localStorage.getItem(SIDEBAR_STORAGE_KEY) !== "false";
   useAppStore.getState().setSidebarVisible(visible);
@@ -323,9 +329,9 @@ function deleteNode(node: FileNode) {
 }
 
 function ItemMenu({ x, y, align, node, onClose }: { x: number; y: number; align: "start" | "end"; node: FileNode; onClose: () => void }) {
-  const run = (fn: () => void) => () => {
+  const run = (fn: () => void | Promise<void>) => () => {
     onClose();
-    fn();
+    void fn();
   };
 
   return (
@@ -339,7 +345,7 @@ function ItemMenu({ x, y, align, node, onClose }: { x: number; y: number; align:
       ) : (
         <>
           <MenuItem label="Abrir" icon={<Icon name="file-text" />} onClick={run(() => openNode(node))} />
-          <MenuItem label="Duplicar" icon={<Icon name="file" />} onClick={run(() => void duplicateNode(node))} />
+          <MenuItem label="Duplicar" icon={<Icon name="file" />} onClick={run(() => duplicateNode(node))} />
           <MenuSeparator />
         </>
       )}
@@ -417,6 +423,7 @@ function FileTree({
   const fileTree = useAppStore((s) => s.fileTree);
 
   return (
+    /* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- clicar na área vazia desmarca; Esc já limpa a seleção */
     <div
       className="tree"
       id="file-tree"
@@ -457,7 +464,7 @@ function FileTreeItem({
   const handleDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const draggedPath = (window as any).draggedItemPath;
+    const draggedPath = window.draggedItemPath;
     if (!draggedPath || draggedPath === node.path) return;
     const draggedItem = document.querySelector(`[data-path="${draggedPath}"]`);
     if (draggedItem?.getAttribute("data-is-dir") === "true" && draggedPath.startsWith(node.path + "/")) return;
@@ -494,21 +501,25 @@ function FileTreeItem({
           data-active={isSelected ? "true" : undefined}
           style={{ "--depth": depth } as React.CSSProperties}
           draggable
-          onClick={() => handleClick(node, isSelected)}
+          onClick={() => {
+            void handleClick(node, isSelected);
+          }}
           onContextMenu={(e) => {
             e.preventDefault();
             onMenu({ x: e.clientX, y: e.clientY, align: "start" }, node);
           }}
           onDragStart={(e) => {
-            (window as any).draggedItemPath = node.path;
+            window.draggedItemPath = node.path;
             e.dataTransfer.effectAllowed = "move";
             e.dataTransfer.setData("text/plain", node.path);
           }}
           onDragEnd={() => {
-            (window as any).draggedItemPath = null;
+            window.draggedItemPath = null;
           }}
           onDragOver={handleDragOver}
-          onDrop={handleDrop}
+          onDrop={(e) => {
+            void handleDrop(e);
+          }}
         >
           {node.isDir ? (
             <>

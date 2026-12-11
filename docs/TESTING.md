@@ -11,11 +11,13 @@ Contrato de agentes: [`../AGENTS.md`](../AGENTS.md).
 ```bash
 # Backend
 gofmt -l .
+golangci-lint run
 go vet ./...
 go test -race ./...
 
 # Frontend
 cd frontend
+npm run lint
 npm run typecheck
 npm test
 npm run test:e2e       # Chromium
@@ -27,7 +29,11 @@ cd ..
 wails build -tags webkit2_41
 ```
 
-Snapshot em 2026-12-08: 59 unitários frontend e 37 E2E Chromium; suíte Go verde.
+Snapshot em 2026-12-11: 60 unitários frontend e 37 E2E Chromium; suíte Go verde; lint Go/frontend limpo.
+
+Versões do lint: `golangci-lint` v2.15.0 (`golangci-lint-action@v9`);
+ESLint 9.39.5, `typescript-eslint` 8.75.0, `react-hooks` 5.2.0 e `jsx-a11y`
+6.10.2. ESLint 9 fica pinado enquanto `jsx-a11y` não declarar suporte a 10.
 
 ## Camadas
 
@@ -145,9 +151,9 @@ Sem correção sem teste, exceto docs/typo.
 
 ## CI atual
 
-- Go Linux: `test -z "$(gofmt -l .)"`, `vet`, `test -race`.
+- Go Linux: `test -z "$(gofmt -l .)"`, `golangci-lint run`, `vet`, `test -race`.
 - Go Windows: `go test ./services/...` apenas.
-- Frontend: typecheck, unit, build.
+- Frontend: lint, typecheck, unit, build.
 - E2E: Chromium + WebKit; trace em falha, sem screenshot configurado.
 - Sem rede; update checker mockado.
 - D12 completa matrix, fuzz e bench; visual regression fica fora.
@@ -177,3 +183,4 @@ Antes de release, em Linux e Windows:
 - [ ] Queries acessíveis?
 - [ ] Cleanup de temp dir/listeners?
 - [ ] Tempo de CI aceitável?
+- [ ] Lint Go/frontend sem achados?

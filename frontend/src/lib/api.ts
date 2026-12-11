@@ -74,7 +74,7 @@ export const LogError = go.LogError;
 
 export const EventsOn = wailsEventsOn as (
   eventName: string,
-  callback: (...args: unknown[]) => void
+  callback: (...args: unknown[]) => void | Promise<void>
 ) => () => void;
 
 export const Quit = wailsQuit;

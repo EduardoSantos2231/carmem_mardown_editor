@@ -53,7 +53,7 @@ func (s *UpdateService) Check() UpdateInfo {
 	if err != nil {
 		return result
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	var release githubRelease
 	if err := json.NewDecoder(resp.Body).Decode(&release); err != nil {

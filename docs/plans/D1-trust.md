@@ -4,7 +4,7 @@ Status: planned
 Owner/sessão: —
 Branch: `feat/d1-trust`
 Base: `main`
-Depende de: D0
+Depende de: D19
 Grupo: Wave 1
 Arquivos owned: `services/watcher.go` (novo), `services/watcher_test.go` (novo),
 `services/compat_test.go` (novo), `services/file.go`, `services/index.go`,

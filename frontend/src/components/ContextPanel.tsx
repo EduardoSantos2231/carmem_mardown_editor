@@ -51,7 +51,7 @@ export default function ContextPanel() {
   const headings = useMemo(() => {
     if (!editor) return [];
     return parseHeadings(editor.state.doc.toString());
-    // docVersion entra de propósito: o doc muda sem trocar a instância
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- editor.state.doc muda no lugar; docVersion é o sinal de invalidação
   }, [editor, docVersion]);
 
   useEffect(() => {
@@ -95,15 +95,16 @@ export default function ContextPanel() {
       <div className="ctx-block">
         {headings.length ? (
           headings.map((h, i) => (
-            <div
+            <button
               key={i}
+              type="button"
               className="ctx-item"
               data-level={h.level > 1 ? "2" : undefined}
               title={h.text}
               onClick={() => jumpTo(h.line)}
             >
               {h.text}
-            </div>
+            </button>
           ))
         ) : (
           <span className="ctx-empty">Sem títulos nesta nota.</span>

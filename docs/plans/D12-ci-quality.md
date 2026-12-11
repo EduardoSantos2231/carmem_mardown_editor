@@ -4,7 +4,7 @@ Status: planned
 Owner/sessão: —
 Branch: `chore/d12-ci-quality`
 Base: `main`
-Depende de: D0
+Depende de: D19
 Grupo: Wave 1
 Arquivos owned: `.github/workflows/ci.yml`, novos
 `services/fuzz_path_test.go`, `services/fuzz_links_test.go`,

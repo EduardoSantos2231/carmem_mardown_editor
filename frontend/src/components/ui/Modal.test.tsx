@@ -10,6 +10,7 @@ describe("Modal", () => {
 
     act(() => showModal("Nova nota", "nome-da-nota.md", cb));
     const input = await screen.findByRole("textbox");
+    expect(input).toHaveFocus();
     await userEvent.type(input, "  Ideias  ");
     await userEvent.keyboard("{Enter}");
 

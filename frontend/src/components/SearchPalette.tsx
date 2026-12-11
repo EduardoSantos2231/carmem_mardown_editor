@@ -82,13 +82,13 @@ export default function SearchPalette() {
   };
 
   return (
-    <div className="pal-scrim" onMouseDown={close}>
-      <div className="pal" onMouseDown={(e) => e.stopPropagation()}>
+    /* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Esc fecha a paleta; o scrim é atalho de mouse */
+    <div className="pal-scrim" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+      <div className="pal">
         <div className="pal-h">
           <Icon name="search" size={16} />
           <input
             ref={inputRef}
-            autoFocus
             value={query}
             placeholder="Buscar notas por nome…"
             onChange={(e) => setQuery(e.target.value)}

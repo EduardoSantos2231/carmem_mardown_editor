@@ -28,6 +28,10 @@ jobs:
           printf '<!doctype html><html></html>' > frontend/dist/index.html
       - name: gofmt
         run: test -z "$(gofmt -l .)"
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.15.0
       - name: vet
         run: go vet ./...
       - name: test
@@ -67,6 +71,9 @@ jobs:
           fi
       - name: typecheck
         run: npm run typecheck
+        working-directory: frontend
+      - name: lint
+        run: npm run lint
         working-directory: frontend
       - name: unit tests
         run: npm run test

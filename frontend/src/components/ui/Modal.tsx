@@ -1,11 +1,17 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 
-let modalState: {
-  show: (title: string, placeholder: string, cb: (value: string) => void, initialValue?: string, hint?: string) => void;
+const modalState: {
+  show: (
+    title: string,
+    placeholder: string,
+    cb: (value: string) => void | Promise<void>,
+    initialValue?: string,
+    hint?: string
+  ) => void;
   showConfirm: (
     title: string,
     message: string,
-    onConfirm: () => void,
+    onConfirm: () => void | Promise<void>,
     onCancel?: (() => void) | null,
     isDanger?: boolean
   ) => void;
@@ -15,7 +21,7 @@ let modalState: {
 export function showModal(
   title: string,
   placeholder: string,
-  callback: (value: string) => void,
+  callback: (value: string) => void | Promise<void>,
   initialValue?: string,
   hint?: string
 ) {
@@ -25,7 +31,7 @@ export function showModal(
 export function showConfirm(
   title: string,
   message: string,
-  onConfirm: () => void,
+  onConfirm: () => void | Promise<void>,
   onCancel?: (() => void) | null,
   isDanger?: boolean
 ) {
@@ -45,9 +51,10 @@ export default function Modal() {
   const [value, setValue] = useState("");
   const [danger, setDanger] = useState(false);
   const [hint, setHint] = useState("");
-  const [cb, setCb] = useState<((v: string) => void) | null>(null);
-  const [confirmCb, setConfirmCb] = useState<(() => void) | null>(null);
+  const [cb, setCb] = useState<((v: string) => void | Promise<void>) | null>(null);
+  const [confirmCb, setConfirmCb] = useState<(() => void | Promise<void>) | null>(null);
   const [cancelCb, setCancelCb] = useState<(() => void) | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   modalState.show = useCallback((t: string, p: string, c: (v: string) => void, init?: string, h?: string) => {
     setMode("prompt");
@@ -93,15 +100,19 @@ export default function Modal() {
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
+  useEffect(() => {
+    if (open && mode === "prompt") inputRef.current?.focus();
+  }, [open, mode]);
+
   if (!open) return null;
 
   return (
-    <div className="modal-scrim" onClick={close}>
+    /* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Esc fecha o modal; o scrim é atalho de mouse */
+    <div className="modal-scrim" onClick={(e) => e.target === e.currentTarget && close()}>
       <div
         className="modal-card"
         role="dialog"
         aria-modal="true"
-        onClick={(e) => e.stopPropagation()}
       >
         <h3 className="modal-title">{title}</h3>
         {mode === "alert" ? (
@@ -129,7 +140,7 @@ export default function Modal() {
               <button
                 className={danger ? "btn-danger" : "btn-primary"}
                 onClick={() => {
-                  confirmCb?.();
+                  void confirmCb?.();
                   close();
                 }}
               >
@@ -141,6 +152,7 @@ export default function Modal() {
           <>
             {hint && <p className="modal-hint">{hint}</p>}
             <input
+              ref={inputRef}
               type="text"
               className="modal-input"
               value={value}
@@ -148,12 +160,11 @@ export default function Modal() {
               onChange={(e) => setValue(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && value.trim()) {
-                  cb?.(value.trim());
+                  void cb?.(value.trim());
                   close();
                 }
                 if (e.key === "Escape") close();
               }}
-              autoFocus
             />
             <div className="modal-actions">
               <button className="btn-ghost" onClick={close}>
@@ -163,7 +174,7 @@ export default function Modal() {
                 className="btn-primary"
                 onClick={() => {
                   if (value.trim()) {
-                    cb?.(value.trim());
+                    void cb?.(value.trim());
                     close();
                   }
                 }}

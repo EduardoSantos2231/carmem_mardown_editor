@@ -70,7 +70,10 @@ export class FakeVault {
   failTreeError: Error | null = null;
   failGraphError: Error | null = null;
 
-  private events = new Map<string, Set<(...args: unknown[]) => void>>();
+  private events = new Map<
+    string,
+    Set<(...args: unknown[]) => void | Promise<void>>
+  >();
 
   reset(seed: Record<string, string> = DEFAULT_SEED) {
     this.theme = "dark";
@@ -362,7 +365,7 @@ export class FakeVault {
     };
   }
 
-  eventsOn(eventName: string, callback: (...args: unknown[]) => void) {
+  eventsOn(eventName: string, callback: (...args: unknown[]) => void | Promise<void>) {
     const set = this.events.get(eventName) ?? new Set();
     set.add(callback);
     this.events.set(eventName, set);
@@ -370,7 +373,7 @@ export class FakeVault {
   }
 
   emit(eventName: string, ...args: unknown[]) {
-    for (const callback of this.events.get(eventName) ?? []) callback(...args);
+    for (const callback of this.events.get(eventName) ?? []) void callback(...args);
   }
 
   externalEdit(path: string, content: string) {

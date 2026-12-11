@@ -5,8 +5,9 @@ export default function UpdateAlert() {
   if (!updateInfo?.hasUpdate) return null;
 
   return (
-    <div className="modal-scrim" onClick={() => useAppStore.getState().setUpdateInfo(null)}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+    /* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- os botões Depois/Baixar fecham pelo teclado; o scrim é atalho de mouse */
+    <div className="modal-scrim" onClick={(e) => e.target === e.currentTarget && useAppStore.getState().setUpdateInfo(null)}>
+      <div className="modal-card">
         <h3 className="modal-title">Nova versão disponível</h3>
         <p className="modal-hint">
           v{updateInfo.latest} · você está na v{updateInfo.current}

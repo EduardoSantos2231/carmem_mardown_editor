@@ -132,7 +132,7 @@ export const wikiLinkPlugin = ViewPlugin.fromClass(
           if (pos !== null) {
             e.preventDefault();
             e.stopPropagation();
-            handleWikiClick(view, pos);
+            void handleWikiClick(view, pos);
           }
         }
       };
