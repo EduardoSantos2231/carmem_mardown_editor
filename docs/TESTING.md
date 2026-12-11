@@ -29,7 +29,7 @@ cd ..
 wails build -tags webkit2_41
 ```
 
-Snapshot em 2026-12-11: 60 unitários frontend e 37 E2E Chromium; suíte Go verde; lint Go/frontend limpo.
+Snapshot em 2026-12-11: 75 unitários frontend e 40 E2E Chromium; suíte Go verde; lint Go/frontend limpo.
 
 Versões do lint: `golangci-lint` v2.15.0 (`golangci-lint-action@v9`);
 ESLint 9.39.5, `typescript-eslint` 8.75.0, `react-hooks` 5.2.0 e `jsx-a11y`
@@ -78,6 +78,7 @@ Todo backend passa por `frontend/src/lib/api.ts`. Componentes não importam
 - autosave por path, falha, retry, close guard.
 - note-name, graph edges, frontmatter (range/parsing), error store, banner, boundary.
 - ContextPanel, SearchPalette, Sidebar, StatusBar, TabBar, Modal.
+- Modal/UpdateAlert: focus trap, Tab/Shift+Tab, Esc, restauração e stacking.
 
 ### E2E Chromium
 
@@ -91,7 +92,8 @@ Todo backend passa por `frontend/src/lib/api.ts`. Componentes não importam
 - frontmatter: cartão, fences escondidas, revelação no cursor, source mode,
   caret seguro;
 - zoom, sidebar minimizada, layout fluido;
-- falhas de árvore/abrir/duplicar/excluir.
+- falhas de árvore/abrir/duplicar/excluir;
+- D10: foco preso no prompt, Esc restaura o gatilho e confirm perigoso não exclui.
 
 ## Alvos por entrega
 

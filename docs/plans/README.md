@@ -34,7 +34,7 @@ Roadmap: [`../ROADMAP.md`](../ROADMAP.md)
 | D7 | Focus mode | W3-02 focus/typewriter/metas | planned | D1 | [D7](D7-focus-mode.md) |
 | D8 | Export | W3-04 HTML/PDF | planned | D4, D7 | [D8](D8-export.md) |
 | D9 | Modo leitura | W3-05 tipografia de revisão | planned | D8, D18 | [D9](D9-reading-mode.md) |
-| D10 | Focus trap | W1-04 modal | planned | D19 | [D10](D10-focus-trap.md) |
+| D10 | Focus trap | W1-04 modal | review | D19 | [D10](D10-focus-trap.md) |
 | D11 | Ajuda de atalhos | W1-06 | planned | D6, D9 | [D11](D11-shortcut-help.md) |
 | D12 | CI, fuzz e bench | F0-07 | planned | D19 | [D12](D12-ci-quality.md) |
 | D13 | Tags e properties | W4-04 | backlog | D3, D4, D18 | [backlog](BACKLOG.md#d13--tags-e-properties) |

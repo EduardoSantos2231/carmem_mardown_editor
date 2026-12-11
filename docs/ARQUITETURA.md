@@ -92,6 +92,8 @@ timeout; evento perdido pode ser reemitido.
   (banner).
 - Erros passam por `report-error.ts`: log local + banner; `logError` só loga.
 - `ErrorBoundary` no `main.tsx` evita tela branca.
+- Modais usam focus trap: Tab/Shift+Tab presos, Esc/scrim cancelam e o foco
+  volta à origem; `UpdateAlert` segue o mesmo contrato.
 - Log em `~/.carmem/carmem.log`, mutex, `0600`, rotação 1 MB, sem conteúdo.
 - Layout: sidebar/painel em rem; editor fluido; tab bar em rem.
 - Zoom altera `font-size` raiz, não `body.zoom`.
@@ -104,6 +106,5 @@ timeout; evento perdido pode ser reemitido.
 - Sem lixeira/histórico (D2).
 - Sem busca full-text/tags/images/daily (D3/D13/D14/D15).
 - Sem export/reading/focus (D7-D9).
-- Sem focus trap (D10).
 - Grafo sem LOD/overview (D4).
 - WebKit local não validado; CI cobre.

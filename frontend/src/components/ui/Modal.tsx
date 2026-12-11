@@ -1,4 +1,5 @@
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useId, useRef } from "react";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 
 const modalState: {
   show: (
@@ -54,7 +55,12 @@ export default function Modal() {
   const [cb, setCb] = useState<((v: string) => void | Promise<void>) | null>(null);
   const [confirmCb, setConfirmCb] = useState<(() => void | Promise<void>) | null>(null);
   const [cancelCb, setCancelCb] = useState<(() => void) | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const okRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
 
   modalState.show = useCallback((t: string, p: string, c: (v: string) => void, init?: string, h?: string) => {
     setMode("prompt");
@@ -86,40 +92,42 @@ export default function Modal() {
     setOpen(true);
   }, []);
 
-  const close = () => setOpen(false);
+  const close = useCallback(() => setOpen(false), []);
+
+  // Esc e clique no scrim: no confirm, cancelam de fato.
+  const cancel = useCallback(() => {
+    if (mode === "confirm") cancelCb?.();
+    setOpen(false);
+  }, [mode, cancelCb]);
+
+  useFocusTrap(open, cardRef, cancel);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        setOpen(false);
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
-
-  useEffect(() => {
-    if (open && mode === "prompt") inputRef.current?.focus();
-  }, [open, mode]);
+    if (mode === "prompt") inputRef.current?.focus();
+    else if (mode === "alert") okRef.current?.focus();
+    else if (danger) cancelRef.current?.focus();
+    else confirmRef.current?.focus();
+  }, [open, mode, danger]);
 
   if (!open) return null;
 
   return (
     /* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Esc fecha o modal; o scrim é atalho de mouse */
-    <div className="modal-scrim" onClick={(e) => e.target === e.currentTarget && close()}>
+    <div className="modal-scrim" onClick={(e) => e.target === e.currentTarget && cancel()}>
       <div
+        ref={cardRef}
         className="modal-card"
         role="dialog"
         aria-modal="true"
+        aria-labelledby={titleId}
       >
-        <h3 className="modal-title">{title}</h3>
+        <h3 className="modal-title" id={titleId}>{title}</h3>
         {mode === "alert" ? (
           <>
             <p className="modal-text">{message}</p>
             <div className="modal-actions">
-              <button className="btn-primary" onClick={close}>
+              <button ref={okRef} className="btn-primary" onClick={close}>
                 OK
               </button>
             </div>
@@ -128,16 +136,11 @@ export default function Modal() {
           <>
             <p className="modal-text">{message}</p>
             <div className="modal-actions">
-              <button
-                className="btn-ghost"
-                onClick={() => {
-                  cancelCb?.();
-                  close();
-                }}
-              >
+              <button ref={cancelRef} className="btn-ghost" onClick={cancel}>
                 Cancelar
               </button>
               <button
+                ref={confirmRef}
                 className={danger ? "btn-danger" : "btn-primary"}
                 onClick={() => {
                   void confirmCb?.();
@@ -163,11 +166,10 @@ export default function Modal() {
                   void cb?.(value.trim());
                   close();
                 }
-                if (e.key === "Escape") close();
               }}
             />
             <div className="modal-actions">
-              <button className="btn-ghost" onClick={close}>
+              <button className="btn-ghost" onClick={cancel}>
                 Cancelar
               </button>
               <button
