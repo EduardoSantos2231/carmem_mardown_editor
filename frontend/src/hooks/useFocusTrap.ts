@@ -44,10 +44,12 @@ export function useFocusTrap(
 
       if (e.key === "Escape") {
         e.preventDefault();
+        // não deixa o Esc chegar ao listener bubble da Sidebar, que limparia a seleção
+        e.stopPropagation();
         closeRef.current();
         return;
       }
-      if (e.key !== "Tab") return;
+      if (e.key !== "Tab" || e.ctrlKey || e.altKey || e.metaKey) return;
 
       const items = focusable(card);
       e.preventDefault();
@@ -68,8 +70,19 @@ export function useFocusTrap(
       if (index !== -1) stack.splice(index, 1);
       // fechar um modal de baixo não pode roubar o foco do topo
       if (!wasTop) return;
-      const target = opener?.isConnected ? opener : document.body;
-      target.focus();
+      if (opener?.isConnected) {
+        opener.focus();
+        return;
+      }
+      // o subtree focado pode ter saído do DOM; limpa antes de focar o body
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      document.body.focus();
+      // o commit do React pode restaurar o foco anterior; refoca o body depois dele
+      queueMicrotask(() => {
+        if (stack.length) return;
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        document.body.focus();
+      });
     };
   }, [open, cardRef]);
 }

@@ -70,7 +70,7 @@ Fechar o modal sem deixar o foco escapar ou reacionar o fundo.
   Esc/scrim cancelam, Enter local.
 - `UpdateAlert`: `role="dialog"`, `aria-modal`, `aria-labelledby`, foco em
   Depois e Esc.
-- 75 testes unitários frontend (16 arquivos) e 40 E2E Chromium verdes;
+- 75 testes unitários frontend (16 arquivos) e 41 E2E Chromium verdes;
   lint, typecheck, build, Go e Wails verdes.
 - E2E novo: `frontend/e2e/d10-focus-trap.spec.ts`.
 - Fora: `GraphView`/caminho de destino (D4) e E2E de UpdateAlert (fake sem

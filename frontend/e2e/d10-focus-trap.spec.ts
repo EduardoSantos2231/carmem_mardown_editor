@@ -44,6 +44,20 @@ test("Enter cria uma única nota e o editor recebe o foco", async ({ page }) => 
   await expect(page.locator(".cm-content")).toBeFocused();
 });
 
+test("Esc no prompt não limpa a seleção da sidebar", async ({ page }) => {
+  await page.goto("/");
+  const row = page.locator('.tree-row[data-path="/vault/Bem-vindo.md"]');
+  await row.click();
+  await expect(row).toHaveAttribute("data-active", "true");
+
+  await page.locator("#sidebar").getByRole("button", { name: "Nova nota" }).click();
+  await expect(page.getByRole("dialog", { name: "Nova nota" })).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(row).toHaveAttribute("data-active", "true");
+});
+
 test("Esc no confirmar perigoso mantém a nota e não estoura", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -60,5 +74,9 @@ test("Esc no confirmar perigoso mantém a nota e não estoura", async ({ page })
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(row).toBeVisible();
+  // o item do menu era o gatilho e sumiu: o fallback é o body
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement === document.body))
+    .toBe(true);
   expect(errors).toEqual([]);
 });

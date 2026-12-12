@@ -118,6 +118,7 @@ describe("Modal", () => {
     const { rerender } = render(
       <>
         <button onClick={() => showModal("Nova nota", "nome", vi.fn())}>Abrir</button>
+        <button>Fundo</button>
         <Modal />
       </>
     );
@@ -129,9 +130,13 @@ describe("Modal", () => {
     rerender(
       <>
         <span />
+        <button>Fundo</button>
         <Modal />
       </>
     );
+    screen.getByRole("button", { name: "Fundo" }).focus();
+    expect(screen.getByRole("button", { name: "Fundo" })).toHaveFocus();
+
     await userEvent.keyboard("{Escape}");
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
