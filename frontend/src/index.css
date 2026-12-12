@@ -116,6 +116,18 @@ button {
   min-width: 0;
 }
 
+/* ── Focus mode ───────────────────────────────────────────────── */
+[data-focus-mode="true"] .side,
+[data-focus-mode="true"] .ctx,
+[data-focus-mode="true"] .tabbar {
+  display: none;
+}
+
+/* espaço para o typewriter centralizar também a última linha */
+[data-focus-mode="true"] #editor .cm-content {
+  padding-bottom: 50vh;
+}
+
 /* ── Botão de ícone ───────────────────────────────────────────── */
 .ib {
   display: inline-flex;

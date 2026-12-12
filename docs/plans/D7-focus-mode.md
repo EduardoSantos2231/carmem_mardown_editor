@@ -1,7 +1,7 @@
 # D7 — Focus mode
 
-Status: planned
-Owner/sessão: —
+Status: review
+Owner/sessão: sessão D7
 Branch: `feat/d7-focus-mode`
 Base: `main`
 Depende de: D1
@@ -35,6 +35,13 @@ Criar um modo de escrita silencioso com metas e estatísticas básicas.
 - metas por projeto/cofre;
 - estatísticas históricas em banco.
 
+## Decisões
+
+- meta = total de palavras da nota, padrão 500, editável no menu da Toolbar;
+- tempo de sessão começa ao entrar no foco e zera ao sair;
+- preferências persistidas: foco ativo e meta;
+- typewriter sempre ativo no foco.
+
 ## Sequência interna
 
 1. Layout/focus mode e persistência.
@@ -64,4 +71,5 @@ Criar um modo de escrita silencioso com metas e estatísticas básicas.
 - typewriter brigar com scroll do CodeMirror; testar;
 - contagem em notas grandes; debounce.
 
-Revisão: subagente limpo, read-only; gate em [`README.md`](README.md).
+Revisão: APPROVED em 2026-12-12 (subagente limpo, read-only); merge local
+aguardando a D2 pela ordem da Wave 2. Gate em [`README.md`](README.md).

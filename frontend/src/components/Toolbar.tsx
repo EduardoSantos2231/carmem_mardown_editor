@@ -1,21 +1,47 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Icon from "@/components/ui/Icon";
 import Menu, { MenuItem, MenuSeparator } from "@/components/ui/Menu";
-import { showConfirm, showAlert } from "@/components/ui/Modal";
+import { showConfirm, showAlert, showModal } from "@/components/ui/Modal";
 import { useAppStore } from "@/store/useAppStore";
 import { loadFileTree, chooseVault } from "@/components/Sidebar";
 import { togglePreview } from "@/lib/cm-live-preview";
 import { cancelTabSavesUnder } from "@/hooks/useAutosave";
-import { closeTabsUnder } from "@/lib/editor-tabs";
+import { closeTabsUnder, getEditorView } from "@/lib/editor-tabs";
 import { THEMES, type ThemeId } from "@/lib/themes";
 import { logError } from "@/lib/report-error";
 import * as go from "@/lib/api";
 
 const PANEL_STORAGE_KEY = "carmem-context-panel-visible";
+const FOCUS_STORAGE_KEY = "carmem-focus-mode";
+const FOCUS_GOAL_STORAGE_KEY = "carmem-focus-goal";
+const DEFAULT_FOCUS_GOAL = 500;
 
 export function initContextPanel() {
   const visible = localStorage.getItem(PANEL_STORAGE_KEY) !== "false";
   useAppStore.getState().setContextPanelVisible(visible);
+}
+
+function readFocusGoal() {
+  const parsed = Number(localStorage.getItem(FOCUS_GOAL_STORAGE_KEY));
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : DEFAULT_FOCUS_GOAL;
+}
+
+function applyFocusMode(next: boolean) {
+  localStorage.setItem(FOCUS_STORAGE_KEY, String(next));
+  document.documentElement.dataset.focusMode = String(next);
+  const store = useAppStore.getState();
+  store.setFocusMode(next);
+  if (next) {
+    store.setShowGraph(false);
+    getEditorView()?.focus();
+  }
+}
+
+function initFocusMode() {
+  useAppStore.getState().setFocusGoalWords(readFocusGoal());
+  if (localStorage.getItem(FOCUS_STORAGE_KEY) === "true") {
+    applyFocusMode(true);
+  }
 }
 
 export default function Toolbar() {
@@ -25,7 +51,33 @@ export default function Toolbar() {
   const isPreviewVisible = useAppStore((s) => s.isPreviewVisible);
   const theme = useAppStore((s) => s.theme);
   const panelVisible = useAppStore((s) => s.contextPanelVisible);
+  const focusMode = useAppStore((s) => s.focusMode);
+  const focusGoalWords = useAppStore((s) => s.focusGoalWords);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    initFocusMode();
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      const overlayOpen = document.querySelector(".modal-scrim, .pal-scrim, .menu-pop");
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "f") {
+        if (overlayOpen) return;
+        e.preventDefault();
+        applyFocusMode(!useAppStore.getState().focusMode);
+      } else if (e.key === "Escape") {
+        // paleta e focus trap também escutam em captura e podem já ter consumido o Esc
+        if (e.defaultPrevented) return;
+        if (e.target instanceof Element && e.target.closest(".cm-live-table-cell-input")) return;
+        if (!useAppStore.getState().focusMode || overlayOpen) return;
+        applyFocusMode(false);
+      }
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, []);
 
   const root = useAppStore((s) => s.config?.documents) || "";
   const relative = currentFilePath && root && currentFilePath.startsWith(root)
@@ -130,6 +182,16 @@ export default function Toolbar() {
         >
           <Icon name="panel-right" />
         </button>
+        <button
+          className="ib"
+          data-on={focusMode ? "true" : undefined}
+          title={focusMode ? "Sair do modo foco (Esc)" : "Modo foco (Ctrl+Shift+F)"}
+          aria-label={focusMode ? "Sair do modo foco" : "Modo foco"}
+          aria-pressed={focusMode}
+          onClick={() => applyFocusMode(!focusMode)}
+        >
+          <Icon name="fit" />
+        </button>
         <span className="vr" />
         <button
           className="ib"
@@ -167,6 +229,31 @@ export default function Toolbar() {
             />
           ))}
           <MenuSeparator />
+          <MenuItem
+            label={`Meta de palavras (${focusGoalWords})…`}
+            icon={<Icon name="edit-3" />}
+            onClick={() => {
+              setMenu(null);
+              showModal(
+                "Meta de palavras",
+                "500",
+                (value) => {
+                  const words = Number(value.trim());
+                  if (!Number.isInteger(words) || words <= 0) {
+                    // o prompt fecha depois do callback; o alerta abre no próximo tick
+                    queueMicrotask(() =>
+                      showAlert("Meta inválida", "Informe um número inteiro maior que zero.")
+                    );
+                    return;
+                  }
+                  localStorage.setItem(FOCUS_GOAL_STORAGE_KEY, String(words));
+                  useAppStore.getState().setFocusGoalWords(words);
+                },
+                String(focusGoalWords),
+                "Total de palavras da nota"
+              );
+            }}
+          />
           <MenuItem label="Exportar nota" soon />
           <MenuItem label="Mover para…" soon />
           <MenuItem label="Histórico de versões" soon />

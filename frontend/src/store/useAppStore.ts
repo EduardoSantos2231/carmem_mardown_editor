@@ -26,6 +26,9 @@ interface AppState {
   zoomLevel: number;
   sidebarVisible: boolean;
   contextPanelVisible: boolean;
+  focusMode: boolean;
+  focusGoalWords: number;
+  focusStartedAt: number | null;
   paletteOpen: boolean;
   docVersion: number;
   updateInfo: UpdateInfo | null;
@@ -51,6 +54,8 @@ interface AppState {
   setZoomLevel: (zoom: number) => void;
   setSidebarVisible: (visible: boolean) => void;
   setContextPanelVisible: (visible: boolean) => void;
+  setFocusMode: (active: boolean) => void;
+  setFocusGoalWords: (words: number) => void;
   setPaletteOpen: (open: boolean) => void;
   bumpDocVersion: () => void;
   setEditorLocked: (locked: boolean) => void;
@@ -84,6 +89,9 @@ export const initialAppState = {
   zoomLevel: 1,
   sidebarVisible: true,
   contextPanelVisible: true,
+  focusMode: false,
+  focusGoalWords: 500,
+  focusStartedAt: null,
   paletteOpen: false,
   docVersion: 0,
   updateInfo: null,
@@ -132,6 +140,12 @@ export const useAppStore = create<AppState>((set) => ({
   setZoomLevel: (zoom) => set({ zoomLevel: zoom }),
   setSidebarVisible: (visible) => set({ sidebarVisible: visible }),
   setContextPanelVisible: (visible) => set({ contextPanelVisible: visible }),
+  setFocusMode: (active) =>
+    set((s) => ({
+      focusMode: active,
+      focusStartedAt: active ? (s.focusMode ? s.focusStartedAt : Date.now()) : null,
+    })),
+  setFocusGoalWords: (words) => set({ focusGoalWords: words }),
   setPaletteOpen: (open) => set({ paletteOpen: open }),
   bumpDocVersion: () => set((s) => ({ docVersion: s.docVersion + 1 })),
   setEditorLocked: (locked) => set({ isEditorLocked: locked }),
