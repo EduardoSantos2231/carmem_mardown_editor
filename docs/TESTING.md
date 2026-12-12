@@ -35,7 +35,7 @@ cd ..
 wails build -tags webkit2_41
 ```
 
-Snapshot em 2026-12-12: 100 unitários frontend e 52 E2E Chromium; suíte Go verde; lint Go/frontend limpo; fuzz seeds e budgets verdes.
+Snapshot em 2026-12-12: 101 unitários frontend e 54 E2E Chromium; suíte Go verde; lint Go/frontend limpo; fuzz seeds e budgets verdes.
 
 Versões do lint: `golangci-lint` v2.15.0 (`golangci-lint-action@v9`);
 ESLint 9.39.5, `typescript-eslint` 8.75.0, `react-hooks` 5.2.0 e `jsx-a11y`
@@ -121,7 +121,8 @@ Todo backend passa por `frontend/src/lib/api.ts`. Componentes não importam
 - falhas de árvore/abrir/duplicar/excluir;
 - D10: foco preso no prompt, Esc restaura o gatilho e confirm perigoso não exclui.
 - D2: excluir/restaurar nota e pasta, conflito de nome, A07 após o debounce,
-  restauração de versão e erro/retry da lixeira.
+  restauração de versão com a nota aberta e fechada, guarda de save e
+  erro/retry da lixeira.
 
 ## Alvos por entrega
 

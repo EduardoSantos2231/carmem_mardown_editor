@@ -210,6 +210,22 @@ func TestTrashRejectsRootAndEscape(t *testing.T) {
 	}
 }
 
+func TestTrashRefusesToMoveItself(t *testing.T) {
+	root := t.TempDir()
+	files := NewFileService(root)
+	trashDir := filepath.Join(root, "trash")
+	svc := newTrashService(files, trashDir)
+	keep := filepath.Join(trashDir, "manual.md")
+	writeTestFile(t, keep, "x")
+
+	if err := svc.Move(trashDir); err == nil {
+		t.Fatal("não pode mover a própria lixeira")
+	}
+	if _, err := os.Stat(keep); err != nil {
+		t.Fatalf("conteúdo da lixeira não pode ser perdido: %v", err)
+	}
+}
+
 func TestTrashListSkipsCorruptItems(t *testing.T) {
 	svc, _, root := newTestTrash(t)
 	note := filepath.Join(root, "Nota.md")

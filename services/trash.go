@@ -93,6 +93,9 @@ func (s *TrashService) Move(itemPath string) error {
 	if s.files.isRoot(safePath) {
 		return errors.New("não é possível excluir a pasta de documentos")
 	}
+	if pathContains(safePath, s.trashDir) {
+		return errors.New("não é possível excluir a lixeira")
+	}
 	info, err := os.Lstat(safePath)
 	if err != nil {
 		return err
@@ -467,4 +470,12 @@ func pathSize(root string) int64 {
 		return nil
 	})
 	return total
+}
+
+func pathContains(parent, child string) bool {
+	rel, err := filepath.Rel(filepath.Clean(parent), filepath.Clean(child))
+	if err != nil {
+		return false
+	}
+	return rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)))
 }

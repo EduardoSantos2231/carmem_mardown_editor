@@ -55,7 +55,7 @@ describe("RecoveryDialog", () => {
 
     const row = await screen.findByText("Nota.md");
     expect(row).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Restaurar Nota.md" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Restaurar Nota\.md, item 1/ }));
 
     await waitFor(() => expect(onRestored).toHaveBeenCalledWith(PATH));
     expect(onClose).toHaveBeenCalled();
@@ -69,7 +69,7 @@ describe("RecoveryDialog", () => {
     const { onRestored } = renderTrash();
 
     await screen.findByText("Nota.md");
-    await userEvent.click(screen.getByRole("button", { name: "Restaurar Nota.md" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Restaurar Nota\.md, item 1/ }));
 
     const input = await screen.findByRole("textbox");
     expect(input).toHaveValue("Nota (restaurado).md");
@@ -89,12 +89,12 @@ describe("RecoveryDialog", () => {
 
     await screen.findByText("Nota.md");
     fakeVault.failTrashError = new Error("disco cheio");
-    await userEvent.click(screen.getByRole("button", { name: "Restaurar Nota.md" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Restaurar Nota\.md, item 1/ }));
     expect(await screen.findByText("Não foi possível restaurar")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "OK" }));
     fakeVault.failTrashError = null;
-    await userEvent.click(screen.getByRole("button", { name: "Restaurar Nota.md" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Restaurar Nota\.md, item 1/ }));
     await waitFor(() => expect(fakeVault.files.get(PATH)).toBe("conteúdo"));
   });
 
@@ -128,13 +128,13 @@ describe("RecoveryDialog", () => {
     const versions = await screen.findAllByRole("listitem");
     expect(versions).toHaveLength(2);
 
-    await userEvent.click(screen.getAllByRole("button", { name: "Ver" })[1]);
+    await userEvent.click(screen.getAllByRole("button", { name: /^Ver versão \d+ de/ })[1]);
     expect(await screen.findByLabelText("Conteúdo da versão")).toHaveTextContent(
       "v1"
     );
 
     await userEvent.click(
-      screen.getAllByRole("button", { name: /^Restaurar versão de/ })[1]
+      screen.getAllByRole("button", { name: /^Restaurar versão \d+ de/ })[1]
     );
     await userEvent.click(screen.getByRole("button", { name: "Confirmar" }));
 
@@ -146,6 +146,22 @@ describe("RecoveryDialog", () => {
 
   it("mostra histórico vazio", async () => {
     renderHistory({ kind: "history", path: PATH, name: "Nota.md" });
+    expect(
+      await screen.findByText(
+        "Nenhuma versão salva ainda. O histórico começa no próximo save."
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("mostra erro do histórico e tenta de novo", async () => {
+    fakeVault.failHistoryError = new Error("histórico quebrado");
+    renderHistory({ kind: "history", path: PATH, name: "Nota.md" });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "histórico quebrado"
+    );
+    fakeVault.failHistoryError = null;
+    await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
     expect(
       await screen.findByText(
         "Nenhuma versão salva ainda. O histórico começa no próximo save."

@@ -92,6 +92,9 @@ export default function Sidebar() {
         <button className="ib" title="Nova pasta" aria-label="Nova pasta" onClick={() => createFolderIn(null)}>
           <Icon name="folder-plus" />
         </button>
+        <button className="ib" title="Lixeira" aria-label="Lixeira" onClick={() => setRecovery({ kind: "trash" })}>
+          <Icon name="trash-2" />
+        </button>
       </div>
 
       {rootMenu && (

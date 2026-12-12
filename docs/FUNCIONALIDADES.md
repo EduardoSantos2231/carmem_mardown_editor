@@ -92,8 +92,9 @@ Física d3-force com mola, repulsão, colisão e gravidade.
 
 - Excluir move a nota ou pasta para a lixeira local, com data e caminho de
   origem; o primeiro clique não apaga definitivamente.
-- Menu da sidebar → Lixeira: listar, restaurar e resolver conflito de nome sem
-  sobrescrever. Nota cuja pasta sumiu volta recriando a pasta original.
+- Menu da sidebar → Lixeira (ou rodapé): listar, restaurar e resolver conflito
+  de nome sem sobrescrever. Nota cuja pasta sumiu volta recriando a pasta
+  original.
 - Menu da nota → Histórico: listar versões, pré-visualizar e restaurar. A versão
   restaurada entra no buffer e é gravada pelo autosave normal.
 - Retenção: lixeira 30 dias/1 GB (teto suave no item mais novo); histórico 50

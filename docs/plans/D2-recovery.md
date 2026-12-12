@@ -63,7 +63,8 @@ Excluir sem medo e recuperar uma versão anterior sem sair do app.
 ## Testes
 
 - Go: delete/restore, nome duplicado, pasta, path removido, retenção, corrupção.
-- E2E: excluir nota aberta, restaurar, abrir; restaurar versão; conflito de nome;
+- E2E: excluir nota aberta, restaurar, abrir; restaurar versão com a nota
+  aberta e fechada; conflito de nome; guarda de save na restauração de versão;
   provar que a nota excluída não é recriada após o debounce do autosave (A07).
 - Manual: excluir pasta, restaurar, conferir árvore/índice.
 
@@ -88,9 +89,13 @@ Excluir sem medo e recuperar uma versão anterior sem sair do app.
 - `app.go`: `Delete` move para a lixeira; `WriteFile`/`WriteFileIfUnchanged`
   criam snapshot só após save confirmado; bindings `GetTrash`,
   `RestoreFromTrash`, `GetHistory`, `ReadHistoryVersion`.
-- `RecoveryDialog` na sidebar: lixeira no menu raiz, histórico no menu da nota;
-  lista, prévia, restauração e conflito de nome.
+- `RecoveryDialog` na sidebar: lixeira no menu raiz e no rodapé, histórico no
+  menu da nota; lista, prévia, restauração e conflito de nome. Ações repetidas
+  têm nomes acessíveis únicos.
 - A07 coberto no E2E: excluir nota aberta não recria o arquivo após o debounce.
+- Restauração de versão coberta com a nota aberta/fechada e com disco externo
+  divergente: o save guarded bloqueia a sobrescrita.
+- Lixeira recusa mover a si mesma; o teto de 1 GB é suave no item mais novo.
 
 ## Riscos
 

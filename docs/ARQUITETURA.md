@@ -131,6 +131,11 @@ timeout; evento perdido pode ser reemitido.
   a falha de histórico não derruba o save.
 - Retenção do histórico: 50 versões e 5 MB por nota; limpeza global de 90 dias
   e 500 MB. Restaurar uma versão entra no buffer e segue o save guarded normal.
+- Restaurar checa a existência antes do rename; entre a checagem e o rename há
+  uma janela residual contra um escritor externo, como no save. A lixeira
+  recusa mover a si mesma para dentro.
+- A lixeira também tem gatilho de teclado no rodapé da sidebar (além do menu de
+  contexto), e as ações repetidas do diálogo têm nomes acessíveis únicos.
 - Lixeira/histórico ficam fora do cofre na configuração padrão; `.carmem` é
   ignorado quando aparece dentro do cofre.
 

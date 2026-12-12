@@ -217,7 +217,7 @@ export default function RecoveryDialog({
         ) : isTrash ? (
           trash.length ? (
             <ul className="recovery-list" aria-label="Itens na lixeira">
-              {trash.map((item) => (
+              {trash.map((item, index) => (
                 <li className="recovery-row" key={item.id}>
                   <div className="recovery-info">
                     <b className="recovery-name">{item.name}</b>
@@ -229,7 +229,7 @@ export default function RecoveryDialog({
                   <button
                     type="button"
                     className="btn-ghost"
-                    aria-label={`Restaurar ${item.name}`}
+                    aria-label={`Restaurar ${item.name}, item ${index + 1} da lixeira`}
                     disabled={busy}
                     onClick={() => void restore(item)}
                   >
@@ -244,7 +244,7 @@ export default function RecoveryDialog({
         ) : versions.length ? (
           <>
             <ul className="recovery-list" aria-label="Versões da nota">
-              {versions.map((version) => (
+              {versions.map((version, index) => (
                 <li className="recovery-row" key={version.id}>
                   <div className="recovery-info">
                     <b className="recovery-name">
@@ -258,6 +258,7 @@ export default function RecoveryDialog({
                     <button
                       type="button"
                       className="btn-ghost"
+                      aria-label={`Ver versão ${index + 1} de ${formatDate(version.savedAt)}`}
                       aria-pressed={previewId === version.id}
                       onClick={() => void readVersion(version)}
                     >
@@ -266,7 +267,7 @@ export default function RecoveryDialog({
                     <button
                       type="button"
                       className="btn-primary"
-                      aria-label={`Restaurar versão de ${formatDate(version.savedAt)}`}
+                      aria-label={`Restaurar versão ${index + 1} de ${formatDate(version.savedAt)}`}
                       disabled={busy}
                       onClick={() => restoreVersion(version)}
                     >
@@ -318,7 +319,7 @@ function formatDate(value: string) {
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleString("pt-BR", {
     dateStyle: "short",
-    timeStyle: "short",
+    timeStyle: "medium",
   });
 }
 

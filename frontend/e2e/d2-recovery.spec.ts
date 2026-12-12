@@ -18,8 +18,7 @@ async function deleteNote(page: Page, name: string) {
 }
 
 async function openTrash(page: Page) {
-  await page.locator("#file-tree .sec-label").click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Lixeira" }).click();
+  await page.getByRole("button", { name: "Lixeira" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
 }
 
@@ -29,6 +28,23 @@ async function restoreFirstTrashItem(page: Page) {
     .getByRole("button", { name: /^Restaurar / })
     .first()
     .click();
+}
+
+async function openHistory(page: Page, name = "Bem-vindo.md") {
+  await page.locator(".tree-row", { hasText: name }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Histórico" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Histórico");
+}
+
+async function seedHistory(page: Page, contents: string[]) {
+  await page.goto("/");
+  await page.evaluate(
+    ({ path, contents }) => {
+      const vault = window.__carmemTest?.vault;
+      for (const content of contents) vault?.writeFile(path, content);
+    },
+    { path: WELCOME, contents }
+  );
 }
 
 test("excluir vai para a lixeira e restaurar devolve a nota", async ({ page }) => {
@@ -108,23 +124,16 @@ test("restaura uma versão anterior pelo histórico", async ({ page }) => {
     )
     .toBe(true);
 
-  // A nota não está aberta: restaurar precisa abrir a aba pelo caminho novo.
-  await editor.click();
-  await page.keyboard.press("Control+w");
-  await expect(
-    page.locator('[data-tab-path="/vault/Bem-vindo.md"]')
-  ).toHaveCount(0);
-
-  await page.locator(".tree-row", { hasText: "Bem-vindo.md" }).click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Histórico" }).click();
+  // Caso aberto: a aba já existe e a restauração entra no buffer.
+  await openHistory(page);
   await expect(page.getByRole("dialog")).toContainText("Histórico");
 
   const rows = page.locator(".recovery-row");
   await expect(rows).toHaveCount(2);
-  await rows.last().getByRole("button", { name: "Ver", exact: true }).click();
+  await rows.last().getByRole("button", { name: /^Ver versão \d+ de/ }).click();
   await expect(page.locator(".recovery-preview")).toContainText("V1");
 
-  await rows.last().getByRole("button", { name: /^Restaurar versão de/ }).click();
+  await rows.last().getByRole("button", { name: /^Restaurar versão \d+ de/ }).click();
   await page.getByRole("button", { name: "Confirmar", exact: true }).click();
 
   await expect
@@ -136,6 +145,51 @@ test("restaura uma versão anterior pelo histórico", async ({ page }) => {
     )
     .toContain("V1");
   await expect(page.locator(".cm-content")).not.toContainText("V2");
+});
+
+test("restaura versão com a nota fechada", async ({ page }) => {
+  await seedHistory(page, ["v1", "v2"]);
+  await expect(page.locator(".crumbs")).toContainText("Nenhuma nota aberta");
+
+  await openHistory(page);
+  const rows = page.locator(".recovery-row");
+  await expect(rows).toHaveCount(2);
+  await rows.last().getByRole("button", { name: /^Restaurar versão \d+ de/ }).click();
+  await page.getByRole("button", { name: "Confirmar", exact: true }).click();
+
+  await expect(page.locator(".cm-content")).toContainText("v1");
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (path) => window.__carmemTest?.vault.files.get(path),
+        WELCOME
+      )
+    )
+    .toBe("v1");
+});
+
+test("restauração de versão respeita a guarda de save", async ({ page }) => {
+  await seedHistory(page, ["v1", "v2"]);
+  await page.locator(".tree-row", { hasText: "Bem-vindo.md" }).click();
+  await expect(page.locator(".cm-content")).toBeVisible();
+
+  await openHistory(page);
+  await page.evaluate(
+    (path) => window.__carmemTest?.vault.files.set(path, "EXTERNO"),
+    WELCOME
+  );
+
+  const rows = page.locator(".recovery-row");
+  await expect(rows).toHaveCount(2);
+  await rows.last().getByRole("button", { name: /^Restaurar versão \d+ de/ }).click();
+  await page.getByRole("button", { name: "Confirmar", exact: true }).click();
+
+  await expect(page.locator(".conflict-banner")).toContainText("mudou fora do app");
+  const disk = await page.evaluate(
+    (path) => window.__carmemTest?.vault.files.get(path),
+    WELCOME
+  );
+  expect(disk).toBe("EXTERNO");
 });
 
 test("conflito de nome pede decisão e não sobrescreve", async ({ page }) => {
