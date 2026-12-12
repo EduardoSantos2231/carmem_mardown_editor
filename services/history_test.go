@@ -3,6 +3,7 @@ package services
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -68,7 +69,7 @@ func TestHistorySnapshotListRead(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm() != 0600 {
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0600 {
 		t.Fatalf("snapshot deveria ser 0600, veio %o", info.Mode().Perm())
 	}
 }
@@ -137,13 +138,16 @@ func TestHistorySkipsAndRejectsCorruption(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(noteDir, badID+".snap"), []byte{0xff, 0xfe}, 0600); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(noteDir, "8999999999999999999-deadbeef"), []byte("sem extensão"), 0600); err != nil {
+		t.Fatal(err)
+	}
 
 	versions, err := svc.List(note)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(versions) != 2 {
-		t.Fatalf("arquivo com ID inválido deveria ser ignorado: %+v", versions)
+		t.Fatalf("arquivos sem .snap deveriam ser ignorados: %+v", versions)
 	}
 	if _, err := svc.Read(note, badID); err == nil {
 		t.Fatal("versão com bytes inválidos deveria falhar na leitura")
@@ -207,11 +211,40 @@ func TestHistoryCleanupRemovesEmptyNoteDirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 	entries, err := os.ReadDir(filepath.Join(svc.baseDir, svc.vaultKey))
+	if os.IsNotExist(err) {
+		return
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(entries) != 0 {
 		t.Fatalf("diretório de nota vazio deveria sair: %+v", entries)
+	}
+}
+
+func TestHistoryCleanupCoversOtherVaults(t *testing.T) {
+	base := filepath.Join(t.TempDir(), "history")
+	rootA := t.TempDir()
+	rootB := t.TempDir()
+	svcA := newHistoryService(NewFileService(rootA), base)
+	svcB := newHistoryService(NewFileService(rootB), base)
+	noteB := filepath.Join(rootB, "Nota.md")
+
+	svcB.now = func() time.Time { return time.Now().Add(-48 * time.Hour) }
+	if err := svcB.Snapshot(noteB, "antiga"); err != nil {
+		t.Fatal(err)
+	}
+	svcA.now = time.Now
+	svcA.maxAge = time.Hour
+	if err := svcA.Cleanup(); err != nil {
+		t.Fatal(err)
+	}
+	versions, err := svcB.List(noteB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(versions) != 0 {
+		t.Fatalf("limpeza deveria alcançar outros cofres: %+v", versions)
 	}
 }
 

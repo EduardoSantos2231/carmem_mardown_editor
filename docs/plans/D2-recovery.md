@@ -50,7 +50,8 @@ Excluir sem medo e recuperar uma versão anterior sem sair do app.
 ## Decisões
 
 - retenção: ambos com teto — 50 versões e 5 MB por nota; limpeza global de
-  90 dias e 500 MB. Lixeira: 30 dias e 1 GB.
+  90 dias e 500 MB. Lixeira: 30 dias e 1 GB (teto suave: o item mais novo nunca
+  sai só por tamanho).
 - lixeira global com `vaultRoot` no metadata; a UI lista só o cofre atual.
 - restaurar nota cuja pasta original sumiu recria a pasta dentro do cofre.
 - conflito devolve `conflict` sem sobrescrever; a UI pede outro nome.
@@ -79,8 +80,8 @@ Excluir sem medo e recuperar uma versão anterior sem sair do app.
 ## Resultado da implementação
 
 - `services/trash.go`: lixeira em `~/.carmem/trash/<id>/{meta.json,data}`,
-  rename com fallback de cópia para outro volume, restore com conflito e
-  recriação de pasta-pai, limpeza 30 dias/1 GB.
+  rename com fallback de cópia atômica para outro volume, restore com conflito e
+  recriação de pasta-pai, limpeza 30 dias/1 GB com teto suave no item mais novo.
 - `services/history.go`: snapshots `.snap` 0600 em
   `~/.carmem/history/<vault>/<nota>/`, dedupe, retenção 50 versões/5 MB por nota
   e 90 dias/500 MB global.

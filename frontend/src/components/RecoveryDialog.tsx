@@ -229,6 +229,7 @@ export default function RecoveryDialog({
                   <button
                     type="button"
                     className="btn-ghost"
+                    aria-label={`Restaurar ${item.name}`}
                     disabled={busy}
                     onClick={() => void restore(item)}
                   >
@@ -265,6 +266,7 @@ export default function RecoveryDialog({
                     <button
                       type="button"
                       className="btn-primary"
+                      aria-label={`Restaurar versão de ${formatDate(version.savedAt)}`}
                       disabled={busy}
                       onClick={() => restoreVersion(version)}
                     >

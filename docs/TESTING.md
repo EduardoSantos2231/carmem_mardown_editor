@@ -35,7 +35,7 @@ cd ..
 wails build -tags webkit2_41
 ```
 
-Snapshot em 2026-12-12: 99 unitários frontend e 52 E2E Chromium; suíte Go verde; lint Go/frontend limpo; fuzz seeds e budgets verdes.
+Snapshot em 2026-12-12: 100 unitários frontend e 52 E2E Chromium; suíte Go verde; lint Go/frontend limpo; fuzz seeds e budgets verdes.
 
 Versões do lint: `golangci-lint` v2.15.0 (`golangci-lint-action@v9`);
 ESLint 9.39.5, `typescript-eslint` 8.75.0, `react-hooks` 5.2.0 e `jsx-a11y`

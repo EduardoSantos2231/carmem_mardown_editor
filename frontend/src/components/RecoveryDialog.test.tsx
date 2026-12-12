@@ -55,7 +55,7 @@ describe("RecoveryDialog", () => {
 
     const row = await screen.findByText("Nota.md");
     expect(row).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Restaurar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Restaurar Nota.md" }));
 
     await waitFor(() => expect(onRestored).toHaveBeenCalledWith(PATH));
     expect(onClose).toHaveBeenCalled();
@@ -69,7 +69,7 @@ describe("RecoveryDialog", () => {
     const { onRestored } = renderTrash();
 
     await screen.findByText("Nota.md");
-    await userEvent.click(screen.getByRole("button", { name: "Restaurar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Restaurar Nota.md" }));
 
     const input = await screen.findByRole("textbox");
     expect(input).toHaveValue("Nota (restaurado).md");
@@ -80,6 +80,22 @@ describe("RecoveryDialog", () => {
     );
     expect(fakeVault.files.get(PATH)).toBe("novo");
     expect(fakeVault.files.get("/vault/Nota (restaurado).md")).toBe("antigo");
+  });
+
+  it("mostra erro de restauração e permite tentar de novo", async () => {
+    fakeVault.reset({ [PATH]: "conteúdo" });
+    fakeVault.deletePath(PATH);
+    renderTrash();
+
+    await screen.findByText("Nota.md");
+    fakeVault.failTrashError = new Error("disco cheio");
+    await userEvent.click(screen.getByRole("button", { name: "Restaurar Nota.md" }));
+    expect(await screen.findByText("Não foi possível restaurar")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "OK" }));
+    fakeVault.failTrashError = null;
+    await userEvent.click(screen.getByRole("button", { name: "Restaurar Nota.md" }));
+    await waitFor(() => expect(fakeVault.files.get(PATH)).toBe("conteúdo"));
   });
 
   it("mostra lixeira vazia", async () => {
@@ -118,7 +134,7 @@ describe("RecoveryDialog", () => {
     );
 
     await userEvent.click(
-      screen.getAllByRole("button", { name: "Restaurar" })[1]
+      screen.getAllByRole("button", { name: /^Restaurar versão de/ })[1]
     );
     await userEvent.click(screen.getByRole("button", { name: "Confirmar" }));
 

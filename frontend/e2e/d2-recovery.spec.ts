@@ -26,7 +26,8 @@ async function openTrash(page: Page) {
 async function restoreFirstTrashItem(page: Page) {
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Restaurar", exact: true })
+    .getByRole("button", { name: /^Restaurar / })
+    .first()
     .click();
 }
 
@@ -107,6 +108,13 @@ test("restaura uma versão anterior pelo histórico", async ({ page }) => {
     )
     .toBe(true);
 
+  // A nota não está aberta: restaurar precisa abrir a aba pelo caminho novo.
+  await editor.click();
+  await page.keyboard.press("Control+w");
+  await expect(
+    page.locator('[data-tab-path="/vault/Bem-vindo.md"]')
+  ).toHaveCount(0);
+
   await page.locator(".tree-row", { hasText: "Bem-vindo.md" }).click({ button: "right" });
   await page.getByRole("menuitem", { name: "Histórico" }).click();
   await expect(page.getByRole("dialog")).toContainText("Histórico");
@@ -116,7 +124,7 @@ test("restaura uma versão anterior pelo histórico", async ({ page }) => {
   await rows.last().getByRole("button", { name: "Ver", exact: true }).click();
   await expect(page.locator(".recovery-preview")).toContainText("V1");
 
-  await rows.last().getByRole("button", { name: "Restaurar", exact: true }).click();
+  await rows.last().getByRole("button", { name: /^Restaurar versão de/ }).click();
   await page.getByRole("button", { name: "Confirmar", exact: true }).click();
 
   await expect

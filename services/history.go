@@ -144,13 +144,13 @@ func (s *HistoryService) Read(itemPath, id string) (string, error) {
 	return string(data), nil
 }
 
-// Cleanup remove versões antigas e aplica o teto global de bytes.
+// Cleanup remove versões antigas e aplica o teto global de bytes em todos os
+// cofres guardados no histórico.
 func (s *HistoryService) Cleanup() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	vaultDir := filepath.Join(s.baseDir, s.vaultKey)
-	entries, err := os.ReadDir(vaultDir)
+	vaultEntries, err := os.ReadDir(s.baseDir)
 	if os.IsNotExist(err) {
 		return nil
 	}
@@ -164,28 +164,39 @@ func (s *HistoryService) Cleanup() error {
 	}
 	var all []versionFile
 	now := s.now()
-	for _, entry := range entries {
-		if !entry.IsDir() {
+	for _, vaultEntry := range vaultEntries {
+		if !vaultEntry.IsDir() {
 			continue
 		}
-		dir := filepath.Join(vaultDir, entry.Name())
-		versions, err := listHistoryVersions(dir)
+		vaultDir := filepath.Join(s.baseDir, vaultEntry.Name())
+		noteEntries, err := os.ReadDir(vaultDir)
 		if err != nil {
 			continue
 		}
-		remaining := 0
-		for _, version := range versions {
-			p := filepath.Join(dir, version.ID+".snap")
-			if s.maxAge > 0 && now.Sub(version.SavedAt) > s.maxAge {
-				_ = os.Remove(p)
+		for _, noteEntry := range noteEntries {
+			if !noteEntry.IsDir() {
 				continue
 			}
-			all = append(all, versionFile{path: p, version: version})
-			remaining++
+			dir := filepath.Join(vaultDir, noteEntry.Name())
+			versions, err := listHistoryVersions(dir)
+			if err != nil {
+				continue
+			}
+			remaining := 0
+			for _, version := range versions {
+				p := filepath.Join(dir, version.ID+".snap")
+				if s.maxAge > 0 && now.Sub(version.SavedAt) > s.maxAge {
+					_ = os.Remove(p)
+					continue
+				}
+				all = append(all, versionFile{path: p, version: version})
+				remaining++
+			}
+			if remaining == 0 {
+				_ = os.Remove(dir)
+			}
 		}
-		if remaining == 0 {
-			_ = os.Remove(dir)
-		}
+		_ = os.Remove(vaultDir)
 	}
 
 	var total int64
@@ -266,7 +277,7 @@ func listHistoryVersions(dir string) ([]HistoryVersion, error) {
 
 	versions := make([]HistoryVersion, 0, len(entries))
 	for _, entry := range entries {
-		if entry.IsDir() {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".snap") {
 			continue
 		}
 		id := strings.TrimSuffix(entry.Name(), ".snap")

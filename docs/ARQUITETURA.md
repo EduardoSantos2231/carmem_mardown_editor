@@ -122,9 +122,10 @@ timeout; evento perdido pode ser reemitido.
 
 - `~/.carmem/trash/<id>/` guarda `meta.json` (path relativo, cofre, data, tipo)
   e `data/` com o item. A lixeira é global; a UI lista só o cofre atual.
-- Excluir usa rename e, se o volume for outro, copia antes de remover a origem.
-  Restaurar recusa sobrescrever, devolve conflito para a UI pedir outro nome e
-  recria a pasta-pai ausente. Limpeza: 30 dias e 1 GB.
+- Excluir usa rename e, se o volume for outro, copia para um temporário e só
+  publica com rename. Restaurar recusa sobrescrever, devolve conflito para a UI
+  pedir outro nome e recria a pasta-pai ausente. Limpeza: 30 dias e 1 GB (teto
+  suave: o item mais novo não sai só por tamanho).
 - `~/.carmem/history/<vault>/<nota>/` guarda snapshots `.snap` 0600. O snapshot
   é criado só depois do save confirmado, ignora conteúdo idêntico ao anterior e
   a falha de histórico não derruba o save.

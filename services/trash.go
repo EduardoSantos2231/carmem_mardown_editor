@@ -283,9 +283,12 @@ func (s *TrashService) cleanupLocked() error {
 	})
 
 	now := s.now()
-	for _, it := range items {
+	for i, it := range items {
 		tooOld := s.maxAge > 0 && now.Sub(it.meta.DeletedAt) > s.maxAge
-		tooBig := s.maxBytes > 0 && total > s.maxBytes
+		// O teto de bytes é suave: o item mais novo nunca sai só por tamanho,
+		// senão a exclusão que acabou de acontecer viraria apagamento definitivo.
+		newest := i == len(items)-1
+		tooBig := !newest && s.maxBytes > 0 && total > s.maxBytes
 		if !tooOld && !tooBig {
 			continue
 		}
@@ -348,9 +351,19 @@ func (s *TrashService) movePath(src, dst string) error {
 	if err := s.rename(src, dst); err == nil {
 		return nil
 	}
-	// Volumes diferentes: copia primeiro, só remove a origem depois do sucesso.
-	if err := copyPath(src, dst); err != nil {
-		_ = os.RemoveAll(dst)
+	// Volumes diferentes: copia para um temporário ignorado pela árvore e só
+	// publica com rename; uma queda no meio não deixa item truncado.
+	id, err := newRecoveryID(s.now)
+	if err != nil {
+		return err
+	}
+	tmp := filepath.Join(filepath.Dir(dst), ".carmem-tmp-"+filepath.Base(dst)+"-"+id)
+	if err := copyPath(src, tmp); err != nil {
+		_ = os.RemoveAll(tmp)
+		return err
+	}
+	if err := s.rename(tmp, dst); err != nil {
+		_ = os.RemoveAll(tmp)
 		return err
 	}
 	if err := os.RemoveAll(src); err != nil {

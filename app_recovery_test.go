@@ -10,7 +10,9 @@ import (
 
 func newRecoveryTestApp(t *testing.T) (*App, string) {
 	t.Helper()
-	t.Setenv("HOME", t.TempDir())
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
 	root := t.TempDir()
 	fileSvc := services.NewFileService(root)
 	app := &App{

@@ -96,7 +96,8 @@ Física d3-force com mola, repulsão, colisão e gravidade.
   sobrescrever. Nota cuja pasta sumiu volta recriando a pasta original.
 - Menu da nota → Histórico: listar versões, pré-visualizar e restaurar. A versão
   restaurada entra no buffer e é gravada pelo autosave normal.
-- Retenção: lixeira 30 dias/1 GB; histórico 50 versões e 5 MB por nota.
+- Retenção: lixeira 30 dias/1 GB (teto suave no item mais novo); histórico 50
+  versões e 5 MB por nota.
 
 ## Painel direito
 

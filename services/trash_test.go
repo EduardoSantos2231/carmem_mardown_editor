@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -59,6 +60,15 @@ func TestTrashMoveAndRestoreNote(t *testing.T) {
 	}
 	if items[0].DeletedAt.IsZero() {
 		t.Fatal("data da exclusão não preenchida")
+	}
+	if runtime.GOOS != "windows" {
+		itemDir := filepath.Join(svc.trashDir, items[0].ID)
+		if info, err := os.Stat(itemDir); err != nil || info.Mode().Perm() != 0700 {
+			t.Fatalf("item da lixeira deveria ser 0700: %v %v", info, err)
+		}
+		if info, err := os.Stat(filepath.Join(itemDir, "meta.json")); err != nil || info.Mode().Perm() != 0600 {
+			t.Fatalf("metadata deveria ser 0600: %v %v", info, err)
+		}
 	}
 
 	result, err := svc.Restore(items[0].ID, "")
@@ -272,15 +282,33 @@ func TestTrashCleanupByAgeAndSize(t *testing.T) {
 		t.Fatalf("limpeza por idade: %+v", items)
 	}
 
-	// tamanho: com teto menor que o item mais novo, ele também sai
+	// tamanho: teto suave, o item mais novo nunca sai só por tamanho
 	svc.maxAge = 1000 * time.Hour
 	svc.maxBytes = 1
 	if err := svc.Cleanup(); err != nil {
 		t.Fatal(err)
 	}
 	items, _ = svc.List()
-	if len(items) != 0 {
-		t.Fatalf("limpeza por tamanho: %+v", items)
+	if len(items) != 1 || items[0].Name != "C.md" {
+		t.Fatalf("item mais novo não pode sair só por tamanho: %+v", items)
+	}
+}
+
+func TestTrashOversizedItemStaysAfterMove(t *testing.T) {
+	svc, _, root := newTestTrash(t)
+	svc.maxBytes = 1
+	note := filepath.Join(root, "Grande.md")
+	writeTestFile(t, note, strings.Repeat("x", 256))
+
+	if err := svc.Move(note); err != nil {
+		t.Fatal(err)
+	}
+	items, err := svc.List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 || items[0].Name != "Grande.md" {
+		t.Fatalf("exclusão não pode apagar definitivamente o item recém-movido: %+v", items)
 	}
 }
 
@@ -312,7 +340,14 @@ func TestTrashCrossDeviceFallback(t *testing.T) {
 	svc, _, root := newTestTrash(t)
 	note := filepath.Join(root, "Nota.md")
 	writeTestFile(t, note, "conteúdo")
-	svc.rename = func(string, string) error { return errors.New("cross-device") }
+	calls := 0
+	svc.rename = func(src, dst string) error {
+		calls++
+		if calls == 1 {
+			return errors.New("cross-device")
+		}
+		return os.Rename(src, dst)
+	}
 
 	if err := svc.Move(note); err != nil {
 		t.Fatal(err)
