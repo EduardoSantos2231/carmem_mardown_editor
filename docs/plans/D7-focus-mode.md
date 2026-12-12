@@ -1,7 +1,7 @@
 # D7 — Focus mode
 
-Status: planned
-Owner/sessão: —
+Status: in_progress
+Owner/sessão: sessão D7
 Branch: `feat/d7-focus-mode`
 Base: `main`
 Depende de: D1
@@ -34,6 +34,13 @@ Criar um modo de escrita silencioso com metas e estatísticas básicas.
 - IA, export, temas novos;
 - metas por projeto/cofre;
 - estatísticas históricas em banco.
+
+## Decisões
+
+- meta = total de palavras da nota, padrão 500, editável no menu da Toolbar;
+- tempo de sessão começa ao entrar no foco e zera ao sair;
+- preferências persistidas: foco ativo e meta;
+- typewriter sempre ativo no foco.
 
 ## Sequência interna
 
