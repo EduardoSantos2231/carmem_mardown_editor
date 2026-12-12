@@ -1,7 +1,7 @@
 # D7 — Focus mode
 
-Status: review
-Owner/sessão: sessão D7
+Status: done
+Owner/sessão: —
 Branch: `feat/d7-focus-mode`
 Base: `main`
 Depende de: D1
@@ -58,12 +58,12 @@ Criar um modo de escrita silencioso com metas e estatísticas básicas.
 
 ## Aceite
 
-- [ ] focus mode não perde editor/aba;
-- [ ] typewriter não quebra seleção/IME;
-- [ ] contagem corresponde ao documento;
-- [ ] sair restaura layout anterior;
-- [ ] autosave/undo intactos;
-- [ ] suíte e Wails verdes.
+- [x] focus mode não perde editor/aba;
+- [x] typewriter não quebra seleção/IME;
+- [x] contagem corresponde ao documento;
+- [x] sair restaura layout anterior;
+- [x] autosave/undo intactos;
+- [x] suíte e Wails verdes.
 
 ## Riscos
 
@@ -71,5 +71,5 @@ Criar um modo de escrita silencioso com metas e estatísticas básicas.
 - typewriter brigar com scroll do CodeMirror; testar;
 - contagem em notas grandes; debounce.
 
-Revisão: APPROVED em 2026-12-12 (subagente limpo, read-only); merge local
-aguardando a D2 pela ordem da Wave 2. Gate em [`README.md`](README.md).
+Revisão: APPROVED em 2026-12-12 (subagente limpo, read-only). Mergeada na
+`main` em 2026-12-12 (PR #17), depois da D2. Gate em [`README.md`](README.md).

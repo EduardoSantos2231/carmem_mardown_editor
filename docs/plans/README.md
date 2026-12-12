@@ -26,12 +26,12 @@ Roadmap: [`../ROADMAP.md`](../ROADMAP.md)
 |---|---|---|---|---|---|
 | D0 | Docs | AGENTS, ROADMAP, TESTING, plans, limpeza | done | — | [D0](D0-docs.md) |
 | D1 | Confiabilidade do cofre | watcher/conflito + compatibilidade de cofre | done | D19 | [D1](D1-trust.md) |
-| D2 | Recuperação | W2-05 lixeira + W2-06 histórico | review | D1 | [D2](D2-recovery.md) |
+| D2 | Recuperação | W2-05 lixeira + W2-06 histórico | done | D1 | [D2](D2-recovery.md) |
 | D3 | Busca e contexto | W2-03 busca + W4-01 backlinks + W4-02 saúde | planned | D2, D7 | [D3](D3-vault-intelligence.md) |
 | D4 | Grafo em escala | G1b overview/LOD/worker + W4-03 grafo local | planned | D3, D6 | [D4](D4-graph-scale.md) |
 | D5 | Ações da sidebar | W1-02 copiar + W1-03 mover | planned | D2 | [D5](D5-sidebar-actions.md) |
 | D6 | Cofre completo | W2-01 recentes + criar cofre | planned | D3, D5 | [D6](D6-vault-picker.md) |
-| D7 | Focus mode | W3-02 focus/typewriter/metas | review | D1 | [D7](D7-focus-mode.md) |
+| D7 | Focus mode | W3-02 focus/typewriter/metas | done | D1 | [D7](D7-focus-mode.md) |
 | D8 | Export | W3-04 HTML/PDF | planned | D4, D7 | [D8](D8-export.md) |
 | D9 | Modo leitura | W3-05 tipografia de revisão | planned | D8, D18 | [D9](D9-reading-mode.md) |
 | D10 | Focus trap | W1-04 modal | done | D19 | [D10](D10-focus-trap.md) |
@@ -103,7 +103,8 @@ gate. D1, D10 e D12 só começam depois dela.
 - D10 — Modal/UpdateAlert
 - D12 — CI e arquivos novos de fuzz/bench
 
-Wave 1 concluída em 2026-12-12. Wave 2 em andamento: D2 e D7.
+Wave 1 concluída em 2026-12-12. Wave 2 concluída em 2026-12-12: D2 e D7.
+Próxima wave: D3 e D5.
 
 ### Wave 2 — após D1
 

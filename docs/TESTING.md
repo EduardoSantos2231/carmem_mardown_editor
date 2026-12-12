@@ -35,7 +35,7 @@ cd ..
 wails build -tags webkit2_41
 ```
 
-Snapshot em 2026-12-12: 101 unitários frontend e 54 E2E Chromium; suíte Go verde; lint Go/frontend limpo; fuzz seeds e budgets verdes.
+Snapshot em 2026-12-12: 103 unitários frontend e 59 E2E Chromium; suíte Go verde; lint Go/frontend limpo; fuzz seeds e budgets verdes.
 
 Versões do lint: `golangci-lint` v2.15.0 (`golangci-lint-action@v9`);
 ESLint 9.39.5, `typescript-eslint` 8.75.0, `react-hooks` 5.2.0 e `jsx-a11y`
@@ -102,6 +102,8 @@ Todo backend passa por `frontend/src/lib/api.ts`. Componentes não importam
 - RecoveryDialog: lixeira, conflito de nome, prévia/restauração de versão,
   vazio, erro/retry e foco/Esc.
 - Modal/UpdateAlert: focus trap, Tab/Shift+Tab, Esc, restauração e stacking.
+- Focus mode: botão/atalho, `data-focus-mode`, persistência de foco/meta,
+  typewriter e contagem no StatusBar.
 
 ### E2E Chromium
 
@@ -123,6 +125,8 @@ Todo backend passa por `frontend/src/lib/api.ts`. Componentes não importam
 - D2: excluir/restaurar nota e pasta, conflito de nome, A07 após o debounce,
   restauração de versão com a nota aberta e fechada, guarda de save e
   erro/retry da lixeira.
+- D7: entrar/sair do foco restaurando o layout, Esc em overlays, typewriter,
+  contagem, meta editável e persistência; autosave segue funcionando.
 
 ## Alvos por entrega
 
@@ -134,7 +138,6 @@ Não tratar como cobertura atual.
 | D4 | LOD/overview/worker, filtros, caminho entre notas |
 | D5 | copiar link/caminho, mover nota e remap de aba |
 | D6 | recentes, criar cofre, cofre ausente |
-| D7 | focus mode, typewriter, metas/contagem |
 | D8 | export HTML/PDF, nome/path e conteúdo essencial |
 | D9 | modo leitura, tipografia, entrada/saída |
 | D11 | catálogo de atalhos e papel do Ctrl P |

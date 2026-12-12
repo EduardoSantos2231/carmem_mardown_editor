@@ -1,7 +1,7 @@
 # D2 — Recuperação
 
-Status: review
-Owner/sessão: sessão D2
+Status: done
+Owner/sessão: —
 Branch: `feat/d2-recovery`
 Base: `main`
 Depende de: D1

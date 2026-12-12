@@ -32,10 +32,20 @@ editável nos dois estados.
 | `Ctrl S` | Salvar agora |
 | `Ctrl K` | Busca por nome/caminho |
 | `Ctrl P` | Alternar preview/marcação |
+| `Ctrl Shift F` | Entrar/sair do modo foco |
 | `Ctrl Tab` / `Ctrl Shift Tab` | Próxima/anterior aba |
 | `Ctrl W` | Fechar aba |
 | `Ctrl 1..9` | Ir para aba |
 | `Ctrl +` / `Ctrl -` / `Ctrl 0` | Zoom |
+
+## Focus mode
+
+- Esconde sidebar, painel de contexto e tab bar sem desmontar o editor; sai com
+  Esc ou `Ctrl Shift F`, restaurando o layout anterior.
+- Typewriter mantém a linha do cursor centralizada.
+- Meta de palavras padrão de 500, editável no menu da Toolbar; no foco o
+  StatusBar mostra palavras/caracteres da nota, meta e tempo de sessão.
+- Foco, meta e preferência de layout persistem entre sessões.
 
 ## Autosave e abas
 

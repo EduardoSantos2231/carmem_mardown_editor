@@ -89,8 +89,8 @@ timeout; evento perdido pode ser reemitido.
 
 ## Estado e UI
 
-- Zustand: `useAppStore` (tema, abas, árvore, grafo, zoom) e `useErrorStore`
-  (banner).
+- Zustand: `useAppStore` (tema, abas, árvore, grafo, zoom, foco/meta) e
+  `useErrorStore` (banner).
 - Erros passam por `report-error.ts`: log local + banner; `logError` só loga.
 - `ErrorBoundary` no `main.tsx` evita tela branca.
 - Modais usam focus trap: Tab/Shift+Tab presos, Esc/scrim cancelam e o foco
@@ -98,6 +98,11 @@ timeout; evento perdido pode ser reemitido.
 - Log em `~/.carmem/carmem.log`, mutex, `0600`, rotação 1 MB, sem conteúdo.
 - Layout: sidebar/painel em rem; editor fluido; tab bar em rem.
 - Zoom altera `font-size` raiz, não `body.zoom`.
+- Focus mode usa `data-focus-mode` no `html`, setado pela Toolbar e estilizado
+  em `index.css`; sidebar, painel e tab bar somem sem desmontar o editor. Esc
+  sai, exceto com modal/paleta aberto. Typewriter centraliza a linha do cursor.
+- Meta de palavras (padrão 500) e foco persistem em `localStorage`; contagem e
+  tempo de sessão aparecem no StatusBar só no foco.
 - Tokens: componentes usam cores por tema; canvas e CodeMirror mantêm fallback
   hex para contextos sem CSS. Hairline 1px.
 
@@ -142,6 +147,6 @@ timeout; evento perdido pode ser reemitido.
 ## Limitações atuais
 
 - Sem busca full-text/tags/images/daily (D3/D13/D14/D15).
-- Sem export/reading/focus (D7-D9).
+- Sem export/reading (D8/D9).
 - Grafo sem LOD/overview (D4).
 - WebKit local não validado; CI cobre.

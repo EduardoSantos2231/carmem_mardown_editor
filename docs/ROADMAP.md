@@ -17,6 +17,7 @@ Já está na `main` local:
 - log local, banner de erro, `ErrorBoundary` e retry do grafo;
 - detecção de edição externa com conflito e compatibilidade de cofre real;
 - lixeira com restauração e histórico por nota com versões restauráveis;
+- focus mode com typewriter, meta, contagem e tempo de sessão;
 - README com screenshots.
 
 `main` local está à frente de `origin/main`. **Sem push até autorização.**
