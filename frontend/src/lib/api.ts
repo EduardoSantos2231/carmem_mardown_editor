@@ -48,6 +48,26 @@ export interface NoteConnections {
   outboundCount: number;
 }
 
+export interface TrashItem {
+  id: string;
+  name: string;
+  path: string;
+  isDir: boolean;
+  deletedAt: string;
+}
+
+export interface RestoreResult {
+  restored: boolean;
+  conflict: boolean;
+  path: string;
+}
+
+export interface HistoryVersion {
+  id: string;
+  savedAt: string;
+  size: number;
+}
+
 export const GetConfig = go.GetConfig;
 export const SetTheme = go.SetTheme;
 export const ChooseDocumentsFolder = go.ChooseDocumentsFolder;
@@ -69,6 +89,18 @@ export const GetGraphStats = go.GetGraphStats as () => Promise<GraphStats>;
 export const GetNoteConnections = go.GetNoteConnections as (
   path: string
 ) => Promise<NoteConnections>;
+export const GetTrash = go.GetTrash as () => Promise<TrashItem[]>;
+export const RestoreFromTrash = go.RestoreFromTrash as (
+  id: string,
+  name: string
+) => Promise<RestoreResult>;
+export const GetHistory = go.GetHistory as (
+  path: string
+) => Promise<HistoryVersion[]>;
+export const ReadHistoryVersion = go.ReadHistoryVersion as (
+  path: string,
+  id: string
+) => Promise<string>;
 export const AbortClose = go.AbortClose;
 export const ConfirmClose = go.ConfirmClose;
 export const LogError = go.LogError;

@@ -1,5 +1,11 @@
 import type { FileNode } from "@/types";
-import type { GraphData, GraphNode } from "@/lib/api";
+import type {
+  GraphData,
+  GraphNode,
+  HistoryVersion,
+  RestoreResult,
+  TrashItem,
+} from "@/lib/api";
 
 const ROOT = "/vault";
 
@@ -29,6 +35,19 @@ const DEFAULT_SEED: Record<string, string> = {
 
 export interface FakeWrite {
   path: string;
+  content: string;
+}
+
+interface FakeTrashEntry {
+  item: TrashItem;
+  originalPath: string;
+  content?: string;
+  dirs?: string[];
+  files?: Map<string, string>;
+}
+
+interface FakeHistoryEntry {
+  version: HistoryVersion;
   content: string;
 }
 
@@ -62,6 +81,11 @@ export class FakeVault {
   treeReads = 0;
   quitCalls = 0;
   abortCalls = 0;
+  trash: TrashItem[] = [];
+  history = new Map<string, FakeHistoryEntry[]>();
+  private trashStore = new Map<string, FakeTrashEntry>();
+  private trashCounter = 0;
+  private historyCounter = 0;
 
   failWriteError: Error | null = null;
   failReadError: Error | null = null;
@@ -69,6 +93,8 @@ export class FakeVault {
   failRenameError: Error | null = null;
   failTreeError: Error | null = null;
   failGraphError: Error | null = null;
+  failTrashError: Error | null = null;
+  failHistoryError: Error | null = null;
 
   private events = new Map<
     string,
@@ -84,12 +110,19 @@ export class FakeVault {
     this.treeReads = 0;
     this.quitCalls = 0;
     this.abortCalls = 0;
+    this.trash = [];
+    this.history = new Map();
+    this.trashStore = new Map();
+    this.trashCounter = 0;
+    this.historyCounter = 0;
     this.failWriteError = null;
     this.failReadError = null;
     this.failDeleteError = null;
     this.failRenameError = null;
     this.failTreeError = null;
     this.failGraphError = null;
+    this.failTrashError = null;
+    this.failHistoryError = null;
     this.events.clear();
     for (const path of this.files.keys()) this.ensureParents(path);
   }
@@ -180,19 +213,124 @@ export class FakeVault {
     this.files.set(path, content);
     this.ensureParents(path);
     this.writes.push({ path, content });
+    this.recordHistory(path, content);
   }
 
   deletePath(path: string) {
     if (this.failDeleteError) throw this.failDeleteError;
-    if (this.files.delete(path)) return;
+
+    if (this.files.has(path)) {
+      const content = this.files.get(path) ?? "";
+      this.files.delete(path);
+      this.addTrash(path, false, content);
+      return;
+    }
     if (!this.dirs.has(path)) throw new Error("arquivo não encontrado");
-    this.dirs.delete(path);
-    for (const key of [...this.files.keys()]) {
-      if (key.startsWith(path + "/")) this.files.delete(key);
+
+    const dirs = [...this.dirs].filter(
+      (dir) => dir === path || dir.startsWith(path + "/")
+    );
+    const files = new Map(
+      [...this.files.entries()].filter(([file]) => file.startsWith(path + "/"))
+    );
+    for (const dir of dirs) this.dirs.delete(dir);
+    for (const file of files.keys()) this.files.delete(file);
+    this.addTrash(path, true, undefined, dirs, files);
+  }
+
+  private addTrash(
+    path: string,
+    isDir: boolean,
+    content?: string,
+    dirs?: string[],
+    files?: Map<string, string>
+  ) {
+    const item: TrashItem = {
+      id: `trash-${++this.trashCounter}`,
+      name: base(path),
+      path: this.relativePath(path),
+      isDir,
+      deletedAt: new Date().toISOString(),
+    };
+    this.trash = [item, ...this.trash];
+    this.trashStore.set(item.id, {
+      item,
+      originalPath: path,
+      content,
+      dirs,
+      files,
+    });
+  }
+
+  getTrash() {
+    if (this.failTrashError) throw this.failTrashError;
+    return this.trash.map((item) => ({ ...item }));
+  }
+
+  restoreFromTrash(id: string, name: string): RestoreResult {
+    if (this.failTrashError) throw this.failTrashError;
+    const entry = this.trashStore.get(id);
+    if (!entry) throw new Error("item da lixeira não encontrado");
+
+    const target = join(parentOf(entry.originalPath), name || entry.item.name);
+    if (this.files.has(target) || this.dirs.has(target)) {
+      return { restored: false, conflict: true, path: target };
     }
-    for (const key of [...this.dirs]) {
-      if (key.startsWith(path + "/")) this.dirs.delete(key);
+    this.ensureParents(target);
+
+    if (entry.item.isDir) {
+      for (const dir of entry.dirs ?? []) {
+        this.dirs.add(
+          dir === entry.originalPath
+            ? target
+            : target + dir.slice(entry.originalPath.length)
+        );
+      }
+      for (const [file, content] of entry.files ?? []) {
+        this.files.set(
+          target + file.slice(entry.originalPath.length),
+          content
+        );
+      }
+    } else {
+      this.files.set(target, entry.content ?? "");
     }
+
+    this.trash = this.trash.filter((item) => item.id !== id);
+    this.trashStore.delete(id);
+    return { restored: true, conflict: false, path: target };
+  }
+
+  getHistory(path: string): HistoryVersion[] {
+    if (this.failHistoryError) throw this.failHistoryError;
+    return (this.history.get(path) ?? []).map((entry) => ({
+      ...entry.version,
+    }));
+  }
+
+  readHistoryVersion(path: string, id: string): string {
+    if (this.failHistoryError) throw this.failHistoryError;
+    const entry = (this.history.get(path) ?? []).find(
+      (item) => item.version.id === id
+    );
+    if (!entry) throw new Error("versão não encontrada");
+    return entry.content;
+  }
+
+  private recordHistory(path: string, content: string) {
+    if (!path.toLowerCase().endsWith(".md")) return;
+    const list = this.history.get(path) ?? [];
+    if (list[0]?.content === content) return;
+    const version: HistoryVersion = {
+      id: `history-${++this.historyCounter}`,
+      savedAt: new Date().toISOString(),
+      size: new TextEncoder().encode(content).length,
+    };
+    this.history.set(path, [{ version, content }, ...list].slice(0, 50));
+  }
+
+  private relativePath(path: string) {
+    return path.startsWith(ROOT + "/") ? path.slice(ROOT.length + 1) : path;
   }
 
   rename(oldPath: string, newName: string) {

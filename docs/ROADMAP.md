@@ -16,6 +16,7 @@ Já está na `main` local:
 - seletor de cofre, sidebar minimizada só com toggle, layout fluido;
 - log local, banner de erro, `ErrorBoundary` e retry do grafo;
 - detecção de edição externa com conflito e compatibilidade de cofre real;
+- lixeira com restauração e histórico por nota com versões restauráveis;
 - README com screenshots.
 
 `main` local está à frente de `origin/main`. **Sem push até autorização.**

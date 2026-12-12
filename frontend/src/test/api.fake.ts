@@ -112,6 +112,16 @@ export const GetNoteConnections = async (
   path: string
 ): Promise<NoteConnections> => fakeVault.getNoteConnections(path);
 
+export const GetTrash = async () => fakeVault.getTrash();
+
+export const RestoreFromTrash = async (id: string, name: string) =>
+  fakeVault.restoreFromTrash(id, name);
+
+export const GetHistory = async (path: string) => fakeVault.getHistory(path);
+
+export const ReadHistoryVersion = async (path: string, id: string) =>
+  fakeVault.readHistoryVersion(path, id);
+
 export const AbortClose = async () => {
   fakeVault.abortCalls += 1;
 };

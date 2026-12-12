@@ -24,6 +24,8 @@ type App struct {
 	graphSvc    *services.GraphService
 	logger      *services.Logger
 	watcher     *services.Watcher
+	trashSvc    *services.TrashService
+	historySvc  *services.HistoryService
 	readyToQuit atomic.Bool
 }
 
@@ -77,7 +79,49 @@ func (a *App) startup(ctx context.Context) {
 	a.updateSvc = services.NewUpdateService(version)
 	a.linkSvc = services.NewLinkService(a.configSvc.GetDocumentsPath(), a.fileSvc)
 	a.graphSvc = services.NewGraphService(a.fileSvc)
+	a.startRecoveryServices()
 	a.startWatcher(a.configSvc.GetDocumentsPath())
+}
+
+// startRecoveryServices recria lixeira/histórico para a raiz atual e roda a
+// limpeza. Falha aqui não impede o app de abrir; só a recuperação fica off.
+func (a *App) startRecoveryServices() {
+	a.trashSvc = nil
+	a.historySvc = nil
+	if a.fileSvc == nil {
+		return
+	}
+	if trash, err := services.NewTrashService(a.fileSvc); err != nil {
+		a.logBackground("trash", err)
+	} else {
+		a.trashSvc = trash
+		if err := trash.Cleanup(); err != nil {
+			a.logBackground("trash-cleanup", err)
+		}
+	}
+	if history, err := services.NewHistoryService(a.fileSvc); err != nil {
+		a.logBackground("history", err)
+	} else {
+		a.historySvc = history
+		if err := history.Cleanup(); err != nil {
+			a.logBackground("history-cleanup", err)
+		}
+	}
+}
+
+func (a *App) logBackground(source string, err error) {
+	if a.logger != nil {
+		_ = a.logger.Log("ERROR", source, err.Error())
+	}
+}
+
+func (a *App) snapshotHistory(path, content string) {
+	if a.historySvc == nil {
+		return
+	}
+	if err := a.historySvc.Snapshot(path, content); err != nil {
+		a.logBackground("history-snapshot", err)
+	}
 }
 
 func (a *App) startWatcher(root string) {
@@ -203,6 +247,7 @@ func (a *App) SetDocumentsFolder(path string) error {
 	a.fileSvc = fileSvc
 	a.linkSvc = services.NewLinkService(abs, fileSvc)
 	a.graphSvc = services.NewGraphService(fileSvc)
+	a.startRecoveryServices()
 	a.startWatcher(abs)
 	return nil
 }
@@ -252,6 +297,7 @@ func (a *App) WriteFile(path, content string) error {
 	if watcher != nil {
 		watcher.MarkWritten(path, content)
 	}
+	a.snapshotHistory(path, content)
 	// O índice acompanha o save sem varrer o cofre de novo. Se a atualização
 	// falhar, a próxima consulta reconstrói.
 	if err := a.graphSvc.UpdateFile(path); err != nil {
@@ -289,6 +335,7 @@ func (a *App) WriteFileIfUnchanged(path, content, expected string) (WriteResult,
 	if watcher != nil {
 		watcher.MarkWritten(path, content)
 	}
+	a.snapshotHistory(path, content)
 	if err := a.graphSvc.UpdateFile(path); err != nil {
 		a.graphSvc.Invalidate()
 	}
@@ -298,10 +345,13 @@ func (a *App) WriteFileIfUnchanged(path, content, expected string) (WriteResult,
 func (a *App) Delete(path string) error {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
+	if a.trashSvc == nil {
+		return errors.New("lixeira indisponível")
+	}
 	a.graphSvc.Invalidate()
 	finish := a.beginWatcherMutation()
 	defer finish()
-	return a.fileSvc.Delete(path)
+	return a.trashSvc.Move(path)
 }
 
 func (a *App) Rename(oldPath, newName string) (RenameResult, error) {
@@ -337,6 +387,47 @@ func (a *App) FileExists(path string) bool {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
 	return a.fileSvc.FileExists(path)
+}
+
+// GetTrash lista somente itens do cofre atual.
+func (a *App) GetTrash() ([]services.TrashItem, error) {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	if a.trashSvc == nil {
+		return nil, errors.New("lixeira indisponível")
+	}
+	return a.trashSvc.List()
+}
+
+// RestoreFromTrash devolve o item ao cofre; nome vazio mantém o original.
+func (a *App) RestoreFromTrash(id, name string) (services.RestoreResult, error) {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	if a.trashSvc == nil {
+		return services.RestoreResult{}, errors.New("lixeira indisponível")
+	}
+	a.graphSvc.Invalidate()
+	finish := a.beginWatcherMutation()
+	defer finish()
+	return a.trashSvc.Restore(id, name)
+}
+
+func (a *App) GetHistory(path string) ([]services.HistoryVersion, error) {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	if a.historySvc == nil {
+		return nil, errors.New("histórico indisponível")
+	}
+	return a.historySvc.List(path)
+}
+
+func (a *App) ReadHistoryVersion(path, id string) (string, error) {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	if a.historySvc == nil {
+		return "", errors.New("histórico indisponível")
+	}
+	return a.historySvc.Read(path, id)
 }
 
 // beforeClose segura o fechamento para o frontend salvar o que estiver

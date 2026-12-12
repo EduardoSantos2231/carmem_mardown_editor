@@ -82,11 +82,23 @@ Física d3-force com mola, repulsão, colisão e gravidade.
 
 - 16.25rem expandida ↔ 3.5rem minimizada; minimizada mostra só o toggle.
 - Clique seleciona; segundo clique desmarca; caret expande sem trocar seleção.
-- Menu de contexto: Abrir, Duplicar, Renomear, Excluir; copiar link e mover
+- Menu de contexto: Abrir, Duplicar, Histórico, Renomear, Excluir; copiar link e mover
   entram em D5.
 - Rodapé: Nova nota e Nova pasta; destino é a pasta selecionada ou a raiz.
 - Drag/drop move arquivos/pastas e recusa destino existente.
 - Abrir cofre pelo menu; recentes/criar cofre em D6.
+
+## Recuperação
+
+- Excluir move a nota ou pasta para a lixeira local, com data e caminho de
+  origem; o primeiro clique não apaga definitivamente.
+- Menu da sidebar → Lixeira (ou rodapé): listar, restaurar e resolver conflito
+  de nome sem sobrescrever. Nota cuja pasta sumiu volta recriando a pasta
+  original.
+- Menu da nota → Histórico: listar versões, pré-visualizar e restaurar. A versão
+  restaurada entra no buffer e é gravada pelo autosave normal.
+- Retenção: lixeira 30 dias/1 GB (teto suave no item mais novo); histórico 50
+  versões e 5 MB por nota.
 
 ## Painel direito
 
@@ -121,7 +133,7 @@ A pasta de documentos é criada na primeira execução e pode ser symlink.
 
 ## Limitações
 
-- Sem imagens, lixeira, histórico, busca full-text, tags ou daily notes ainda.
+- Sem imagens, busca full-text, tags ou daily notes ainda.
 - Canvas acima de 800 nós sem arraste.
 - Grafo truncado em 5k/20k até D4.
 - Ícones em px fixo não acompanham o zoom.
