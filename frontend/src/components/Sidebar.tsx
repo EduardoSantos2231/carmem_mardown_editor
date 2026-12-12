@@ -7,7 +7,7 @@ import * as go from "@/lib/api";
 import type { FileNode } from "@/types";
 import { noteFileName } from "@/lib/note-name";
 import { clearError, logError, reportError } from "@/lib/report-error";
-import { clearAutosaveStatus, ensureSaved, cancelTabSavesUnder, rememberLinkSignature } from "@/hooks/useAutosave";
+import { clearAutosaveStatus, ensureSaved, cancelTabSavesUnder, rememberDiskContent, rememberLinkSignature } from "@/hooks/useAutosave";
 import {
   closeAllTabs,
   closeTabsUnder,
@@ -601,6 +601,7 @@ async function reloadOpenTabsFromDisk() {
       const disk = await go.ReadFile(path);
       if (disk !== getTabContent(path)) {
         rememberLinkSignature(path, disk);
+        rememberDiskContent(path, disk);
         reloadTab(path, disk);
       }
     } catch (err) {
@@ -625,6 +626,7 @@ export async function openNode(node: FileNode) {
     if (!tabExists(node.path)) {
       const content = await go.ReadFile(node.path);
       rememberLinkSignature(node.path, content);
+      rememberDiskContent(node.path, content);
       openTab(node.path, node.name, content);
     } else {
       openTab(node.path, node.name, "");

@@ -15,6 +15,7 @@ Já está na `main` local:
 - índice direcionado, grafo com setas, hover, recorte de 5k/20k e busca por nome;
 - seletor de cofre, sidebar minimizada só com toggle, layout fluido;
 - log local, banner de erro, `ErrorBoundary` e retry do grafo;
+- detecção de edição externa com conflito e compatibilidade de cofre real;
 - README com screenshots.
 
 `main` local está à frente de `origin/main`. **Sem push até autorização.**

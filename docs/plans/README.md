@@ -25,7 +25,7 @@ Roadmap: [`../ROADMAP.md`](../ROADMAP.md)
 | ID | Entrega | Contém | Status | Depende | Plano |
 |---|---|---|---|---|---|
 | D0 | Docs | AGENTS, ROADMAP, TESTING, plans, limpeza | done | — | [D0](D0-docs.md) |
-| D1 | Confiabilidade do cofre | watcher/conflito + compatibilidade de cofre | planned | D19 | [D1](D1-trust.md) |
+| D1 | Confiabilidade do cofre | watcher/conflito + compatibilidade de cofre | done | D19 | [D1](D1-trust.md) |
 | D2 | Recuperação | W2-05 lixeira + W2-06 histórico | planned | D1 | [D2](D2-recovery.md) |
 | D3 | Busca e contexto | W2-03 busca + W4-01 backlinks + W4-02 saúde | planned | D2, D7 | [D3](D3-vault-intelligence.md) |
 | D4 | Grafo em escala | G1b overview/LOD/worker + W4-03 grafo local | planned | D3, D6 | [D4](D4-graph-scale.md) |
@@ -34,9 +34,9 @@ Roadmap: [`../ROADMAP.md`](../ROADMAP.md)
 | D7 | Focus mode | W3-02 focus/typewriter/metas | planned | D1 | [D7](D7-focus-mode.md) |
 | D8 | Export | W3-04 HTML/PDF | planned | D4, D7 | [D8](D8-export.md) |
 | D9 | Modo leitura | W3-05 tipografia de revisão | planned | D8, D18 | [D9](D9-reading-mode.md) |
-| D10 | Focus trap | W1-04 modal | planned | D19 | [D10](D10-focus-trap.md) |
+| D10 | Focus trap | W1-04 modal | done | D19 | [D10](D10-focus-trap.md) |
 | D11 | Ajuda de atalhos | W1-06 | planned | D6, D9 | [D11](D11-shortcut-help.md) |
-| D12 | CI, fuzz e bench | F0-07 | planned | D19 | [D12](D12-ci-quality.md) |
+| D12 | CI, fuzz e bench | F0-07 | done | D19 | [D12](D12-ci-quality.md) |
 | D13 | Tags e properties | W4-04 | backlog | D3, D4, D18 | [backlog](BACKLOG.md#d13--tags-e-properties) |
 | D14 | Imagens | W3-03 | backlog | D2 | [backlog](BACKLOG.md#d14--imagens) |
 | D15 | Daily e captura | W4-05 | backlog | D6 | [backlog](BACKLOG.md#d15--daily-templates-e-captura) |
@@ -103,7 +103,7 @@ gate. D1, D10 e D12 só começam depois dela.
 - D10 — Modal/UpdateAlert
 - D12 — CI e arquivos novos de fuzz/bench
 
-D18 foi concluída em 2026-12-08.
+Wave 1 concluída em 2026-12-12. Próxima wave: D2 e D7.
 
 ### Wave 2 — após D1
 

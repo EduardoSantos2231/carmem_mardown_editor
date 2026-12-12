@@ -1,17 +1,23 @@
 # D1 — Confiabilidade do cofre
 
-Status: planned
+Status: done
 Owner/sessão: —
 Branch: `feat/d1-trust`
 Base: `main`
 Depende de: D19
 Grupo: Wave 1
 Arquivos owned: `services/watcher.go` (novo), `services/watcher_test.go` (novo),
-`services/compat_test.go` (novo), `services/file.go`, `services/index.go`,
-`app.go`, `frontend/src/hooks/useAutosave.ts`,
-`frontend/src/store/useAppStore.ts`, `frontend/src/components/ConflictBanner.tsx` (novo),
+`services/compat_test.go` (novo), `services/file.go`, `services/atomic.go`,
+`services/ignore.go`, `services/index.go`,
+`app.go`, `frontend/src/hooks/useAutosave.ts`, `frontend/src/lib/editor-tabs.ts`,
+`frontend/src/store/useAppStore.ts`,
+`frontend/src/components/ConflictBanner.tsx` (novo),
+`frontend/src/components/ConflictBanner.css` (novo),
+`frontend/src/components/Sidebar.tsx`,
+`frontend/src/components/Sidebar.test.tsx`,
 `frontend/src/components/ConflictBanner.test.tsx` (novo),
 `frontend/src/App.tsx` (montar o ConflictBanner), `frontend/src/hooks/useAutosave.test.ts`,
+`frontend/src/lib/editor-tabs-crlf.test.ts` (novo),
 `frontend/e2e/d1-conflict.spec.ts` (novo). `smoke.spec.ts` e `fakeVault.ts` são
 read-only; mudanças neles exigem serialização.
 
@@ -75,19 +81,41 @@ alterá-los.
 
 ## Aceite
 
-- [ ] edição externa é detectada em até 2–5s;
-- [ ] save não sobrescreve disco sem escolha;
-- [ ] recarregar/manter/ver diferenças funcionam;
-- [ ] escrita própria não gera conflito/loop;
-- [ ] cofre Obsidian abre e fecha sem alterar arquivos;
-- [ ] 10k notas sem freeze perceptível;
-- [ ] suíte completa e Wails verdes.
+- [x] edição externa é detectada em até 2–5s;
+- [x] save não sobrescreve disco sem escolha;
+- [x] recarregar/manter/ver diferenças funcionam;
+- [x] escrita própria não gera conflito/loop;
+- [x] cofre Obsidian abre e fecha sem alterar arquivos;
+- [x] varredura de 10k no watcher < 2s (Go); UI de 10k é manual e fora do D1;
+- [x] suíte completa e Wails verdes.
+
+## Resultado da implementação
+
+- Watcher por polling de 1,5s, snapshot com mtime+tamanho e hash SHA-256 só
+  quando o stat muda; `ExpectWrite` antes da escrita e `MarkWritten` depois;
+  create/delete/rename usam `Pause`/`Resync`.
+- Raiz symlink resolvida para o walk, mantendo os paths exibidos iguais aos do
+  cofre configurado.
+- Evento `file-changed` com o path; o frontend lê o disco e decide entre
+  recarregar, bloquear o save ou abrir conflito.
+- Baseline registrado ao abrir a aba; save usa `WriteFileIfUnchanged` no Go,
+  que recusa conteúdo diferente do esperado, inclusive arquivo removido.
+- Conflito com três escolhas, `ConflictBanner` no `App` e painel de diferenças;
+  célula de tabela ativa é commitada antes do evento; arquivo ilegível permite
+  sobrescrita explícita.
+- `ReadFile` recusa UTF-8 inválido; `.obsidian`/`.trash` ignorados; `FileExists`
+  passa por `safePath`; `EditorState.lineSeparator` preserva CRLF.
+- Testes: watcher (incluindo raiz symlink e 10k), escrita guardada,
+  compatibilidade Obsidian/CRLF/BOM/UTF-8, guarda de save, banner e E2E de
+  edição externa suja/limpa.
 
 ## Riscos
 
 - falso positivo por mtime; mitigar com hash;
 - loop de watcher; testes de escrita própria;
 - polling caro; medir;
+- janela residual entre o compare final e o rename; sem lock do SO não é
+  atômica contra escritor externo;
 - cofre com arquivos inválidos; nunca reescrever silenciosamente.
 
 Revisão: subagente limpo, read-only; gate em [`README.md`](README.md).

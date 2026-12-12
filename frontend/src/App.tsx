@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useAppStore } from "@/store/useAppStore";
 import { loadZoomLevel, applyZoom } from "@/hooks/useZoom";
-import { initAutosaveStatus, initCloseGuard } from "@/hooks/useAutosave";
+import { initAutosaveStatus, initCloseGuard, initExternalChanges } from "@/hooks/useAutosave";
 import { setupKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import Sidebar, { loadFileTree, initSidebar } from "@/components/Sidebar";
 import Toolbar, { initContextPanel } from "@/components/Toolbar";
@@ -13,6 +13,7 @@ import SearchPalette from "@/components/SearchPalette";
 import UpdateAlert from "@/components/UpdateAlert";
 import StatusBar from "@/components/StatusBar";
 import ErrorBanner from "@/components/ErrorBanner";
+import ConflictBanner from "@/components/ConflictBanner";
 import Modal from "@/components/ui/Modal";
 import * as go from "@/lib/api";
 import { reportError } from "@/lib/report-error";
@@ -36,6 +37,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <ErrorBanner />
+      <ConflictBanner />
       <div className="app-body">
         <Sidebar />
         <div id="main" className="main-col">
@@ -65,6 +67,7 @@ async function init() {
     initContextPanel();
     initAutosaveStatus();
     initCloseGuard();
+    initExternalChanges();
     loadZoomLevel();
 
     const config = await go.GetConfig();

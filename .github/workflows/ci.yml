@@ -4,18 +4,21 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 3 * * *'
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
   go:
     name: Go (linux)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -34,24 +37,39 @@ jobs:
           version: v2.15.0
       - name: vet
         run: go vet ./...
+      - name: fuzz seed corpus
+        run: go test ./services -run '^Fuzz'
       - name: test
         run: go test -race ./...
 
   go-windows:
     name: Go (windows)
     runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      CGO_ENABLED: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
           cache: true
+      - name: toolchain
+        shell: bash
+        run: gcc --version | head -1
+      - name: stub embedded assets
+        shell: bash
+        run: |
+          mkdir -p frontend/dist
+          printf '<!doctype html><html></html>' > frontend/dist/index.html
       - name: test
-        run: go test ./services/...
+        shell: bash
+        run: go test -race ./...
 
   frontend:
     name: Frontend unit
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -85,6 +103,7 @@ jobs:
   e2e:
     name: E2E (chromium + webkit)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -95,6 +114,11 @@ jobs:
       - name: install
         run: npm ci
         working-directory: frontend
+      - name: cache playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
       - name: install browsers
         run: npx playwright install --with-deps chromium webkit
         working-directory: frontend
@@ -110,3 +134,42 @@ jobs:
             frontend/playwright-report/
             frontend/test-results/
           retention-days: 7
+
+  fuzz:
+    name: Fuzz ${{ matrix.target }} (nightly)
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - FuzzSafePath
+          - FuzzValidNotePath
+          - FuzzResolveLink
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: fuzz
+        run: go test ./services -run '^$' -fuzz "^${{ matrix.target }}$" -fuzztime=5m -timeout=15m
+
+  bench:
+    name: Bench budgets (nightly)
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: budgets
+        env:
+          CARMEM_BENCH_BUDGET: "1"
+        run: go test ./services -run Budget -v
+      - name: baseline report
+        run: go test ./services -run '^$' -bench . -benchmem -benchtime=5x

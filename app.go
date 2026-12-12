@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"carmem/services"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -22,6 +23,7 @@ type App struct {
 	linkSvc     *services.LinkService
 	graphSvc    *services.GraphService
 	logger      *services.Logger
+	watcher     *services.Watcher
 	readyToQuit atomic.Bool
 }
 
@@ -30,6 +32,15 @@ type App struct {
 type RenameResult struct {
 	ReferencesUpdated bool   `json:"referencesUpdated"`
 	Warning           string `json:"warning,omitempty"`
+}
+
+// WriteResult separa a escrita aceita do conflito de conteúdo.
+type WriteResult struct {
+	Written    bool   `json:"written"`
+	Conflict   bool   `json:"conflict"`
+	Deleted    bool   `json:"deleted"`
+	Unreadable bool   `json:"unreadable"`
+	Disk       string `json:"disk"`
 }
 
 // Injetados nos testes para observar o handshake sem Wails.
@@ -66,6 +77,52 @@ func (a *App) startup(ctx context.Context) {
 	a.updateSvc = services.NewUpdateService(version)
 	a.linkSvc = services.NewLinkService(a.configSvc.GetDocumentsPath(), a.fileSvc)
 	a.graphSvc = services.NewGraphService(a.fileSvc)
+	a.startWatcher(a.configSvc.GetDocumentsPath())
+}
+
+func (a *App) startWatcher(root string) {
+	if a.watcher != nil {
+		a.watcher.Stop()
+		a.watcher = nil
+	}
+	if root == "" || a.ctx == nil {
+		return
+	}
+	ctx := a.ctx
+	graphSvc := a.graphSvc
+	watcher := services.NewWatcher(root, 1500*time.Millisecond, func(changes []services.VaultChange) {
+		graphSvc.Invalidate()
+		for _, change := range changes {
+			emitEvent(ctx, "file-changed", change.Path)
+		}
+	})
+	if err := watcher.Start(); err != nil {
+		if a.logger != nil {
+			_ = a.logger.Log("ERROR", "watcher", err.Error())
+		}
+		return
+	}
+	a.watcher = watcher
+}
+
+func (a *App) beginWatcherMutation() func() {
+	if a.watcher == nil {
+		return func() {}
+	}
+	a.watcher.Pause()
+	return func() {
+		if a.watcher != nil {
+			a.watcher.Resync()
+			a.watcher.Resume()
+		}
+	}
+}
+
+func (a *App) stopWatcher() {
+	if a.watcher != nil {
+		a.watcher.Stop()
+		a.watcher = nil
+	}
 }
 
 func (a *App) GetConfig() map[string]string {
@@ -141,10 +198,12 @@ func (a *App) SetDocumentsFolder(path string) error {
 	if err := a.configSvc.SetDocumentsPath(abs); err != nil {
 		return err
 	}
+	a.stopWatcher()
 	fileSvc := services.NewFileService(abs)
 	a.fileSvc = fileSvc
 	a.linkSvc = services.NewLinkService(abs, fileSvc)
 	a.graphSvc = services.NewGraphService(fileSvc)
+	a.startWatcher(abs)
 	return nil
 }
 
@@ -158,12 +217,16 @@ func (a *App) CreateFile(name, parentPath string) error {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
 	a.graphSvc.Invalidate()
+	finish := a.beginWatcherMutation()
+	defer finish()
 	return a.fileSvc.CreateFile(name, parentPath)
 }
 
 func (a *App) CreateFolder(name, parentPath string) error {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
+	finish := a.beginWatcherMutation()
+	defer finish()
 	return a.fileSvc.CreateFolder(name, parentPath)
 }
 
@@ -176,8 +239,18 @@ func (a *App) ReadFile(path string) (string, error) {
 func (a *App) WriteFile(path, content string) error {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
+	watcher := a.watcher
+	if watcher != nil {
+		watcher.ExpectWrite(path, content)
+	}
 	if err := a.fileSvc.WriteFile(path, content); err != nil {
+		if watcher != nil {
+			watcher.CancelWrite(path)
+		}
 		return err
+	}
+	if watcher != nil {
+		watcher.MarkWritten(path, content)
 	}
 	// O índice acompanha o save sem varrer o cofre de novo. Se a atualização
 	// falhar, a próxima consulta reconstrói.
@@ -187,10 +260,47 @@ func (a *App) WriteFile(path, content string) error {
 	return nil
 }
 
+// WriteFileIfUnchanged só grava se o disco ainda for o conteúdo esperado.
+func (a *App) WriteFileIfUnchanged(path, content, expected string) (WriteResult, error) {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	watcher := a.watcher
+	if watcher != nil {
+		watcher.ExpectWrite(path, content)
+	}
+	guarded, err := a.fileSvc.WriteFileIfUnchanged(path, content, expected)
+	if err != nil {
+		if watcher != nil {
+			watcher.CancelWrite(path)
+		}
+		return WriteResult{}, err
+	}
+	if !guarded.Written {
+		if watcher != nil {
+			watcher.CancelWrite(path)
+		}
+		return WriteResult{
+			Conflict:   !guarded.Deleted,
+			Deleted:    guarded.Deleted,
+			Unreadable: guarded.Unreadable,
+			Disk:       guarded.Disk,
+		}, nil
+	}
+	if watcher != nil {
+		watcher.MarkWritten(path, content)
+	}
+	if err := a.graphSvc.UpdateFile(path); err != nil {
+		a.graphSvc.Invalidate()
+	}
+	return WriteResult{Written: true}, nil
+}
+
 func (a *App) Delete(path string) error {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
 	a.graphSvc.Invalidate()
+	finish := a.beginWatcherMutation()
+	defer finish()
 	return a.fileSvc.Delete(path)
 }
 
@@ -198,6 +308,8 @@ func (a *App) Rename(oldPath, newName string) (RenameResult, error) {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
 	a.graphSvc.Invalidate()
+	finish := a.beginWatcherMutation()
+	defer finish()
 	if err := a.fileSvc.Rename(oldPath, newName); err != nil {
 		return RenameResult{}, err
 	}
@@ -216,6 +328,8 @@ func (a *App) MoveFile(oldPath, newParentPath string) error {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
 	a.graphSvc.Invalidate()
+	finish := a.beginWatcherMutation()
+	defer finish()
 	return a.fileSvc.MoveFile(oldPath, newParentPath)
 }
 

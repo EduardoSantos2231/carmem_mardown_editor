@@ -15,6 +15,12 @@ golangci-lint run
 go vet ./...
 go test -race ./...
 
+# Fuzz e benchmarks (backend)
+go test ./services -run '^Fuzz'                    # seeds; roda no PR
+go test ./services -run '^$' -fuzz='^FuzzSafePath$' -fuzztime=30s
+go test ./services -run '^$' -bench . -benchmem    # baseline local
+CARMEM_BENCH_BUDGET=1 go test ./services -run Budget -v
+
 # Frontend
 cd frontend
 npm run lint
@@ -29,7 +35,7 @@ cd ..
 wails build -tags webkit2_41
 ```
 
-Snapshot em 2026-12-11: 60 unitários frontend e 37 E2E Chromium; suíte Go verde; lint Go/frontend limpo.
+Snapshot em 2026-12-11: 92 unitários frontend e 46 E2E Chromium; suíte Go verde; lint Go/frontend limpo; fuzz seeds e budgets verdes.
 
 Versões do lint: `golangci-lint` v2.15.0 (`golangci-lint-action@v9`);
 ESLint 9.39.5, `typescript-eslint` 8.75.0, `react-hooks` 5.2.0 e `jsx-a11y`
@@ -40,6 +46,8 @@ ESLint 9.39.5, `typescript-eslint` 8.75.0, `react-hooks` 5.2.0 e `jsx-a11y`
 | Camada | Ferramenta | Cobertura atual |
 |---|---|---|
 | Go | `testing`, `-race` | arquivos, paths, atomic, config, índice, links, log, app |
+| Fuzz Go | `testing.F` | `safePath`/`validNotePath` confinados, resolução de links |
+| Bench Go | `testing.B` + budget | árvore 2k, grafo 2k; índice 200 como baseline |
 | Unit frontend | Vitest | abas, autosave, paths, note-name, graph edges, frontmatter, erros |
 | Componente | RTL + jsdom | Modal, palette, sidebar, status, tabs, banner, boundary |
 | E2E | Playwright Chromium | editor, abas, wikilinks, tabela, frontmatter, save, tema/zoom, sidebar |
@@ -71,13 +79,22 @@ Todo backend passa por `frontend/src/lib/api.ts`. Componentes não importam
 - rename de referências: âncora, alias, `.md`, código, `$`, erro de escrita.
 - logger: rotação, permissão, UTF-8, concorrência.
 - config/cofre concorrentes, fechamento e `LogError`.
+- watcher: polling/hash, escrita própria, rename atômico, create/delete, ignores,
+  raiz symlink e 10k.
+- escrita guardada por conteúdo esperado; UTF-8 inválido, CRLF/BOM, Obsidian
+  sem reescrita e `FileExists` confinado.
+- fuzz: caminho confinado (`safePath`, `validNotePath`) e resolução de links.
+- bench: árvore 2k e grafo 2k; índice existente como baseline.
 
 ### Frontend
 
 - abas, remap de path, fechamento, seleção.
 - autosave por path, falha, retry, close guard.
+- conflito externo: baseline na abertura, guarda de save, reload, keep e banner;
+  arquivo ilegível permite sobrescrita explícita.
 - note-name, graph edges, frontmatter (range/parsing), error store, banner, boundary.
 - ContextPanel, SearchPalette, Sidebar, StatusBar, TabBar, Modal.
+- Modal/UpdateAlert: focus trap, Tab/Shift+Tab, Esc, restauração e stacking.
 
 ### E2E Chromium
 
@@ -90,8 +107,12 @@ Todo backend passa por `frontend/src/lib/api.ts`. Componentes não importam
 - abrir cofre, grafo com setas/hover, retry do grafo;
 - frontmatter: cartão, fences escondidas, revelação no cursor, source mode,
   caret seguro;
+- conflito externo: buffer sujo bloqueia save, recarregar, manter e diferenças;
+  buffer limpo recarrega; célula de tabela ativa é commitada antes do evento;
+- modal: focus trap, Esc restaura o gatilho e Enter não reaciona o fundo;
 - zoom, sidebar minimizada, layout fluido;
-- falhas de árvore/abrir/duplicar/excluir.
+- falhas de árvore/abrir/duplicar/excluir;
+- D10: foco preso no prompt, Esc restaura o gatilho e confirm perigoso não exclui.
 
 ## Alvos por entrega
 
@@ -99,7 +120,6 @@ Não tratar como cobertura atual.
 
 | Entrega | Alvos novos |
 |---|---|
-| D1 | watcher externo, conflito 3 escolhas, escrita própria, 10k, fixtures Obsidian/CRLF/BOM |
 | D2 | lixeira, restore, colisão, histórico, retenção |
 | D3 | busca full-text/acento/snippet, backlinks contexto, links quebrados, bench 10k |
 | D4 | LOD/overview/worker, filtros, caminho entre notas |
@@ -108,15 +128,13 @@ Não tratar como cobertura atual.
 | D7 | focus mode, typewriter, metas/contagem |
 | D8 | export HTML/PDF, nome/path e conteúdo essencial |
 | D9 | modo leitura, tipografia, entrada/saída |
-| D10 | focus trap, Esc, retorno de foco, UpdateAlert |
 | D11 | catálogo de atalhos e papel do Ctrl P |
-| D12 | fuzz de path/links, benchmarks com baseline, matrix Windows completa |
 | D16 | single instance, abrir com, tray/hotkey, teste manual por SO |
 
 ## Cenários adversos alvo
 
 P0 = perda de dados/bloqueio; P1 = corrupção/UX grave; P2 = escala/polimento.
-A01, A02 e A03 já têm cobertura; A07 é parcial (fecha a aba, falta provar que não recria após o debounce). Os demais são alvos.
+A01–A05, B10 e C05/C06 já têm cobertura; A07 é parcial (fecha a aba, falta provar que não recria após o debounce). Os demais são alvos.
 
 | ID | Cenário | Nível | P |
 |---|---|---|---|
@@ -138,6 +156,29 @@ A01, A02 e A03 já têm cobertura; A07 é parcial (fecha a aba, falta provar que
 | F01 | Watcher durante save | Go | P0 |
 | H01/H02 | Markdown malicioso, path de anexo | Go/unit | P0/P1 |
 
+## Fuzz e benchmarks
+
+- `FuzzSafePath`: caminho aceito por `safePath` não escapa da raiz real.
+- `FuzzValidNotePath`: nome aceito por `CreateFile` não escapa da raiz ao ser
+  unido ao diretório pai (B03).
+- `FuzzResolveLink`: resolução devolve vazio ou arquivo `.md` existente, de
+  forma determinística, com alias/âncora/absoluto/traversal.
+- Seeds rodam em todo `go test` e no PR; nightly roda 5 min por alvo.
+- Budgets (`CARMEM_BENCH_BUDGET=1`) rodam só no nightly: `GetFileTree` com 2k
+  notas e `GraphData` com 2k notas/4k arestas, teto de 500 ms cada. É alerta
+  grosseiro de regressão, não benchmark de precisão.
+- Baseline local em 2026-12-11 (Ryzen 7 5700U):
+
+| Bench | Cenário | tempo/op | B/op | allocs/op |
+|---|---|---|---|---|
+| `BenchmarkFileTree` | 2k notas em 100 pastas | ~1,8 ms | ~887 KB | 7.920 |
+| `BenchmarkGraphData` | 2k notas, 4k arestas | ~1,8 ms | ~312 KB | 8 |
+| `BenchmarkVaultIndexBuild` | 200 notas (existente) | ~5,0 ms | ~1,14 MB | 12.079 |
+| `BenchmarkVaultIndexUpdateFile` | save em 200 notas (existente) | ~0,35 ms | ~218 KB | 2.486 |
+
+- Subir um budget exige medir antes/depois e justificar; não ajustar para
+  esconder regressão.
+
 ## Como testar um bug
 
 1. Reproduza no nível mais baixo possível.
@@ -151,12 +192,15 @@ Sem correção sem teste, exceto docs/typo.
 
 ## CI atual
 
-- Go Linux: `test -z "$(gofmt -l .)"`, `golangci-lint run`, `vet`, `test -race`.
-- Go Windows: `go test ./services/...` apenas.
-- Frontend: lint, typecheck, unit, build.
-- E2E: Chromium + WebKit; trace em falha, sem screenshot configurado.
+- Go Linux: `gofmt`, `golangci-lint`, `vet`, seeds de fuzz e `test -race`.
+- Go Windows: suíte completa com `-race` (cgo/mingw do runner) e assets stub.
+- Frontend: lint, typecheck, unit e build.
+- E2E: Chromium + WebKit; browsers com cache por `package-lock.json`; trace em
+  falha, sem screenshot.
+- Nightly (03:17 UTC): fuzz de 5 min por alvo e benchmarks com budget; baseline
+  reportado no log.
 - Sem rede; update checker mockado.
-- D12 completa matrix, fuzz e bench; visual regression fica fora.
+- Visual regression fica fora.
 
 Teste flaky é bug; não esconder com retry.
 
