@@ -1,6 +1,6 @@
 # D10 — Focus trap
 
-Status: review
+Status: done
 Owner/sessão: Frontend Developer (OpenCode)
 Branch: `feat/d10-focus-trap`
 Base: `main`

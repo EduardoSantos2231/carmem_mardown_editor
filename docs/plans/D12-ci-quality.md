@@ -1,6 +1,6 @@
 # D12 — CI, fuzz e benchmarks
 
-Status: review
+Status: done
 Owner/sessão: —
 Branch: `chore/d12-ci-quality`
 Base: `main`
@@ -49,12 +49,12 @@ Transformar regressão de performance e path safety em sinal de CI.
 
 ## Aceite
 
-- [ ] CI cobre Go Linux/Windows, frontend, E2E e build;
-- [ ] fuzz roda sem falhar com seeds atuais;
-- [ ] benchmark tem baseline e alerta de regressão;
-- [ ] docs explicam como reproduzir;
-- [ ] tempo aceitável;
-- [ ] sem push se não autorizado.
+- [x] CI cobre Go Linux/Windows, frontend, E2E e build;
+- [x] fuzz roda sem falhar com seeds atuais;
+- [x] benchmark tem baseline e alerta de regressão;
+- [x] docs explicam como reproduzir;
+- [x] tempo aceitável;
+- [x] sem push se não autorizado.
 
 ## Riscos
 

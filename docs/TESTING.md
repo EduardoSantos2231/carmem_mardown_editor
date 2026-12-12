@@ -35,7 +35,7 @@ cd ..
 wails build -tags webkit2_41
 ```
 
-Snapshot em 2026-12-11: 77 unitários frontend e 42 E2E Chromium; suíte Go verde; lint Go/frontend limpo; fuzz seeds e budgets verdes.
+Snapshot em 2026-12-11: 92 unitários frontend e 46 E2E Chromium; suíte Go verde; lint Go/frontend limpo; fuzz seeds e budgets verdes.
 
 Versões do lint: `golangci-lint` v2.15.0 (`golangci-lint-action@v9`);
 ESLint 9.39.5, `typescript-eslint` 8.75.0, `react-hooks` 5.2.0 e `jsx-a11y`
@@ -109,6 +109,7 @@ Todo backend passa por `frontend/src/lib/api.ts`. Componentes não importam
   caret seguro;
 - conflito externo: buffer sujo bloqueia save, recarregar, manter e diferenças;
   buffer limpo recarrega; célula de tabela ativa é commitada antes do evento;
+- modal: focus trap, Esc restaura o gatilho e Enter não reaciona o fundo;
 - zoom, sidebar minimizada, layout fluido;
 - falhas de árvore/abrir/duplicar/excluir;
 - D10: foco preso no prompt, Esc restaura o gatilho e confirm perigoso não exclui.
@@ -127,15 +128,13 @@ Não tratar como cobertura atual.
 | D7 | focus mode, typewriter, metas/contagem |
 | D8 | export HTML/PDF, nome/path e conteúdo essencial |
 | D9 | modo leitura, tipografia, entrada/saída |
-| D10 | focus trap, Esc, retorno de foco, UpdateAlert |
 | D11 | catálogo de atalhos e papel do Ctrl P |
-| D12 | fuzz de path/links, benchmarks com baseline, matrix Windows completa |
 | D16 | single instance, abrir com, tray/hotkey, teste manual por SO |
 
 ## Cenários adversos alvo
 
 P0 = perda de dados/bloqueio; P1 = corrupção/UX grave; P2 = escala/polimento.
-A01–A05 e B10 já têm cobertura; A07 é parcial (fecha a aba, falta provar que não recria após o debounce). Os demais são alvos.
+A01–A05, B10 e C05/C06 já têm cobertura; A07 é parcial (fecha a aba, falta provar que não recria após o debounce). Os demais são alvos.
 
 | ID | Cenário | Nível | P |
 |---|---|---|---|

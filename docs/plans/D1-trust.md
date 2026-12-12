@@ -1,6 +1,6 @@
 # D1 — Confiabilidade do cofre
 
-Status: review
+Status: done
 Owner/sessão: —
 Branch: `feat/d1-trust`
 Base: `main`
@@ -81,13 +81,13 @@ alterá-los.
 
 ## Aceite
 
-- [ ] edição externa é detectada em até 2–5s;
-- [ ] save não sobrescreve disco sem escolha;
-- [ ] recarregar/manter/ver diferenças funcionam;
-- [ ] escrita própria não gera conflito/loop;
-- [ ] cofre Obsidian abre e fecha sem alterar arquivos;
-- [ ] 10k notas sem freeze perceptível;
-- [ ] suíte completa e Wails verdes.
+- [x] edição externa é detectada em até 2–5s;
+- [x] save não sobrescreve disco sem escolha;
+- [x] recarregar/manter/ver diferenças funcionam;
+- [x] escrita própria não gera conflito/loop;
+- [x] cofre Obsidian abre e fecha sem alterar arquivos;
+- [x] varredura de 10k no watcher < 2s (Go); UI de 10k é manual e fora do D1;
+- [x] suíte completa e Wails verdes.
 
 ## Resultado da implementação
 

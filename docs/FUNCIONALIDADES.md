@@ -102,6 +102,8 @@ com contexto e saúde do cofre entram em D3.
 - Log local em `~/.carmem/carmem.log`, com rotação de 1 MB.
 - Falhas de fundo em banner; ações do usuário em modal; `ErrorBoundary` evita
   tela branca.
+- Modal prende o foco, Esc restaura o gatilho e Enter não reaciona o fundo;
+  `UpdateAlert` segue o mesmo padrão.
 - Grafo com retry em falha de leitura.
 
 ## Configuração
@@ -122,7 +124,6 @@ A pasta de documentos é criada na primeira execução e pode ser symlink.
 - Sem imagens, lixeira, histórico, busca full-text, tags ou daily notes ainda.
 - Canvas acima de 800 nós sem arraste.
 - Grafo truncado em 5k/20k até D4.
-- Modal sem focus trap até D10.
 - Ícones em px fixo não acompanham o zoom.
 - Abas não restauram/reordenam.
 - WebKit local bloqueado por libs do sistema; CI cobre.
