@@ -71,4 +71,5 @@ Criar um modo de escrita silencioso com metas e estatísticas básicas.
 - typewriter brigar com scroll do CodeMirror; testar;
 - contagem em notas grandes; debounce.
 
-Revisão: subagente limpo, read-only; gate em [`README.md`](README.md).
+Revisão: APPROVED em 2026-12-12 (subagente limpo, read-only); merge local
+aguardando a D2 pela ordem da Wave 2. Gate em [`README.md`](README.md).
