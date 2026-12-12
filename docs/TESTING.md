@@ -84,6 +84,7 @@ Todo backend passa por `frontend/src/lib/api.ts`. Componentes não importam
   arquivo ilegível permite sobrescrita explícita.
 - note-name, graph edges, frontmatter (range/parsing), error store, banner, boundary.
 - ContextPanel, SearchPalette, Sidebar, StatusBar, TabBar, Modal.
+- Modal/UpdateAlert: focus trap, Tab/Shift+Tab, Esc, restauração e stacking.
 
 ### E2E Chromium
 
@@ -99,7 +100,8 @@ Todo backend passa por `frontend/src/lib/api.ts`. Componentes não importam
 - conflito externo: buffer sujo bloqueia save, recarregar, manter e diferenças;
   buffer limpo recarrega; célula de tabela ativa é commitada antes do evento;
 - zoom, sidebar minimizada, layout fluido;
-- falhas de árvore/abrir/duplicar/excluir.
+- falhas de árvore/abrir/duplicar/excluir;
+- D10: foco preso no prompt, Esc restaura o gatilho e confirm perigoso não exclui.
 
 ## Alvos por entrega
 
