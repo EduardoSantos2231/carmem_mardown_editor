@@ -21,7 +21,8 @@ pendentes, ver [`ROADMAP.md`](ROADMAP.md) e [`plans/`](plans/README.md).
 
 ```text
 main.go / app.go          entrypoint e bindings Wails
-services/                 arquivos, config, índice, links, grafo, log, update
+services/                 arquivos, config, índice, links, grafo, log, update,
+                          lixeira e histórico
 frontend/src/main.tsx     ErrorBoundary + App
 frontend/src/App.tsx      shell, init, composição
 frontend/src/components/  Sidebar, Toolbar, TabBar, Editor, Graph, Painel,
@@ -117,9 +118,29 @@ timeout; evento perdido pode ser reemitido.
 - Sem lock cooperativo do SO, a janela entre o compare final e o rename é
   residual contra um escritor externo que ignore o app.
 
+## Lixeira e histórico
+
+- `~/.carmem/trash/<id>/` guarda `meta.json` (path relativo, cofre, data, tipo)
+  e `data/` com o item. A lixeira é global; a UI lista só o cofre atual.
+- Excluir usa rename e, se o volume for outro, copia para um temporário e só
+  publica com rename. Restaurar recusa sobrescrever, devolve conflito para a UI
+  pedir outro nome e recria a pasta-pai ausente. Limpeza: 30 dias e 1 GB (teto
+  suave: o item mais novo não sai só por tamanho).
+- `~/.carmem/history/<vault>/<nota>/` guarda snapshots `.snap` 0600. O snapshot
+  é criado só depois do save confirmado, ignora conteúdo idêntico ao anterior e
+  a falha de histórico não derruba o save.
+- Retenção do histórico: 50 versões e 5 MB por nota; limpeza global de 90 dias
+  e 500 MB. Restaurar uma versão entra no buffer e segue o save guarded normal.
+- Restaurar checa a existência antes do rename; entre a checagem e o rename há
+  uma janela residual contra um escritor externo, como no save. A lixeira
+  recusa mover a si mesma para dentro.
+- A lixeira também tem gatilho de teclado no rodapé da sidebar (além do menu de
+  contexto), e as ações repetidas do diálogo têm nomes acessíveis únicos.
+- Lixeira/histórico ficam fora do cofre na configuração padrão; `.carmem` é
+  ignorado quando aparece dentro do cofre.
+
 ## Limitações atuais
 
-- Sem lixeira/histórico (D2).
 - Sem busca full-text/tags/images/daily (D3/D13/D14/D15).
 - Sem export/reading/focus (D7-D9).
 - Grafo sem LOD/overview (D4).

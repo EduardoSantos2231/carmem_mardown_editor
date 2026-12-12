@@ -27,7 +27,11 @@ export function GetGraphData():Promise<services.GraphData>;
 
 export function GetGraphStats():Promise<services.IndexStats>;
 
+export function GetHistory(arg1:string):Promise<Array<services.HistoryVersion>>;
+
 export function GetNoteConnections(arg1:string):Promise<services.NoteConnections>;
+
+export function GetTrash():Promise<Array<services.TrashItem>>;
 
 export function LogError(arg1:string,arg2:string):Promise<void>;
 
@@ -35,9 +39,13 @@ export function MoveFile(arg1:string,arg2:string):Promise<void>;
 
 export function ReadFile(arg1:string):Promise<string>;
 
+export function ReadHistoryVersion(arg1:string,arg2:string):Promise<string>;
+
 export function Rename(arg1:string,arg2:string):Promise<main.RenameResult>;
 
 export function ResolveLink(arg1:string,arg2:string):Promise<string>;
+
+export function RestoreFromTrash(arg1:string,arg2:string):Promise<services.RestoreResult>;
 
 export function SetDocumentsFolder(arg1:string):Promise<void>;
 

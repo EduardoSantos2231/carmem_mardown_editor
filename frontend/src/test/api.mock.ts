@@ -24,6 +24,10 @@ export const CheckUpdate = vi.fn(fake.CheckUpdate);
 export const GetGraphData = vi.fn(fake.GetGraphData);
 export const GetGraphStats = vi.fn(fake.GetGraphStats);
 export const GetNoteConnections = vi.fn(fake.GetNoteConnections);
+export const GetTrash = vi.fn(fake.GetTrash);
+export const RestoreFromTrash = vi.fn(fake.RestoreFromTrash);
+export const GetHistory = vi.fn(fake.GetHistory);
+export const ReadHistoryVersion = vi.fn(fake.ReadHistoryVersion);
 export const AbortClose = vi.fn(fake.AbortClose);
 export const ConfirmClose = vi.fn(fake.ConfirmClose);
 export const LogError = vi.fn(fake.LogError);
@@ -50,6 +54,10 @@ const all = {
   GetGraphData,
   GetGraphStats,
   GetNoteConnections,
+  GetTrash,
+  RestoreFromTrash,
+  GetHistory,
+  ReadHistoryVersion,
   AbortClose,
   ConfirmClose,
   LogError,

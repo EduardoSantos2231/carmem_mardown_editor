@@ -141,7 +141,9 @@ func TestRenameUpdatesReferencesAndReturnsResult(t *testing.T) {
 }
 
 func TestConcurrentVaultSwitchAndRead(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
 	app := NewApp()
 	app.startup(context.Background())
 	newRoot := t.TempDir()

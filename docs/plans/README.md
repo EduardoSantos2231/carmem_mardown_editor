@@ -26,7 +26,7 @@ Roadmap: [`../ROADMAP.md`](../ROADMAP.md)
 |---|---|---|---|---|---|
 | D0 | Docs | AGENTS, ROADMAP, TESTING, plans, limpeza | done | — | [D0](D0-docs.md) |
 | D1 | Confiabilidade do cofre | watcher/conflito + compatibilidade de cofre | done | D19 | [D1](D1-trust.md) |
-| D2 | Recuperação | W2-05 lixeira + W2-06 histórico | planned | D1 | [D2](D2-recovery.md) |
+| D2 | Recuperação | W2-05 lixeira + W2-06 histórico | review | D1 | [D2](D2-recovery.md) |
 | D3 | Busca e contexto | W2-03 busca + W4-01 backlinks + W4-02 saúde | planned | D2, D7 | [D3](D3-vault-intelligence.md) |
 | D4 | Grafo em escala | G1b overview/LOD/worker + W4-03 grafo local | planned | D3, D6 | [D4](D4-graph-scale.md) |
 | D5 | Ações da sidebar | W1-02 copiar + W1-03 mover | planned | D2 | [D5](D5-sidebar-actions.md) |
@@ -103,7 +103,7 @@ gate. D1, D10 e D12 só começam depois dela.
 - D10 — Modal/UpdateAlert
 - D12 — CI e arquivos novos de fuzz/bench
 
-Wave 1 concluída em 2026-12-12. Próxima wave: D2 e D7.
+Wave 1 concluída em 2026-12-12. Wave 2 em andamento: D2 e D7.
 
 ### Wave 2 — após D1
 
