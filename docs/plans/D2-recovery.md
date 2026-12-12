@@ -1,14 +1,18 @@
 # D2 — Recuperação
 
-Status: planned
-Owner/sessão: —
+Status: review
+Owner/sessão: sessão D2
 Branch: `feat/d2-recovery`
 Base: `main`
 Depende de: D1
 Grupo: Wave 2
 Arquivos owned: `services/trash.go` (novo), `services/history.go` (novo),
-`services/file.go`, `app.go`, `frontend/src/lib/api.ts`, `frontend/wailsjs/**`,
+`services/file.go`, `app.go`, `app_recovery_test.go` (novo),
+`frontend/src/lib/api.ts`, `frontend/wailsjs/**`,
 `frontend/src/components/Sidebar.tsx`, `frontend/src/components/ui/Menu.tsx`,
+`frontend/src/components/RecoveryDialog.tsx` (novo),
+`frontend/src/components/RecoveryDialog.css` (novo),
+`frontend/src/components/RecoveryDialog.test.tsx` (novo),
 `frontend/src/test/api.fake.ts`, `frontend/src/test/api.mock.ts`,
 `frontend/src/test/fakeVault.ts`, `services/trash_test.go` (novo),
 `services/history_test.go` (novo), `frontend/e2e/d2-recovery.spec.ts` (novo),
@@ -43,9 +47,17 @@ Excluir sem medo e recuperar uma versão anterior sem sair do app.
 4. UI de listar/restaurar.
 5. Testes e limpeza.
 
-## Decisões abertas
+## Decisões
 
-- retenção: N versões ou bytes? Começar por ambos com teto.
+- retenção: ambos com teto — 50 versões e 5 MB por nota; limpeza global de
+  90 dias e 500 MB. Lixeira: 30 dias e 1 GB.
+- lixeira global com `vaultRoot` no metadata; a UI lista só o cofre atual.
+- restaurar nota cuja pasta original sumiu recria a pasta dentro do cofre.
+- conflito devolve `conflict` sem sobrescrever; a UI pede outro nome.
+- restaurar versão entra no buffer e segue o save guarded normal, não escreve
+  por fora do conflito.
+- exclusão de nota com buffer sujo mantém o comportamento atual: descarta o
+  buffer e a lixeira guarda o último save (Toolbar não é owned desta entrega).
 
 ## Testes
 
@@ -56,18 +68,37 @@ Excluir sem medo e recuperar uma versão anterior sem sair do app.
 
 ## Aceite
 
-- [ ] excluir não apaga definitivamente no primeiro clique;
-- [ ] restaurar devolve path e conteúdo;
-- [ ] colisão pede decisão, não sobrescreve;
-- [ ] retenção não cresce sem limite;
-- [ ] excluir/restaurar não recria abas fantasmas nem recria o arquivo após o
+- [x] excluir não apaga definitivamente no primeiro clique;
+- [x] restaurar devolve path e conteúdo;
+- [x] colisão pede decisão, não sobrescreve;
+- [x] retenção não cresce sem limite;
+- [x] excluir/restaurar não recria abas fantasmas nem recria o arquivo após o
   debounce;
-- [ ] suíte e Wails verdes.
+- [x] suíte e Wails verdes.
+
+## Resultado da implementação
+
+- `services/trash.go`: lixeira em `~/.carmem/trash/<id>/{meta.json,data}`,
+  rename com fallback de cópia para outro volume, restore com conflito e
+  recriação de pasta-pai, limpeza 30 dias/1 GB.
+- `services/history.go`: snapshots `.snap` 0600 em
+  `~/.carmem/history/<vault>/<nota>/`, dedupe, retenção 50 versões/5 MB por nota
+  e 90 dias/500 MB global.
+- `app.go`: `Delete` move para a lixeira; `WriteFile`/`WriteFileIfUnchanged`
+  criam snapshot só após save confirmado; bindings `GetTrash`,
+  `RestoreFromTrash`, `GetHistory`, `ReadHistoryVersion`.
+- `RecoveryDialog` na sidebar: lixeira no menu raiz, histórico no menu da nota;
+  lista, prévia, restauração e conflito de nome.
+- A07 coberto no E2E: excluir nota aberta não recria o arquivo após o debounce.
 
 ## Riscos
 
 - disco crescendo; teto e limpeza;
 - lixeira dentro do cofre; ignorar no índice;
-- restauração ambígua; confirmação explícita.
+- restauração ambígua; confirmação explícita;
+- cofre configurado exatamente em `~/.carmem`: `trash`/`history` ficariam
+  visíveis na árvore (fora do caminho normal de cofre);
+- histórico é por path; rename/move começa uma chave nova e as versões antigas
+  ficam até a limpeza por idade.
 
 Revisão: subagente limpo, read-only; gate em [`README.md`](README.md).

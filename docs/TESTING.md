@@ -35,7 +35,7 @@ cd ..
 wails build -tags webkit2_41
 ```
 
-Snapshot em 2026-12-11: 92 unitários frontend e 46 E2E Chromium; suíte Go verde; lint Go/frontend limpo; fuzz seeds e budgets verdes.
+Snapshot em 2026-12-12: 99 unitários frontend e 52 E2E Chromium; suíte Go verde; lint Go/frontend limpo; fuzz seeds e budgets verdes.
 
 Versões do lint: `golangci-lint` v2.15.0 (`golangci-lint-action@v9`);
 ESLint 9.39.5, `typescript-eslint` 8.75.0, `react-hooks` 5.2.0 e `jsx-a11y`
@@ -83,6 +83,11 @@ Todo backend passa por `frontend/src/lib/api.ts`. Componentes não importam
   raiz symlink e 10k.
 - escrita guardada por conteúdo esperado; UTF-8 inválido, CRLF/BOM, Obsidian
   sem reescrita e `FileExists` confinado.
+- lixeira: mover/restaurar nota e pasta, colisão de nome, pasta-pai ausente,
+  metadata corrompida, cofre diferente, limpeza por idade/tamanho e cópia entre
+  volumes.
+- histórico: snapshot/list/read, dedupe, retenção por contagem e bytes, limpeza
+  por idade/tamanho, corrupção e path fora do cofre.
 - fuzz: caminho confinado (`safePath`, `validNotePath`) e resolução de links.
 - bench: árvore 2k e grafo 2k; índice existente como baseline.
 
@@ -94,6 +99,8 @@ Todo backend passa por `frontend/src/lib/api.ts`. Componentes não importam
   arquivo ilegível permite sobrescrita explícita.
 - note-name, graph edges, frontmatter (range/parsing), error store, banner, boundary.
 - ContextPanel, SearchPalette, Sidebar, StatusBar, TabBar, Modal.
+- RecoveryDialog: lixeira, conflito de nome, prévia/restauração de versão,
+  vazio, erro/retry e foco/Esc.
 - Modal/UpdateAlert: focus trap, Tab/Shift+Tab, Esc, restauração e stacking.
 
 ### E2E Chromium
@@ -113,6 +120,8 @@ Todo backend passa por `frontend/src/lib/api.ts`. Componentes não importam
 - zoom, sidebar minimizada, layout fluido;
 - falhas de árvore/abrir/duplicar/excluir;
 - D10: foco preso no prompt, Esc restaura o gatilho e confirm perigoso não exclui.
+- D2: excluir/restaurar nota e pasta, conflito de nome, A07 após o debounce,
+  restauração de versão e erro/retry da lixeira.
 
 ## Alvos por entrega
 
@@ -120,7 +129,6 @@ Não tratar como cobertura atual.
 
 | Entrega | Alvos novos |
 |---|---|
-| D2 | lixeira, restore, colisão, histórico, retenção |
 | D3 | busca full-text/acento/snippet, backlinks contexto, links quebrados, bench 10k |
 | D4 | LOD/overview/worker, filtros, caminho entre notas |
 | D5 | copiar link/caminho, mover nota e remap de aba |
@@ -134,7 +142,7 @@ Não tratar como cobertura atual.
 ## Cenários adversos alvo
 
 P0 = perda de dados/bloqueio; P1 = corrupção/UX grave; P2 = escala/polimento.
-A01–A05, B10 e C05/C06 já têm cobertura; A07 é parcial (fecha a aba, falta provar que não recria após o debounce). Os demais são alvos.
+A01–A05, A07, B10 e C05/C06 já têm cobertura; os demais são alvos.
 
 | ID | Cenário | Nível | P |
 |---|---|---|---|
