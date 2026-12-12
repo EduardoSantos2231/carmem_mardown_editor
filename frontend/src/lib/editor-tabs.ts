@@ -81,15 +81,21 @@ export function createBlankState(theme: "dark" | "light") {
   return EditorState.create({ doc: "", extensions: baseExtensions(theme) });
 }
 
+function lineSeparatorFor(content: string): "\r\n" | "\r" | undefined {
+  if (content.includes("\r\n")) return "\r\n";
+  if (content.includes("\r")) return "\r";
+  return undefined;
+}
+
 function createTabState(
   path: string,
   content: string,
   theme: "dark" | "light"
 ) {
-  const state = EditorState.create({
-    doc: content,
-    extensions: baseExtensions(theme),
-  });
+  const extensions = baseExtensions(theme);
+  const separator = lineSeparatorFor(content);
+  if (separator) extensions.push(EditorState.lineSeparator.of(separator));
+  const state = EditorState.create({ doc: content, extensions });
   return withTabPath(state, path);
 }
 
@@ -111,7 +117,8 @@ function syncActiveState() {
 
 export function getTabContent(path: string): string | null {
   const state = getTabState(path);
-  return state?.doc.toString() ?? null;
+  if (!state) return null;
+  return state.doc.sliceString(0, state.doc.length, state.lineBreak);
 }
 
 export function getTabState(path: string): EditorState | null {

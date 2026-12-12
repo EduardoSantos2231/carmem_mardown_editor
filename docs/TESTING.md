@@ -29,7 +29,7 @@ cd ..
 wails build -tags webkit2_41
 ```
 
-Snapshot em 2026-12-11: 60 unitários frontend e 37 E2E Chromium; suíte Go verde; lint Go/frontend limpo.
+Snapshot em 2026-12-11: 77 unitários frontend e 42 E2E Chromium; suíte Go verde; lint Go/frontend limpo.
 
 Versões do lint: `golangci-lint` v2.15.0 (`golangci-lint-action@v9`);
 ESLint 9.39.5, `typescript-eslint` 8.75.0, `react-hooks` 5.2.0 e `jsx-a11y`
@@ -71,11 +71,17 @@ Todo backend passa por `frontend/src/lib/api.ts`. Componentes não importam
 - rename de referências: âncora, alias, `.md`, código, `$`, erro de escrita.
 - logger: rotação, permissão, UTF-8, concorrência.
 - config/cofre concorrentes, fechamento e `LogError`.
+- watcher: polling/hash, escrita própria, rename atômico, create/delete, ignores,
+  raiz symlink e 10k.
+- escrita guardada por conteúdo esperado; UTF-8 inválido, CRLF/BOM, Obsidian
+  sem reescrita e `FileExists` confinado.
 
 ### Frontend
 
 - abas, remap de path, fechamento, seleção.
 - autosave por path, falha, retry, close guard.
+- conflito externo: baseline na abertura, guarda de save, reload, keep e banner;
+  arquivo ilegível permite sobrescrita explícita.
 - note-name, graph edges, frontmatter (range/parsing), error store, banner, boundary.
 - ContextPanel, SearchPalette, Sidebar, StatusBar, TabBar, Modal.
 
@@ -90,6 +96,8 @@ Todo backend passa por `frontend/src/lib/api.ts`. Componentes não importam
 - abrir cofre, grafo com setas/hover, retry do grafo;
 - frontmatter: cartão, fences escondidas, revelação no cursor, source mode,
   caret seguro;
+- conflito externo: buffer sujo bloqueia save, recarregar, manter e diferenças;
+  buffer limpo recarrega; célula de tabela ativa é commitada antes do evento;
 - zoom, sidebar minimizada, layout fluido;
 - falhas de árvore/abrir/duplicar/excluir.
 
@@ -99,7 +107,6 @@ Não tratar como cobertura atual.
 
 | Entrega | Alvos novos |
 |---|---|
-| D1 | watcher externo, conflito 3 escolhas, escrita própria, 10k, fixtures Obsidian/CRLF/BOM |
 | D2 | lixeira, restore, colisão, histórico, retenção |
 | D3 | busca full-text/acento/snippet, backlinks contexto, links quebrados, bench 10k |
 | D4 | LOD/overview/worker, filtros, caminho entre notas |
@@ -116,7 +123,7 @@ Não tratar como cobertura atual.
 ## Cenários adversos alvo
 
 P0 = perda de dados/bloqueio; P1 = corrupção/UX grave; P2 = escala/polimento.
-A01, A02 e A03 já têm cobertura; A07 é parcial (fecha a aba, falta provar que não recria após o debounce). Os demais são alvos.
+A01–A05 e B10 já têm cobertura; A07 é parcial (fecha a aba, falta provar que não recria após o debounce). Os demais são alvos.
 
 | ID | Cenário | Nível | P |
 |---|---|---|---|

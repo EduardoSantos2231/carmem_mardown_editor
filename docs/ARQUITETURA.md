@@ -78,7 +78,7 @@ timeout; evento perdido pode ser reemitido.
 ## Segurança de path
 
 - Toda operação de conteúdo (criar/ler/escrever/apagar/renomear/mover) passa
-  por `safePath`; `FileExists` e a leitura da árvore são exceções read-only.
+  por `safePath`; `FileExists` também; a leitura da árvore é a exceção read-only.
 - Resolve symlinks do ancestral e confina na raiz; symlink final só é aceito se
   apontar para a própria raiz.
 - Criação usa O_EXCL; rename/move recusam sobrescrever.
@@ -98,9 +98,25 @@ timeout; evento perdido pode ser reemitido.
 - Tokens: componentes usam cores por tema; canvas e CodeMirror mantêm fallback
   hex para contextos sem CSS. Hairline 1px.
 
+## Edição externa
+
+- Watcher por polling de 1,5s; snapshot por path com mtime/tamanho e hash
+  SHA-256 quando o stat muda; escrita própria registra a expectativa antes.
+- Evento `file-changed` com o path; o frontend relê o disco e decide entre
+  recarregar (aba limpa), bloquear (aba suja) ou mostrar conflito.
+- Save usa `WriteFileIfUnchanged` com o conteúdo visto; a checagem final fica no
+  Go, logo antes do rename atômico.
+- `ConflictBanner` oferece recarregar, sobrescrever com confirmação e ver
+  diferenças. Célula de tabela ativa é commitada antes do evento.
+- Em create/delete/rename/move o watcher pausa e ressincroniza; mudanças
+  externas nessa janela não geram evento, mas a guarda de save continua.
+- UTF-8 inválido é recusado na leitura; CRLF/BOM são preservados; `.obsidian`,
+  `.trash`, `.git`, `node_modules`, `.carmem` e temporários são ignorados.
+- Sem lock cooperativo do SO, a janela entre o compare final e o rename é
+  residual contra um escritor externo que ignore o app.
+
 ## Limitações atuais
 
-- Sem watcher/conflito externo (D1).
 - Sem lixeira/histórico (D2).
 - Sem busca full-text/tags/images/daily (D3/D13/D14/D15).
 - Sem export/reading/focus (D7-D9).

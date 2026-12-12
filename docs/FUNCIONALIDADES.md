@@ -16,6 +16,8 @@ Comportamento atual do app. Para o que está planejado, ver
 - Task lists clicáveis.
 - Frontmatter no topo é metadado, não título; no preview vira cartão de
   propriedades com as fences escondidas, e o cursor revela o YAML cru.
+- Edição externa é detectada; com texto não salvo, o save é bloqueado e o banner
+  oferece recarregar do disco, manter meu texto ou ver diferenças.
 - Autofechamento de fences, `**`, `~~`, `==` e `[[`.
 
 ### O olho: renderizado ↔ marcação

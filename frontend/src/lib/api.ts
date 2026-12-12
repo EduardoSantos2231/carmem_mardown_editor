@@ -57,6 +57,7 @@ export const CreateFile = go.CreateFile;
 export const CreateFolder = go.CreateFolder;
 export const ReadFile = go.ReadFile;
 export const WriteFile = go.WriteFile;
+export const WriteFileIfUnchanged = go.WriteFileIfUnchanged;
 export const Delete = go.Delete;
 export const Rename = go.Rename;
 export const MoveFile = go.MoveFile;

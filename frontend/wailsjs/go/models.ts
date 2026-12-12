@@ -1,34 +1,54 @@
 export namespace main {
-	
+
 	export class RenameResult {
 	    referencesUpdated: boolean;
 	    warning?: string;
-	
+
 	    static createFrom(source: any = {}) {
 	        return new RenameResult(source);
 	    }
-	
+
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.referencesUpdated = source["referencesUpdated"];
 	        this.warning = source["warning"];
 	    }
 	}
+	export class WriteResult {
+	    written: boolean;
+	    conflict: boolean;
+	    deleted: boolean;
+	    unreadable: boolean;
+	    disk: string;
+
+	    static createFrom(source: any = {}) {
+	        return new WriteResult(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.written = source["written"];
+	        this.conflict = source["conflict"];
+	        this.deleted = source["deleted"];
+	        this.unreadable = source["unreadable"];
+	        this.disk = source["disk"];
+	    }
+	}
 
 }
 
 export namespace services {
-	
+
 	export class FileNode {
 	    name: string;
 	    path: string;
 	    isDir: boolean;
 	    children?: FileNode[];
-	
+
 	    static createFrom(source: any = {}) {
 	        return new FileNode(source);
 	    }
-	
+
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.name = source["name"];
@@ -36,7 +56,7 @@ export namespace services {
 	        this.isDir = source["isDir"];
 	        this.children = this.convertValues(source["children"], FileNode);
 	    }
-	
+
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -59,11 +79,11 @@ export namespace services {
 	    source: string;
 	    target: string;
 	    count: number;
-	
+
 	    static createFrom(source: any = {}) {
 	        return new GraphEdge(source);
 	    }
-	
+
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.source = source["source"];
@@ -78,11 +98,11 @@ export namespace services {
 	    linkCount: number;
 	    inbound: number;
 	    outbound: number;
-	
+
 	    static createFrom(source: any = {}) {
 	        return new GraphNode(source);
 	    }
-	
+
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -99,11 +119,11 @@ export namespace services {
 	    totalNodes: number;
 	    totalEdges: number;
 	    truncated: boolean;
-	
+
 	    static createFrom(source: any = {}) {
 	        return new GraphData(source);
 	    }
-	
+
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.nodes = this.convertValues(source["nodes"], GraphNode);
@@ -112,7 +132,7 @@ export namespace services {
 	        this.totalEdges = source["totalEdges"];
 	        this.truncated = source["truncated"];
 	    }
-	
+
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -131,17 +151,17 @@ export namespace services {
 		    return a;
 		}
 	}
-	
-	
+
+
 	export class IndexStats {
 	    notes: number;
 	    edges: number;
 	    unresolved: number;
-	
+
 	    static createFrom(source: any = {}) {
 	        return new IndexStats(source);
 	    }
-	
+
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.notes = source["notes"];
@@ -154,11 +174,11 @@ export namespace services {
 	    outbound: GraphNode[];
 	    inbound: number;
 	    outboundCount: number;
-	
+
 	    static createFrom(source: any = {}) {
 	        return new NoteConnections(source);
 	    }
-	
+
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.backlinks = this.convertValues(source["backlinks"], GraphNode);
@@ -166,7 +186,7 @@ export namespace services {
 	        this.inbound = source["inbound"];
 	        this.outboundCount = source["outboundCount"];
 	    }
-	
+
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -191,11 +211,11 @@ export namespace services {
 	    current: string;
 	    downloadUrl: string;
 	    changelog: string;
-	
+
 	    static createFrom(source: any = {}) {
 	        return new UpdateInfo(source);
 	    }
-	
+
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.hasUpdate = source["hasUpdate"];

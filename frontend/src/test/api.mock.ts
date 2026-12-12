@@ -14,6 +14,7 @@ export const CreateFile = vi.fn(fake.CreateFile);
 export const CreateFolder = vi.fn(fake.CreateFolder);
 export const ReadFile = vi.fn(fake.ReadFile);
 export const WriteFile = vi.fn(fake.WriteFile);
+export const WriteFileIfUnchanged = vi.fn(fake.WriteFileIfUnchanged);
 export const Delete = vi.fn(fake.Delete);
 export const Rename = vi.fn(fake.Rename);
 export const MoveFile = vi.fn(fake.MoveFile);
@@ -39,6 +40,7 @@ const all = {
   CreateFolder,
   ReadFile,
   WriteFile,
+  WriteFileIfUnchanged,
   Delete,
   Rename,
   MoveFile,

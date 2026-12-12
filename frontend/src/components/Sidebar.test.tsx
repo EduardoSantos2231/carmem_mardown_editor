@@ -37,7 +37,7 @@ describe("chooseVault", () => {
         state: { doc: { toString: () => "texto" } },
       } as never);
     });
-    vi.mocked(api.WriteFile).mockRejectedValueOnce(new Error("disco cheio"));
+    vi.mocked(api.WriteFileIfUnchanged).mockRejectedValueOnce(new Error("disco cheio"));
 
     await chooseVault();
 

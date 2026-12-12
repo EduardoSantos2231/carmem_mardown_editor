@@ -9,6 +9,8 @@ import (
 var ignoredVaultNames = map[string]struct{}{
 	".git":         {},
 	".carmem":      {},
+	".obsidian":    {},
+	".trash":       {},
 	"node_modules": {},
 }
 
