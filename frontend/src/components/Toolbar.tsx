@@ -68,12 +68,15 @@ export default function Toolbar() {
         e.preventDefault();
         applyFocusMode(!useAppStore.getState().focusMode);
       } else if (e.key === "Escape") {
+        // paleta e focus trap também escutam em captura e podem já ter consumido o Esc
+        if (e.defaultPrevented) return;
+        if (e.target instanceof Element && e.target.closest(".cm-live-table-cell-input")) return;
         if (!useAppStore.getState().focusMode || overlayOpen) return;
         applyFocusMode(false);
       }
     };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
   }, []);
 
   const root = useAppStore((s) => s.config?.documents) || "";

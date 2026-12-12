@@ -38,6 +38,39 @@ test("entra e sai do foco restaurando o layout anterior", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-focus-mode", "false");
 });
 
+test("Esc na paleta fecha só a paleta, não o foco", async ({ page }) => {
+  await openWelcome(page);
+  await page.getByRole("button", { name: "Modo foco" }).click();
+
+  await page.keyboard.press("Control+k");
+  const input = page.getByPlaceholder("Buscar notas por nome…");
+  await expect(input).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(input).toHaveCount(0);
+  await expect(page.locator("html")).toHaveAttribute("data-focus-mode", "true");
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator("html")).toHaveAttribute("data-focus-mode", "false");
+});
+
+test("Esc na célula de tabela não sai do foco", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".tree-row", { hasText: "Projetos.md" }).click();
+  await page.getByRole("button", { name: "Modo foco" }).click();
+
+  await page.locator(".cm-live-table tbody td").first().click();
+  const input = page.locator(".cm-live-table-cell-input");
+  await expect(input).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(input).toHaveCount(0);
+  await expect(page.locator("html")).toHaveAttribute("data-focus-mode", "true");
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator("html")).toHaveAttribute("data-focus-mode", "false");
+});
+
 test("typewriter centraliza a linha do cursor e o autosave continua", async ({ page }) => {
   await openWelcome(page);
   await page.getByRole("button", { name: "Modo foco" }).click();
@@ -88,6 +121,18 @@ test("conta palavras/caracteres, edita a meta e persiste as preferências", asyn
     page.getByText(`${counts.words} palavras · ${counts.chars} caracteres`)
   ).toBeVisible();
   await expect(page.getByText(`Meta ${counts.words}/500`)).toBeVisible();
+
+  await page.getByRole("button", { name: "Mais ações" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(page.locator("html")).toHaveAttribute("data-focus-mode", "true");
+
+  await page.getByRole("button", { name: "Mais ações" }).click();
+  await page.getByRole("menuitem", { name: /Meta de palavras/ }).click();
+  await expect(page.getByPlaceholder("500")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator("html")).toHaveAttribute("data-focus-mode", "true");
 
   await page.getByRole("button", { name: "Mais ações" }).click();
   await page.getByRole("menuitem", { name: /Meta de palavras/ }).click();
