@@ -50,8 +50,16 @@ export function GetGraphStats() {
   return window['go']['main']['App']['GetGraphStats']();
 }
 
+export function GetHistory(arg1) {
+  return window['go']['main']['App']['GetHistory'](arg1);
+}
+
 export function GetNoteConnections(arg1) {
   return window['go']['main']['App']['GetNoteConnections'](arg1);
+}
+
+export function GetTrash() {
+  return window['go']['main']['App']['GetTrash']();
 }
 
 export function LogError(arg1, arg2) {
@@ -66,12 +74,20 @@ export function ReadFile(arg1) {
   return window['go']['main']['App']['ReadFile'](arg1);
 }
 
+export function ReadHistoryVersion(arg1, arg2) {
+  return window['go']['main']['App']['ReadHistoryVersion'](arg1, arg2);
+}
+
 export function Rename(arg1, arg2) {
   return window['go']['main']['App']['Rename'](arg1, arg2);
 }
 
 export function ResolveLink(arg1, arg2) {
   return window['go']['main']['App']['ResolveLink'](arg1, arg2);
+}
+
+export function RestoreFromTrash(arg1, arg2) {
+  return window['go']['main']['App']['RestoreFromTrash'](arg1, arg2);
 }
 
 export function SetDocumentsFolder(arg1) {

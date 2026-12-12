@@ -7,7 +7,8 @@ import * as go from "@/lib/api";
 import type { FileNode } from "@/types";
 import { noteFileName } from "@/lib/note-name";
 import { clearError, logError, reportError } from "@/lib/report-error";
-import { clearAutosaveStatus, ensureSaved, cancelTabSavesUnder, rememberDiskContent, rememberLinkSignature } from "@/hooks/useAutosave";
+import { clearAutosaveStatus, ensureSaved, cancelTabSavesUnder, markTabDirty, rememberDiskContent, rememberLinkSignature } from "@/hooks/useAutosave";
+import RecoveryDialog, { type RecoveryTarget } from "@/components/RecoveryDialog";
 import {
   closeAllTabs,
   closeTabsUnder,
@@ -36,6 +37,7 @@ export default function Sidebar() {
   const visible = useAppStore((s) => s.sidebarVisible);
   const [menu, setMenu] = useState<{ x: number; y: number; align: "start" | "end"; node: FileNode } | null>(null);
   const [rootMenu, setRootMenu] = useState<{ x: number; y: number } | null>(null);
+  const [recovery, setRecovery] = useState<RecoveryTarget | null>(null);
 
   // Esc limpa a seleção, a menos que exista um modal/paleta por cima
   useEffect(() => {
@@ -119,6 +121,15 @@ export default function Sidebar() {
               void chooseVault();
             }}
           />
+          <MenuSeparator />
+          <MenuItem
+            label="Lixeira"
+            icon={<Icon name="trash-2" />}
+            onClick={() => {
+              setRootMenu(null);
+              setRecovery({ kind: "trash" });
+            }}
+          />
         </Menu>
       )}
 
@@ -129,6 +140,25 @@ export default function Sidebar() {
           align={menu.align}
           node={menu.node}
           onClose={() => setMenu(null)}
+          onHistory={() =>
+            setRecovery({
+              kind: "history",
+              path: menu.node.path,
+              name: menu.node.name,
+            })
+          }
+        />
+      )}
+
+      {recovery && (
+        <RecoveryDialog
+          target={recovery}
+          onClose={() => setRecovery(null)}
+          onRestored={async (path) => {
+            await loadFileTree();
+            if (path) await openPath(path);
+          }}
+          onRestoreVersion={restoreVersion}
         />
       )}
     </aside>
@@ -328,7 +358,7 @@ function deleteNode(node: FileNode) {
   );
 }
 
-function ItemMenu({ x, y, align, node, onClose }: { x: number; y: number; align: "start" | "end"; node: FileNode; onClose: () => void }) {
+function ItemMenu({ x, y, align, node, onClose, onHistory }: { x: number; y: number; align: "start" | "end"; node: FileNode; onClose: () => void; onHistory: () => void }) {
   const run = (fn: () => void | Promise<void>) => () => {
     onClose();
     void fn();
@@ -346,6 +376,7 @@ function ItemMenu({ x, y, align, node, onClose }: { x: number; y: number; align:
         <>
           <MenuItem label="Abrir" icon={<Icon name="file-text" />} onClick={run(() => openNode(node))} />
           <MenuItem label="Duplicar" icon={<Icon name="file" />} onClick={run(() => duplicateNode(node))} />
+          <MenuItem label="Histórico" icon={<Icon name="file-text" />} onClick={run(onHistory)} />
           <MenuSeparator />
         </>
       )}
@@ -614,6 +645,19 @@ async function reloadOpenTabsFromDisk() {
 export async function openPath(path: string) {
   const name = path.split("/").pop() || "";
   await openNode({ name, path, isDir: false });
+}
+
+/** Restaurar versão entra no buffer e segue o save guarded normal. */
+async function restoreVersion(path: string, name: string, content: string) {
+  const disk = await go.ReadFile(path);
+  if (!tabExists(path)) {
+    rememberLinkSignature(path, disk);
+    rememberDiskContent(path, disk);
+    openTab(path, name, content);
+  } else {
+    reloadTab(path, content);
+  }
+  markTabDirty(path);
 }
 
 export async function openNode(node: FileNode) {
