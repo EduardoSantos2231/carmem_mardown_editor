@@ -1,6 +1,6 @@
 # D12 — CI, fuzz e benchmarks
 
-Status: planned
+Status: review
 Owner/sessão: —
 Branch: `chore/d12-ci-quality`
 Base: `main`
@@ -61,5 +61,22 @@ Transformar regressão de performance e path safety em sinal de CI.
 - CI lento; separar nightly;
 - flaky; sem retry para esconder;
 - falta de hardware; budgets conservadores.
+
+## Resultado da implementação
+
+- `ci.yml`: Windows passou a rodar `go test -race ./...` (stub de assets,
+  `CGO_ENABLED=1`), seeds de fuzz no PR e nightly (03:17 UTC) com fuzz de 5 min
+  por alvo e budgets; cache de browsers do Playwright e timeouts por job.
+- Fuzz: `FuzzSafePath` e `FuzzValidNotePath` para confinamento na raiz (B03) e
+  `FuzzResolveLink` para alvo existente e determinístico. Sem dependência nova.
+- Bench: `BenchmarkFileTree` (2k notas/100 pastas) e `BenchmarkGraphData`
+  (2k notas/4k arestas), com budget de 500 ms via `CARMEM_BENCH_BUDGET=1` no
+  nightly; `index_bench_test.go` intacto e registrado como baseline.
+- Baseline local (Ryzen 7 5700U): árvore ~1,8 ms/op, 887 KB, 7.920 allocs;
+  grafo ~1,8 ms/op, 312 KB, 8 allocs; índice 200 notas ~5,0 ms/op e update
+  ~0,35 ms/op. Tabela completa em `TESTING.md`.
+- Validação local: gofmt, golangci-lint, vet, `go test -race`, seeds, fuzz curto
+  dos 3 alvos, budgets, lint/typecheck/unit/E2E Chromium (37) e Wails build.
+- Pendente: job Windows só é exercitado no primeiro push autorizado.
 
 Revisão: subagente limpo, read-only; gate em [`README.md`](README.md).
