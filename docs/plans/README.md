@@ -31,7 +31,7 @@ Roadmap: [`../ROADMAP.md`](../ROADMAP.md)
 | D4 | Grafo em escala | G1b overview/LOD/worker + W4-03 grafo local | planned | D3, D6 | [D4](D4-graph-scale.md) |
 | D5 | Ações da sidebar | W1-02 copiar + W1-03 mover | planned | D2 | [D5](D5-sidebar-actions.md) |
 | D6 | Cofre completo | W2-01 recentes + criar cofre | planned | D3, D5 | [D6](D6-vault-picker.md) |
-| D7 | Focus mode | W3-02 focus/typewriter/metas | in_progress | D1 | [D7](D7-focus-mode.md) |
+| D7 | Focus mode | W3-02 focus/typewriter/metas | review | D1 | [D7](D7-focus-mode.md) |
 | D8 | Export | W3-04 HTML/PDF | planned | D4, D7 | [D8](D8-export.md) |
 | D9 | Modo leitura | W3-05 tipografia de revisão | planned | D8, D18 | [D9](D9-reading-mode.md) |
 | D10 | Focus trap | W1-04 modal | done | D19 | [D10](D10-focus-trap.md) |

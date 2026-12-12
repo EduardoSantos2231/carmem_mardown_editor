@@ -1,6 +1,6 @@
 # D7 — Focus mode
 
-Status: in_progress
+Status: review
 Owner/sessão: sessão D7
 Branch: `feat/d7-focus-mode`
 Base: `main`
