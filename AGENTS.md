@@ -15,7 +15,7 @@ Estado atual:
 - `main` local contém abas, layout fluido, cartão de frontmatter, README e o log/banner/ErrorBoundary.
 - Sem push até autorização explícita do Eduardo.
 - WebKit local não roda por dependências do sistema; CI cobre Chromium + WebKit.
-- Testes atuais: 60 unitários frontend e 37 E2E Chromium; suíte Go verde; lint limpo.
+- Testes atuais: 77 unitários frontend e 42 E2E Chromium; suíte Go verde; lint limpo.
 
 ## Leia primeiro
 

@@ -33,6 +33,50 @@ export const WriteFile = async (path: string, content: string) => {
   fakeVault.writeFile(path, content);
 };
 
+export const WriteFileIfUnchanged = async (
+  path: string,
+  content: string,
+  expected: string
+) => {
+  const current = fakeVault.files.get(path);
+  if (current === undefined) {
+    if (expected) {
+      return {
+        written: false,
+        conflict: false,
+        deleted: true,
+        unreadable: false,
+        disk: "",
+      };
+    }
+    fakeVault.writeFile(path, content);
+    return {
+      written: true,
+      conflict: false,
+      deleted: false,
+      unreadable: false,
+      disk: "",
+    };
+  }
+  if (current !== expected) {
+    return {
+      written: false,
+      conflict: true,
+      deleted: false,
+      unreadable: false,
+      disk: current,
+    };
+  }
+  fakeVault.writeFile(path, content);
+  return {
+    written: true,
+    conflict: false,
+    deleted: false,
+    unreadable: false,
+    disk: "",
+  };
+};
+
 export const Delete = async (path: string) => {
   fakeVault.deletePath(path);
 };

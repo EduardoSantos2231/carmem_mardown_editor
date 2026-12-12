@@ -2,6 +2,13 @@ import { create } from "zustand";
 import type { AppConfig, FileNode, SaveStatus, TabMeta, UpdateInfo } from "@/types";
 import { EditorView } from "@codemirror/view";
 
+export type ConflictKind = "modified" | "deleted";
+
+export interface ConflictState {
+  kind: ConflictKind;
+  diskContent: string | null;
+}
+
 interface AppState {
   editor: EditorView | null;
   tabs: TabMeta[];
@@ -24,6 +31,7 @@ interface AppState {
   updateInfo: UpdateInfo | null;
   showGraph: boolean;
   graphVersion: number;
+  conflicts: Record<string, ConflictState>;
 
   setEditor: (editor: EditorView | null) => void;
   setTabs: (tabs: TabMeta[]) => void;
@@ -49,6 +57,8 @@ interface AppState {
   setUpdateInfo: (info: UpdateInfo | null) => void;
   setShowGraph: (show: boolean) => void;
   bumpGraphVersion: () => void;
+  setConflict: (path: string, conflict: ConflictState) => void;
+  clearConflict: (path: string) => void;
 
 }
 
@@ -79,6 +89,7 @@ export const initialAppState = {
   updateInfo: null,
   showGraph: false,
   graphVersion: 0,
+  conflicts: {},
 } satisfies Partial<AppState>;
 
 export const useAppStore = create<AppState>((set) => ({
@@ -127,6 +138,14 @@ export const useAppStore = create<AppState>((set) => ({
   setUpdateInfo: (info) => set({ updateInfo: info }),
   setShowGraph: (show) => set({ showGraph: show }),
   bumpGraphVersion: () => set((s) => ({ graphVersion: s.graphVersion + 1 })),
+  setConflict: (path, conflict) =>
+    set((s) => ({ conflicts: { ...s.conflicts, [path]: conflict } })),
+  clearConflict: (path) =>
+    set((s) => {
+      const conflicts = { ...s.conflicts };
+      delete conflicts[path];
+      return { conflicts };
+    }),
 
 }));
 

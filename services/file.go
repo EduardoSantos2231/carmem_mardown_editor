@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"unicode/utf8"
 )
 
 type FileNode struct {
@@ -17,6 +19,15 @@ type FileNode struct {
 
 type FileService struct {
 	rootPath string
+	writeMu  sync.Mutex
+}
+
+// GuardedWrite é o resultado de uma escrita condicionada ao conteúdo visto.
+type GuardedWrite struct {
+	Written    bool
+	Disk       string
+	Deleted    bool
+	Unreadable bool
 }
 
 func NewFileService(rootPath string) *FileService {
@@ -221,6 +232,11 @@ func (s *FileService) ReadFile(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	// JSON/Wails não transporta bytes inválidos sem perda; recusar a leitura é
+	// mais seguro do que abrir e reescrever o arquivo corrompido.
+	if !utf8.Valid(data) {
+		return "", errors.New("arquivo não está em UTF-8")
+	}
 	return string(data), nil
 }
 
@@ -229,7 +245,41 @@ func (s *FileService) WriteFile(path, content string) error {
 	if err != nil {
 		return err
 	}
+	s.writeMu.Lock()
+	defer s.writeMu.Unlock()
 	return writeFileAtomic(safePath, []byte(content))
+}
+
+// WriteFileIfUnchanged recusa a gravação quando o disco não é mais o esperado.
+// shortcut: expected vazio também cria arquivo novo; uma deleção externa de
+// nota vazia pode ser recriada pelo próximo save.
+func (s *FileService) WriteFileIfUnchanged(path, content, expected string) (GuardedWrite, error) {
+	safePath, err := s.safePath(path)
+	if err != nil {
+		return GuardedWrite{}, err
+	}
+
+	s.writeMu.Lock()
+	defer s.writeMu.Unlock()
+	written, err := writeFileAtomicIfUnchanged(safePath, []byte(content), []byte(expected))
+	if err != nil {
+		return GuardedWrite{}, err
+	}
+	if written {
+		return GuardedWrite{Written: true}, nil
+	}
+
+	data, readErr := os.ReadFile(safePath)
+	if os.IsNotExist(readErr) {
+		return GuardedWrite{Deleted: true}, nil
+	}
+	if readErr != nil {
+		return GuardedWrite{}, readErr
+	}
+	if !utf8.Valid(data) {
+		return GuardedWrite{Unreadable: true}, nil
+	}
+	return GuardedWrite{Disk: string(data)}, nil
 }
 
 func (s *FileService) Delete(path string) error {
@@ -300,6 +350,10 @@ func (s *FileService) MoveFile(oldPath, newParentPath string) error {
 }
 
 func (s *FileService) FileExists(path string) bool {
-	_, err := os.Stat(path)
+	safePath, err := s.safePath(path)
+	if err != nil {
+		return false
+	}
+	_, err = os.Stat(safePath)
 	return err == nil
 }

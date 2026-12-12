@@ -25,7 +25,7 @@ Roadmap: [`../ROADMAP.md`](../ROADMAP.md)
 | ID | Entrega | Contém | Status | Depende | Plano |
 |---|---|---|---|---|---|
 | D0 | Docs | AGENTS, ROADMAP, TESTING, plans, limpeza | done | — | [D0](D0-docs.md) |
-| D1 | Confiabilidade do cofre | watcher/conflito + compatibilidade de cofre | planned | D19 | [D1](D1-trust.md) |
+| D1 | Confiabilidade do cofre | watcher/conflito + compatibilidade de cofre | review | D19 | [D1](D1-trust.md) |
 | D2 | Recuperação | W2-05 lixeira + W2-06 histórico | planned | D1 | [D2](D2-recovery.md) |
 | D3 | Busca e contexto | W2-03 busca + W4-01 backlinks + W4-02 saúde | planned | D2, D7 | [D3](D3-vault-intelligence.md) |
 | D4 | Grafo em escala | G1b overview/LOD/worker + W4-03 grafo local | planned | D3, D6 | [D4](D4-graph-scale.md) |

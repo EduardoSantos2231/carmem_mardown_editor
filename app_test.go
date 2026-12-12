@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -72,6 +73,16 @@ func TestAbortCloseAllowsRetry(t *testing.T) {
 	}
 	if *emits != 2 {
 		t.Fatalf("evento emitido %d vezes, esperava 2", *emits)
+	}
+}
+
+func TestWriteResultIncludesEmptyDisk(t *testing.T) {
+	data, err := json.Marshal(WriteResult{Conflict: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `"disk":""`) {
+		t.Fatalf("disk vazio sumiu do JSON: %s", data)
 	}
 }
 
